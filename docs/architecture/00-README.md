@@ -1,0 +1,58 @@
+# Madar — Architecture and Decisions
+
+**Status: Phase 0 approved by the owner on 28 December 2026.** Phase 1 is authorised for **local development only**: no cloud or production resource may be created or changed. Decisions approved so far: D-10, D-11, D-19, D-23, D-24, D-25. Every other open decision stays open.
+
+**Phase 1 and its design were approved on 28 December 2026, and module 2.1 was authorised, local only.** Phase 1 results and what is still unproven: [17-phase-1-report.md](17-phase-1-report.md).
+
+## Read first
+
+1. [03-open-decisions.md](03-open-decisions.md): what needs your answer
+2. [02-conflict-register.md](02-conflict-register.md): where the documents disagree
+3. [05-adrs.md](05-adrs.md): the technical choices
+
+## Deliverables
+
+| # | Requested | Document |
+|---|---|---|
+| 1 | Business requirements summary | [01](01-business-requirements.md) §1–4 |
+| 2 | BR inventory | [01](01-business-requirements.md) §5 |
+| 3 | Requirements traceability matrix | [15](15-traceability-matrix.md) |
+| 4 | Conflict register | [02](02-conflict-register.md) |
+| 5 | Unresolved decisions | [03](03-open-decisions.md) |
+| 6 | System architecture | [04](04-system-architecture.md) |
+| 7 | Architecture Decision Records | [05](05-adrs.md) |
+| 8 | Database ERD | [06](06-database.md) §2 |
+| 9 | Proposed schema | [06](06-database.md) §3–9 |
+| 10 | RBAC matrix | [07](07-rbac-matrix.md) |
+| 11 | API endpoint inventory | [08](08-api-inventory.md) |
+| 12 | Security threat model | [09](09-security-threat-model.md) |
+| 13 | WhatsApp integration design | [10](10-messaging-whatsapp.md) |
+| 14 | Design System specification | [11](11-design-system.md) |
+| 15 | UI/UX architecture | [12](12-ui-ux-architecture.md) |
+| 16 | Cloudflare deployment strategy | [13](13-cloudflare-deployment.md) |
+| 17 | Testing strategy | [14](14-testing-strategy.md) |
+| 18 | Implementation roadmap | [16](16-roadmap.md) |
+| — | Phase 1 report | [17](17-phase-1-report.md) |
+
+## Sources read
+
+The workspace was empty and had no `/docs`. The sources were found in `E:\RealState Project`, read in full and left unchanged.
+
+| File | Role | SHA-256 (first 16) |
+|---|---|---|
+| `مدار – مستند التسليم للتطوير v1.2.pdf` (29 pages) | Source of truth | `fd9e8f33afe2d7a7` |
+| `مدار – ملحق التسليم 1.2.pdf` (4 pages) | Clarifications and proposals | `2a32435f73d8bd40` |
+| `index_v1.5.html` | UI reference | `39cb63768693fc41` |
+
+**Missing:** the appendix refers to prototype **v1.6**. The supplied file is v1.5 by name and by its internal version, and lacks the data collector and owner consent screens (C-26).
+
+## Precedence
+
+Main specification → appendix → prototype. Conflicts are recorded, never silently resolved. "Working default" means an assumption, not a decision.
+
+## Evidence quality
+
+- Vendor statements link to their documentation. Some were read through documentation search extracts rather than whole pages.
+- Legal and SMS regulatory points come from law firm and vendor summaries. They are prompts for the lawyer and provider, not legal conclusions.
+- Items marked **Spike** in the ADRs are unproven unless their "Phase 1 result" says otherwise.
+- Prototype logic was read from source code; its test results were not re-run.

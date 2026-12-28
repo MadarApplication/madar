@@ -1,0 +1,43 @@
+import type { AppContext, Services } from './context';
+import { ApiError } from './lib/api-error';
+import { createRouter } from './lib/openapi';
+import { requestContext, sameOrigin, surface } from './middleware/request';
+import { identityRoutes } from './modules/identity/routes';
+import { referenceRoutes } from './modules/reference/routes';
+import { HTTPException } from 'hono/http-exception';
+import type { Context } from 'hono';
+
+export function createApp(services: Services) {
+  const app = createRouter().basePath('/api/v1');
+
+  const fail = (c: Context<AppContext>, error: ApiError) =>
+    c.json(error.toBody(c.var.requestId), error.status);
+
+  app.onError((error, c) => {
+    if (error instanceof ApiError) return fail(c, error);
+    if (error instanceof HTTPException && error.status < 500)
+      return fail(c, new ApiError('BAD_REQUEST'));
+    services.log('error', 'request.failed', {
+      requestId: c.var.requestId,
+      path: c.req.path,
+      error,
+      cause: error.cause instanceof Error ? error.cause : undefined,
+    });
+    return fail(c, new ApiError('INTERNAL'));
+  });
+  app.notFound((c) => fail(c, new ApiError('NOT_FOUND')));
+
+  app.use(requestContext(services));
+  // Before the hostname check, because monitors call the Worker directly.
+  app.get('/health', (c) =>
+    c.json({ data: { status: 'ok' }, meta: { requestId: c.var.requestId } }),
+  );
+  app.use(surface, sameOrigin);
+  app.route('/', identityRoutes);
+  app.route('/', referenceRoutes);
+
+  if (services.env.APP_ENV === 'development') {
+    app.doc31('/openapi.json', { openapi: '3.1.0', info: { title: 'Madar API', version: '1' } });
+  }
+  return app;
+}

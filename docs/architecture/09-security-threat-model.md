@@ -1,0 +1,65 @@
+# 09 — Security and Threat Model
+
+## 1. What an attacker, or an insider, would want
+
+| Asset | Why it matters | Likely actor |
+|---|---|---|
+| Client identity and budget | Lets an owner or broker bypass Madar | Owner, broker, leaving employee |
+| Address, plot, owner phone | Lets a competitor or client bypass Madar | Scraper, client, employee |
+| Evidence (ACK, consent, attendance) | It is the legal basis for revenue | Employee with an incentive, disputing party |
+| Commission lines and receipts | Direct money | Employee |
+| Contracts, IDs, tax cards | Legal exposure | Outsider |
+| SMS budget | Fraud by sending codes at scale | Bots |
+
+The main threat to Madar is **bypass and insider misuse**, more than classic outside attack.
+
+## 2. Trust boundaries
+
+Browser → Workers → Supabase; providers → webhooks; staff devices → staff host. Nothing sent by a browser is trusted: price, rate, amount, role, owner ID and listing state are always re-read on the server.
+
+## 3. Threat register
+
+| ID | Threat | Controls | Residual |
+|---|---|---|---|
+| T-01 | Reading another person's lead, deal or file by changing an ID | RLS, scope check, 404 outside scope, random public slugs, cross-role test suite | Low |
+| T-02 | Owner or broker API leaks client identity (BR-21) | Fixed-column functions, strict response schemas, a test that scans every owner and broker response for seeded names, phones and budgets | Low |
+| T-03 | Public leak of address or owner (BR-30), including photo GPS and signs in images | ADR-015, image re-encoding, media review before publishing | Medium: a photo can still show a sign |
+| T-04 | Privilege escalation through Supabase REST | `app` schema unexposed, functions self-authorise, roles read from the database, no user-writable claims | Low |
+| T-05 | One person completes both sides of a control | Database checks per person, including past deal owners | **Collusion of two people remains** |
+| T-06 | Two accounts for one employee | One staff record per person, created by top management; work number required | Medium: procedural |
+| T-07 | **Collector fakes owner consent** by entering their own number | Owner number cannot be any staff number; the number is shown to the reviewer; repeated owner numbers across properties are flagged; second reviewer calls the owner for a sample; owner gets a follow-up message with the terms | Medium |
+| T-08 | Code guessing | HMAC-hashed code, 3 attempts counted atomically, 5 minutes, purpose-bound, one live challenge per phone and purpose | Low |
+| T-09 | SMS pumping | 3 per phone per hour, device and IP limits, Turnstile after the first send (**not built yet; required before public launch**), Egyptian mobile prefixes only, daily cost cap on public traffic | Medium |
+| T-10 | Locking a victim out by using up their hourly codes | The request is still saved without a code; limits also apply per sender device. Staff codes can be requested only from the staff hostname, behind Cloudflare Access, and count separately | Medium |
+| T-11 | False leads through "continue without a code", creating provisional protection for a stranger's number | Turnstile, per-device limit, provisional state only, lapses in 7 days, no commission line, no attendance | Low |
+| T-12 | Replay of webhooks or commands | Signature on the raw body, unique provider event IDs, idempotency keys | Low |
+| T-13 | Two deals at once, double collection, double approval | Row locks, unique indexes, amount check inside the lock | Low |
+| T-14 | Contract swapped after approval | SHA-256 per version, approval and receipt tied to the version ID | Low |
+| T-15 | Malicious upload | Size and type limits, magic bytes, scan, quarantine, download with `Content-Disposition: attachment` | Low |
+| T-16 | Stored script injection | React escaping, no raw HTML, strict CSP, server length limits | Low |
+| T-17 | Session theft | HttpOnly host-only cookies, separate staff host, `aal2`, short access token, revoke on deactivation | Low |
+| T-18 | Request forgery | SameSite, `Origin` check, custom header | Low |
+| T-19 | Employee exports the client list before leaving | Area scoping, no bulk export in R1, audited reads of contact details, alert on unusual volume, instant deactivation | Medium |
+| T-20 | Secret leak | Cloudflare Secrets per environment, secret scanning in CI, build test that browser bundles contain no secret names | Low |
+| T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (export not built yet) | Medium: detectable, not preventable |
+| T-22 | Personal data in logs, queues or error reports | IDs only in queues and audit; logger redaction | Low |
+| T-23 | Forged paper ACK | Scan required, recorded by name, approver sees the method, paper methods reported separately | Medium |
+| T-24 | **Exhausting the daily message budget so that staff cannot log in** | Staff login has its own reserve that public traffic cannot touch; WhatsApp authentication template as a second path; open staff sessions keep working; alert at 80% | Low |
+
+## 4. Baseline controls
+
+- **Rate limits:** Cloudflare rules at the edge for volume; database counters for exact business limits (BR-15, 66).
+- **Keys:** the Supabase secret key exists only in the API and worker. The browser receives no Supabase key at all.
+- **Code storage:** HMAC-SHA-256 with a server secret. A plain hash of six digits can be reversed instantly.
+- **Comparison:** constant time.
+- **Error messages:** never reveal whether a phone is registered.
+- **Staff recovery:** a second executive resets TOTP; audited; all sessions are revoked.
+- **Dependencies:** lockfile, automated updates, audit in CI.
+
+## 5. Privacy (Law 151/2020)
+
+Privacy text version and purpose are stored before any number is kept (BR-64). Service messages and marketing need separate consent. Data export and anonymising are supported from R1. The hosting-country question (L-01) must be closed before real data is stored.
+
+## 6. Verification
+
+RLS tests per role, an endpoint × role matrix, a response leak scanner, concurrency tests and an independent security review before R1.

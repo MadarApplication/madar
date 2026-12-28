@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+  - supabase
+
+# Install scripts run only for packages listed here.
+onlyBuiltDependencies:
+  - esbuild
+  - workerd

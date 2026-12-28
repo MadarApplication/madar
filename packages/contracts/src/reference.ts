@@ -1,0 +1,37 @@
+import { z } from 'zod';
+
+export const area = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  nameAr: z.string(),
+  industrial: z.boolean(),
+  commercial: z.boolean(),
+});
+export const referenceResponse = z.object({
+  areas: z.array(area),
+  /** Null until the lawyer's text is published. Customer login stays closed until then. */
+  privacyVersionId: z.uuid().nullable(),
+});
+
+export const contentKind = z.enum(['privacy', 'terms', 'ack', 'owner_consent']);
+export const content = z.object({
+  id: z.uuid(),
+  kind: contentKind,
+  versionNo: z.number().int(),
+  body: z.string(),
+  publishedAt: z.iso.datetime({ offset: true }),
+});
+export type Content = z.output<typeof content>;
+
+/** The database holds the full rules for these values and rejects unknown keys (BR-42). */
+export const policyValues = z.record(z.string(), z.union([z.string(), z.number(), z.null()]));
+export const policy = z.object({
+  versionNo: z.number().int(),
+  effectiveAt: z.iso.datetime({ offset: true }),
+  values: policyValues,
+});
+export const issuePolicyRequest = z.object({
+  values: policyValues,
+  reason: z.string().trim().min(3).max(500),
+  effectiveAt: z.iso.datetime({ offset: true }).optional(),
+});

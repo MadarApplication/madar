@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist
+.next
+.wrangler
+docs/architecture
+next-env.d.ts
+worker-configuration.d.ts

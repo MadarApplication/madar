@@ -1,0 +1,17 @@
+{
+  "name": "@madar/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@madar/contracts": "workspace:*"
+  },
+  "exports": {
+    "./testing": "./tests/harness.ts"
+  }
+}

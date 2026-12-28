@@ -1,0 +1,74 @@
+# 16 — Implementation Roadmap
+
+Nothing below starts without the owner's approval. Order is by dependency. No dates are given, because outside parties (lawyer, accountant, SMS sender, Meta) set the critical path.
+
+## 1. Engineering phases and product releases
+
+| Engineering phase (master prompt) | Contents | Product release |
+|---|---|---|
+| 0 Discovery | These documents | — |
+| 1 Foundation | Repository, spikes, auth, design system | R1 |
+| 2 Core modules | Supply, demand, evidence, **messaging core** | R1 |
+| 3 Critical workflows | Deals, commission, receipts | R1 |
+| 4A WhatsApp journeys | Remaining R1 messages | R1 |
+| 5A Readiness | Review, restore test, **R1 launch** | R1 |
+| 4B Portals | Owner, client, broker; objections, outside-completion reports, opening claims by hand | R2 |
+| 5B Readiness | R2 launch | R2 |
+| 4C Expansion | Offers, claim decision path, video, settings screen, automation | R3 |
+
+Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2, and Phase 5 runs before the portals. The spec requires both.
+
+## 2. Phase 1 — Foundation
+
+1. **Spikes first:** vinext gates (ADR-002), session creation (ADR-004), refusal-with-audit pattern and RLS through RPC (ADR-003), scan container (ADR-011). Each ends in a written result.
+2. Monorepo, strict TypeScript, lint rules, CI, environments.
+3. Base migrations: roles, helpers, audit, policy, outbox.
+4. Code login, sessions, staff TOTP, permissions.
+5. Design tokens, components, shell, showcase page.
+
+**Status:** built locally, all four spikes answered; see [17-phase-1-report.md](17-phase-1-report.md). The owner approved the design on 28 December 2026.
+
+**Exit:** a staff member logs in with two factors and sees navigation for their role; the showcase page is approved.
+
+## 3. Phase 2 — Core modules, one review each
+
+| # | Module | Depends on |
+|---|---|---|
+| 2.1 | Reference data, areas, staff management | 1 |
+| 2.2 | Documents and scanning | 1 |
+| 2.3 | Messaging core: SMS, WhatsApp transport, webhooks | 1 |
+| 2.4 | Properties, components, scopes, source, two-step review | 2.1, 2.2 |
+| 2.5 | Owner consent, agreements, broker terms, representation entered by staff | 2.3, 2.4 |
+| 2.6 | Listings and public site | 2.4 |
+| 2.7 | Requests, leads, ACK, protection, inbox | 2.3, 2.6 |
+| 2.8 | Viewings and attendance | 2.7 |
+| 2.9 | Referrals and external threads | 2.4, 2.7 |
+
+## 4. Phase 3 — Deals and money
+
+| # | Module | Needs decisions |
+|---|---|---|
+| 3.1 | Documented agreement, deal, component locks | D-06, D-08 |
+| 3.2 | Contract versions, completion | D-15 |
+| 3.3 | Commission engine | D-01, D-02, D-04, D-05 |
+| 3.4 | Approval, receipts, reversal, settlement (stays disabled until D-03) | D-03, D-15, D-17 |
+| 3.5 | Economics, sales dashboard, incentive data export | D-12 |
+
+This phase carries the highest risk and gets the concurrency suite.
+
+## 5. Risk register
+
+| Risk | Effect | Response |
+|---|---|---|
+| Law 151 requires a permit, or hosting in Egypt | Blocks launch, or invalidates managed Supabase | Ask the lawyer now; keep standard Postgres and avoid needless vendor features |
+| SMS sender name refused for codes | No login | Ask providers before signing; WhatsApp authentication template as a second path |
+| Meta rejects consent templates | Slower ACK completion | SMS with link; coordinator |
+| vinext gap | Rework of the web runtime | Gate and OpenNext fallback |
+| Session exchange unsupported or changed | Rework of login | Option B |
+| Too few staff for separation of duties | Deals cannot be approved | D-15 before launch |
+| Prototype v1.6 differs from our screens | Rework of two screens | D-13 |
+| Policy changes during the build | Rework | Versioned policy; settled rules changed only by a new spec version |
+
+## 6. Definition of done for a module
+
+Schema and RLS, functions, endpoints in OpenAPI, permissions in the matrix, screens with all states in RTL and mobile, tests for its BR rows, documentation updated, and a report with actual test output.

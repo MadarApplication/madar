@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "madar-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Local development only. No staging or production environment exists yet.
+  "workers_dev": false,
+  "dev": { "port": 8787 },
+  "vars": {
+    "APP_ENV": "development",
+    "PUBLIC_BASE_URL": "http://localhost:4300",
+    "STAFF_BASE_URL": "http://staff.localhost:4300",
+    "SUPABASE_URL": "http://127.0.0.1:54321",
+    "SMS_PROVIDER": "log",
+    "SMS_PART_COST_PIASTRES": "30",
+    "OTP_HMAC_KEY_ID": "dev-1",
+  },
+}

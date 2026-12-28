@@ -1,0 +1,5 @@
+# Copy to .dev.vars and fill in. `supabase start` prints the two Supabase keys.
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
+# At least 32 random characters.
+OTP_HMAC_KEY=

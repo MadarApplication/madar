@@ -1,0 +1,47 @@
+import { type NextRequest, NextResponse } from 'next/server';
+
+/**
+ * Two sites from one codebase. Pages for staff live under `app/staff` and are served at the root
+ * of the staff hostname; asking for `/staff` on the public site finds nothing.
+ */
+export function proxy(request: NextRequest) {
+  const isStaff = request.nextUrl.hostname === process.env.STAFF_HOSTNAME;
+  const { pathname } = request.nextUrl;
+  const nonce = btoa(crypto.randomUUID());
+  const headers = new Headers(request.headers);
+  const policy = contentSecurityPolicy(nonce);
+  // Next.js reads the nonce from this request header and puts it on its own scripts.
+  headers.set('content-security-policy', policy);
+
+  const target = request.nextUrl.clone();
+  if (isStaff) target.pathname = `/staff${pathname === '/' ? '' : pathname}`;
+  else if (/^\/staff(\/|$)/.test(pathname)) target.pathname = '/not-found';
+
+  const response = NextResponse.rewrite(target, { request: { headers } });
+  response.headers.set('content-security-policy', policy);
+  response.headers.set('x-content-type-options', 'nosniff');
+  response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  response.headers.set('permissions-policy', 'camera=(self), geolocation=(self), microphone=()');
+  if (isStaff) response.headers.set('x-robots-tag', 'noindex, nofollow');
+  return response;
+}
+
+function contentSecurityPolicy(nonce: string): string {
+  // The development server injects its own scripts and talks over a WebSocket.
+  const dev = process.env.NODE_ENV === 'development';
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
+    // Radix positions menus and locks scrolling with inline styles.
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data:`,
+    `font-src 'self'`,
+    `connect-src 'self'${dev ? ' ws:' : ''}`,
+    `object-src 'none'`,
+    `base-uri 'none'`,
+    `form-action 'self'`,
+    `frame-ancestors 'none'`,
+  ].join('; ');
+}
+
+export const config = { matcher: ['/((?!_next/|api/|favicon.ico|.*\\.(?:svg|png|woff2)$).*)'] };

@@ -1,0 +1,93 @@
+# 13 — Cloudflare Deployment Strategy
+
+No Cloudflare or Supabase resource was created, changed or inspected during Phase 0.
+
+## 1. Compatibility findings
+
+| Topic | Finding | Consequence |
+|---|---|---|
+| Next.js | [vinext recommended for new apps](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/), [documentation still says beta](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) | ADR-002 spike |
+| `next/image` | [No optimisation without a configured optimizer](https://developers.cloudflare.com/workers/static-assets/migration-guides/vercel-to-workers/nextjs/) | Variants produced at upload |
+| Hono | Runs natively on Workers | No adapter |
+| supabase-js | Uses `fetch`; [documented on Workers](https://developers.cloudflare.com/workers/databases/third-party-integrations/supabase/) | Default data path |
+| Direct Postgres | [Hyperdrive with the direct connection string](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/supabase/); [session advisory locks unsupported](https://developers.cloudflare.com/hyperdrive/reference/supported-databases-and-features/) | Alternative only |
+| Node APIs | Partial through `nodejs_compat`. No file system or native modules, so `sharp` and ClamAV cannot run in a Worker | Container for scanning |
+| Hashing | Web Crypto digests need the whole buffer | Size limit per file, or hashing in the scan container |
+| Queues | At least once; [retry delay up to 24 h](https://developers.cloudflare.com/queues/platform/limits/); [DLQ messages kept 4 days without a consumer](https://developers.cloudflare.com/queues/configuration/dead-letter-queues/) | Idempotent consumers; the DLQ has its own consumer |
+| Schedules | UTC | Jobs compute Cairo dates, including daylight saving |
+
+Rule: a new dependency must pass a test **inside workerd**, not only in Node.
+
+## 2. Deployables
+
+| Worker | Hostname (example) | Bindings |
+|---|---|---|
+| `madar-web-public` | `madar.example` | Service binding to API |
+| `madar-web-staff` | `staff.madar.example` | Service binding to API |
+| `madar-api` | `/api/*` on both hosts | Secrets, queue producers |
+| `madar-worker` | none | Queue consumers, schedules, R2, scan container |
+
+Cloudflare Access in front of the staff hostname is recommended as an extra gate. It does not replace BR-68.
+
+## 3. Environments
+
+| | Development | Preview / staging | Production |
+|---|---|---|---|
+| Supabase | Local, Docker | Separate project | Separate project |
+| Data | Generated `DEMO-` | Generated `DEMO-` | Real |
+| Messages | Written to a local log | Allow-listed numbers only | Live |
+| Deploy | — | On merge to `main` | Manual approval |
+
+Per-pull-request previews use the staging API and are not indexed by search engines. **Production data is never copied down.** A startup check refuses to run if the environment name and the Supabase project do not match.
+
+## 4. Configuration
+
+| Name | Kind | Used by |
+|---|---|---|
+| `APP_ENV`, `PUBLIC_BASE_URL`, `STAFF_BASE_URL` | Variable | All |
+| `SUPABASE_URL` | Variable | API, worker |
+| `SUPABASE_PUBLISHABLE_KEY` | Secret (never sent to the browser) | API |
+| `SUPABASE_SECRET_KEY` | Secret | API code module, worker |
+| `OTP_HMAC_KEY`, `REQUEST_TOKEN_KEY` | Secret | API |
+| `META_APP_SECRET`, `META_ACCESS_TOKEN`, `META_VERIFY_TOKEN` | Secret | API webhook, worker |
+| `META_PHONE_NUMBER_ID` | Variable | Worker |
+| `SMS_PROVIDER_KEY`, `SMS_WEBHOOK_SECRET` | Secret | API, worker |
+| `TURNSTILE_SECRET` | Secret | API |
+| `BACKUP_ENCRYPTION_KEY` | Secret | Worker |
+
+All are validated with Zod at start. HMAC keys carry a key ID so that they can be rotated.
+
+## 5. Pipeline
+
+*Built in Phase 1 (`.github/workflows/ci.yml`, not yet run because there is no remote repository): everything below except the steps on real Supabase. Those exist as `pnpm --filter @madar/api test:supabase` and join CI before module 2.1. Nothing deploys.*
+
+Pull request: install from lockfile → lint, types, format → unit → local Supabase, migrations from zero, database and RLS tests → API tests in workerd → build (vinext and `next build`) → bundle size and secret scan → Playwright and axe.
+
+Merge to `main`: staging migration → deploy → smoke tests.
+
+Production: manual approval → backup → migration → deploy → smoke tests. Migrations are forward only and follow *expand, deploy, contract*, so the previous Worker version keeps working and a code rollback stays safe.
+
+## 6. Scheduled jobs
+
+| Job | Frequency | Rule |
+|---|---|---|
+| Outbox sweep | 1 min | One-minute inbox promise |
+| Lapse provisional protections | 15 min | BR-13 |
+| Expire protections, agreements, listings | Hourly | BR-20, 58, 71 |
+| Release ended rent locks | Daily | BR-59 |
+| Anonymise refused owners | Daily | BR-65 |
+| Database dump and Storage copy to R2 | Daily | Backup |
+| Export audit head hash | Daily | BR-37 |
+| Availability tasks, overdue list | Daily | BR-57, 60, 76 (expansion) |
+
+## 7. Backup and recovery
+
+Supabase daily backup **plus** an encrypted dump and Storage copy in R2, because [database backups do not include Storage objects](https://supabase.com/docs/guides/platform/backups). With daily backups up to 24 hours of deals could be lost. **Recommendation:** enable point-in-time recovery for production, at extra cost. A full restore into an empty project, with a check of contract hashes, must succeed before launch.
+
+## 8. Location and law
+
+The Supabase region is chosen once and is hard to move. Choose it after L-01, and by measured latency from Egypt to candidate regions. A legal requirement to host inside Egypt would invalidate managed Supabase and reopen ADR-003, 004 and 011. That is the largest single risk to the stack.
+
+## 9. Availability
+
+The 99.5% target allows about 3.6 hours of downtime in a 30-day month. Health checks: `/api/v1/health` (process) and a deeper check that reads the database, used by an outside monitor.

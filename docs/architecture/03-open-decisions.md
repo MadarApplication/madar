@@ -1,0 +1,76 @@
+# 03 — Open Decisions
+
+The spec says building does not stop on open items: each is built with its default. Three groups follow. **"Needed before"** shows when a wrong default becomes expensive.
+
+## 1. Project owner
+
+**Approved on 28 December 2026, as recommended:** D-10, D-11, D-19, D-23, then D-24 and D-25 with the Phase 1 review. The rest are open.
+
+| ID | Question | Recommendation | Needed before |
+|---|---|---|---|
+| **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
+| **D-02** | Which rate binds each party: the one they accepted, or the one at deal creation? (C-02) | The one they accepted. Charging a rate the client never saw contradicts BR-47 and weakens the evidence. | Phase 3 |
+| **D-03** | Contract value changes after full or partial collection. Who decides, and what are the options? (C-03, C-39) | Top management decides, must not be a participant. Options: keep, collect the difference, refund the difference, cancel. | Phase 3 |
+| **D-05** | Is a manual commission change allowed? (C-05) | Not in R1. If needed: discount only, by top management, with a reason, and it drops the approval. | Phase 3 |
+| **D-06** | What is an "existing deal" when protection expires? (C-06) | "Preliminary agreement" or later. | Phase 3 |
+| **D-07** | Do we accept broker units in R1? (C-10) | Yes, entered by staff, published only after the owner's code. | Phase 2 |
+| **D-08** | May a leased property be sold through Madar during the lease? (C-11) | Keep blocked in R1. Later, a "sale subject to lease" lock type, after legal advice. | Phase 3 |
+| **D-09** | May "leave a request" be saved before the phone is verified? (C-12) | Yes, marked unverified, so no lead is lost. | Phase 2 |
+| **D-10** ✅ | Approve the appendix proposals and small gaps as one package: C-13, C-19, C-20, C-21, C-25, C-36, C-42, C-45, C-53, C-54. | Approve all. | Phase 1 |
+| **D-11** ✅ | Staff login: mobile code + authenticator app, on a **work number that has no customer account**? (C-14) | Yes. One phone maps to one login identity, and BR-02 demands separation. | Phase 1 |
+| **D-12** | Team incentives (C-22, 23, 24). | R1 records the data only and exports a monthly report. Fix the "broker share" wording first. | Phase 3 |
+| **D-13** | Please supply prototype **v1.6**. (C-26) | Needed for the collector and owner consent screens. | Phase 2 |
+| **D-14** | May a qualified client see the exact address in the system, and how precise is the public area? (C-27, C-32) | Address never shown in the system; the coordinator shares a public meeting point. Public area stops at district, no street. | Phase 2 |
+| **D-15** | Who counts as a participant, who may confirm completion, and is there enough staff? (C-37, 38, 46) | Also exclude the person who reviewed the contract value and anyone credited as source or closer. Staffing below. | Phase 3 |
+| **D-16** | Should protection extend to the client's company? (C-40) | Warn in R1; decide the legal effect with the lawyer. | Phase 2 |
+| **D-17** | Block approval while a prior-knowledge claim is open? (C-41) | Yes. | Phase 3 |
+| **D-18** | How long does owner consent last? (C-43) | No recommendation: this is a commercial choice. | Phase 2 |
+| **D-19** ✅ | Approve the revised phase order (C-48, C-49). | Yes; see [16-roadmap.md](16-roadmap.md). | Phase 1 |
+| **D-20** | SMS provider. (C-50) | Choose one that registers an Egyptian sender name for **one-time codes** and gives delivery reports. | Start now |
+| **D-21** | When SMS fails, WhatsApp cannot carry code + rate + link in one message. (C-51) | Send the full disclosure with a "موافق" reply and no code. | Phase 2 |
+| **D-22** | Malware scanning method. (C-52) | ClamAV in a small container. | Phase 2 |
+| **D-24** ✅ | Limits the spec asks for without numbers (found in Phase 1). Codes per device and per address per hour; daily SMS budget for public, operations and staff login; guesses of the authenticator code; session length for customers and staff. | 6 and 60; 500, 300 and 100 EGP; 5 in 15 minutes; 30 days and 12 hours since the last renewal. All except the last two are policy values and can change without a release. | Launch |
+| **D-25** ✅ | A property without reviewed photographs shows an illustration built from its height, gates and frontage (found in Phase 1). Accept it, and confirm that these three are collected for each type as in the prototype? One street plus frontage can identify a unit (C-32), so the public number may need rounding; decide with D-14. | Accept; show frontage rounded to the metre and never beside a street name. | 2.4 |
+| **D-23** ✅ | Dark theme in R1? | No. Tokens support it; the staff dashboard may follow. | Phase 1 |
+
+### Minimum people, not roles
+
+The spec lets one person hold several roles, but the person-level rules still apply.
+
+| Flow | Distinct people needed |
+|---|---|
+| Property | 3: adder, first reviewer, second reviewer |
+| Deal | 3: deal owner, completion confirmer, approver |
+| Receipt reversal | 2: recorder, second approver |
+
+The approver must be finance or top management. With **no finance role**, the executive must stay out of running and confirming deals. Otherwise that deal cannot be approved.
+
+## 2. Accountant
+
+| ID | Question | Default |
+|---|---|---|
+| **D-04** | VAT: rate, and added or included? Rounding rule? Are receipts counted against the gross? | Rate is a policy value with no launch default. Gross is what gets collected. Half-up to one piastre. |
+| **A-02** | Registration in the e-invoice system and the manual process at the start (BR-54). | Invoice number required on each receipt. |
+
+## 3. Lawyer
+
+| ID | Question | Blocks |
+|---|---|---|
+| **L-01** | **Hosting personal data outside Egypt.** Law firms report that the Law 151/2020 grace period ended around 31 October–1 November 2026 and that cross-border transfer needs a licence or permit. I found no Supabase region in Egypt among the material reviewed; confirm against the current region list. | **Go-live with real data.** Not development. |
+| **L-02** | Is owner consent by code or WhatsApp reply sufficient evidence, and what wording strengthens it? | Go-live |
+| **L-03** | How long may ACK evidence and phones be kept after a deletion request? | Go-live |
+| **L-04** | Wording of the ACK, disclosure, commission clause, and the identity-reveal clause (BR-63). | Go-live |
+| **L-05** | Madar's own registration in the real-estate brokers register. | First deal |
+| **L-06** | Which parts of the price form the commission base; co-owned property. | First deal |
+| **L-07** | May owners' numbers be collected from public adverts (BR-75) before they consent? | Using external threads |
+| **L-08** | Referrer payment, partial sale, assignment, injury liability during viewings, 10th of Ramadan transfer procedures. | Those features only |
+
+Sources for L-01: [Kennedys](https://www.kennedyslaw.com/en/thought-leadership/article/2026/egypt-s-personal-data-protection-law-the-compliance-countdown-has-begun), [A&O Shearman](https://www.aoshearman.com/en/insights/ao-shearman-on-data/egypt-personal-data-protection-law-grace-period-ends-and-full-compliance-is-required), [Clyde & Co](https://www.clydeco.com/en/insights/2026/01/egypt-regulatory-update-on-data-privacy). They were read as search summaries, not as the law itself.
+
+## 4. Long-lead items to start now
+
+These depend on third parties and can delay launch even if the code is ready.
+
+1. SMS sender name registration. Vendors quote roughly 10–15 business days, and disagree on whether one-time codes are permitted for domestic senders ([AWS](https://docs.aws.amazon.com/sms-voice/latest/userguide/registrations-egypt.md), [Twilio](https://www.twilio.com/en-us/guidelines/eg/sms)).
+2. Meta business verification, phone number and template approval.
+3. L-01, L-02 and L-05 above.

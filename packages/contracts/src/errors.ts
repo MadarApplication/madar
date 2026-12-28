@@ -1,0 +1,45 @@
+import { z } from 'zod';
+
+/**
+ * Stable codes and what the user reads. Screens show `message` and decide by `code`.
+ * The HTTP status lives here too, so one code can never map to two statuses.
+ */
+export const ERRORS = {
+  BAD_REQUEST: { status: 400, message: 'الطلب مش مكتوب صح' },
+  UNAUTHENTICATED: { status: 401, message: 'سجّل دخولك الأول' },
+  SESSION_EXPIRED: { status: 401, message: 'الجلسة انتهت، سجّل دخولك تاني' },
+  FORBIDDEN: { status: 403, message: 'مالكش صلاحية تعمل ده' },
+  SECOND_FACTOR_REQUIRED: { status: 403, message: 'اكتب كود تطبيق المصادقة الأول' },
+  ORIGIN_REJECTED: { status: 403, message: 'الطلب جاي من مكان غير مسموح' },
+  NOT_FOUND: { status: 404, message: 'مش موجود' },
+  VALIDATION_FAILED: { status: 422, message: 'فيه بيانات محتاجة تتراجع' },
+  PRIVACY_CONSENT_REQUIRED: { status: 422, message: 'لازم توافق على سياسة الخصوصية الأول' },
+  OTP_INVALID: { status: 422, message: 'الكود مش صحيح' },
+  OTP_EXPIRED: { status: 422, message: 'الكود انتهى، اطلب كود جديد' },
+  OTP_EXHAUSTED: { status: 422, message: 'المحاولات خلصت، اطلب كود جديد' },
+  TOTP_INVALID: { status: 422, message: 'كود تطبيق المصادقة مش صحيح' },
+  INVALID_POLICY: { status: 422, message: 'قيم السياسة مش صحيحة' },
+  SECOND_FACTOR_LOCKED: { status: 429, message: 'محاولات كتير، استنى ربع ساعة وجرّب تاني' },
+  OTP_RATE_LIMITED: { status: 429, message: 'طلبت أكواد كتير، جرّب بعد شوية' },
+  MESSAGE_CAP_REACHED: { status: 503, message: 'الرسائل متوقفة مؤقتًا، كلّمنا وهنساعدك' },
+  UNAVAILABLE: { status: 503, message: 'الخدمة مش متاحة دلوقتي، جرّب بعد شوية' },
+  INTERNAL: { status: 500, message: 'حصلت مشكلة عندنا، جرّب تاني' },
+} as const satisfies Record<string, { status: number; message: string }>;
+
+export type ErrorCode = keyof typeof ERRORS;
+export const isErrorCode = (code: unknown): code is ErrorCode =>
+  typeof code === 'string' && Object.hasOwn(ERRORS, code);
+
+export const errorBody = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    /** Field path to message, for form errors. */
+    fields: z.record(z.string(), z.string()).optional(),
+    requestId: z.string(),
+  }),
+});
+export type ErrorBody = z.infer<typeof errorBody>;
+
+export const success = <T extends z.ZodType>(data: T) =>
+  z.object({ data, meta: z.object({ requestId: z.string() }) });

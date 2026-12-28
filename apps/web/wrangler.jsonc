@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "madar-web",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Local development only. No staging or production environment exists yet.
+  "workers_dev": false,
+  "services": [{ "binding": "API", "service": "madar-api" }],
+  "vars": {
+    "APP_ENV": "development",
+    "PUBLIC_BASE_URL": "http://localhost:4300",
+    "STAFF_HOSTNAME": "staff.localhost",
+  },
+  "assets": {
+    "directory": "dist/client",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": ["/*", "!/fonts/*", "!/_next/static/*", "!/*/_next/static/*"],
+  },
+}

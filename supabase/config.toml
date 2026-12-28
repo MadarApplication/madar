@@ -1,0 +1,54 @@
+# Local Supabase settings. The same switches must be set in each cloud project.
+project_id = "madar"
+
+[api]
+enabled = true
+port = 54321
+# Tables live in `app` and stay unreachable. `public` and `graphql_public` are left out on purpose.
+schemas = ["api"]
+extra_search_path = []
+max_rows = 200
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:4300"
+additional_redirect_urls = []
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+# Accounts are created only by our server, after it has checked a code (ADR-004).
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+# Must stay on: the server signs people in through an internal address that never receives mail.
+[auth.email]
+enabled = true
+enable_confirmations = true
+
+# Supabase must never send or check phone codes itself: that would bypass our limits.
+[auth.sms]
+enabled = false
+
+[auth.mfa]
+max_enrolled_factors = 2
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.mfa.phone]
+enroll_enabled = false
+verify_enabled = false
+
+[realtime]
+enabled = false
+
+[analytics]
+enabled = false

@@ -1,0 +1,192 @@
+# 08 — API Endpoint Inventory
+
+Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts` before any handler, and OpenAPI is generated from them.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Success | `{ "data": …, "meta": { "requestId", "page"? } }` |
+| Error | `{ "error": { "code", "message", "fields"?, "requestId" } }`. `code` is stable; `message` is Arabic and safe to show |
+| Status | 400 malformed, 401 no session, 403 forbidden or separation of duties, 404 missing **or outside the caller's scope**, 409 state conflict, 422 validation, 429 limit |
+| Lists | Cursor pagination, `limit` max 100, whitelisted `sort` and filters |
+| Money | String of piastres plus `currency: "EGP"` |
+| Idempotency | `Idempotency-Key` required where marked **I**. Same key + same body returns the first result; a different body returns 409 |
+| Concurrency | Edits to state rows send `version`; a stale value returns 409 |
+| Commands | Money and approvals are named actions, never a generic `PATCH` of a status |
+
+## 2. Endpoints
+
+`public` = no session. `self` = the caller's own data. Otherwise the staff permission from [07-rbac-matrix.md](07-rbac-matrix.md).
+
+### Identity
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `POST /otp/send` | public | R1 | Limits by phone, device, IP. Same reply whether the phone exists or not |
+| `POST /otp/verify` | public | R1 | Purpose-bound; may create a session |
+| `POST /session/refresh` | self | R1 | |
+| `POST /session/logout` | self | R1 | |
+| `POST /staff/session/totp/setup` | self | R1 | Starts adding an authenticator. Refused when one already works. Added in Phase 1 |
+| `POST /staff/session/totp` | self | R1 | Raises the session to `aal2` |
+| `GET /me` | self | R1 | |
+| `GET /me/permissions` | self | R1 | |
+| `POST /me/companies` | self | R1 | Link by capacity |
+| `POST /me/roles` | self | R1 | Request a role |
+| `POST /role-verifications/{id}/decide` | `role.verify` | R1 | |
+| `GET /staff` | `staff.manage` | R1 | |
+| `POST /staff` | `staff.manage` | R1 | |
+| `PATCH /staff/{id}` | `staff.manage` | R1 | Roles and areas |
+| `POST /staff/{id}/deactivate` | `staff.manage` | R1 | 409 until open work is handed over |
+
+`GET /health` answers without a session. `GET /openapi.json` exists only outside production.
+
+### Reference and policy
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `GET /reference` | public | R1 | Areas, types, sources |
+| `GET /policy/current` | self | R1 | |
+| `POST /policy/versions` | `policy.issue` | R1 | Numeric values only; settled rules are not fields. In R1 this is an audited command run by top management; the screen comes in R3 (C-16) |
+| `GET /content/{kind}/current` | public | R1 | The text to show before consent. Added in Phase 1 |
+| `GET /content/{kind}/{version}` | public | R1 | Full text behind the link in messages |
+
+### Public site
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `GET /public/listings` | public | R1 | Fixed columns |
+| `GET /public/listings/{slug}` | public | R1 | Unavailable: state + similar items |
+| `GET /public/listings/{slug}/disclosure` | public | R1 | Rate, payer, due time, VAT, example |
+| `POST /viewing-requests` | public | R1 **I** | Saves LD first, then sends the code |
+| `POST /viewing-requests/{id}/continue-without-code` | public | R1 | Signed request token |
+| `POST /viewing-requests/{id}/prior-knowledge` | public | R1 | Signed request token |
+| `POST /requests` | public | R1 **I** | RQ |
+| `POST /referrals` | public | R1 **I** | |
+
+### Properties and supply
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `GET /properties` | `property.update` | R1 | |
+| `POST /properties` | `property.create` | R1 **I** | Creates the default component; returns possible duplicates |
+| `GET /properties/{id}` | `property.update` | R1 | |
+| `PATCH /properties/{id}` | `property.update` | R1 | |
+| `PUT /properties/{id}/components` | `property.update` | R1 | 409 while a lock is active |
+| `POST /properties/{id}/scopes` | `property.update` | R1 | Partial sale rejected |
+| `POST /properties/{id}/submit` | `property.create` | R1 | |
+| `POST /properties/{id}/reviews` | `property.review_first` or `property.review_second` | R1 | |
+| `POST /properties/{id}/source-changes` | `property.update` | R1 | |
+| `POST /source-changes/{id}/approve` | `property.source_approve` | R1 | |
+| `POST /properties/{id}/owner-consent/send` | `consent.request` | R1 **I** | |
+| `POST /properties/{id}/owner-consent/verify` | `consent.request` | R1 | Code typed by the collector; see T-07 |
+| `POST /properties/{id}/owner-consent/record` | `consent.request` | R1 | Verbal or refused |
+| `GET /agreements` | `agreement.manage` | R1 | |
+| `POST /agreements` | `agreement.manage` | R1 | Signed paper |
+| `POST /agreements/{id}/revoke` | `agreement.manage` | R1 | |
+| `POST /agreements/{id}/void` | `agreement.manage` | R1 | Pending D-01 |
+| `POST /representations` | `agreement.manage` | R1 | Sends the owner's code. Entered by staff in R1 (D-07); broker self-service in R2 |
+| `POST /broker-terms` | `agreement.manage` | R1 | |
+| `POST /broker-terms/{id}/withdraw` | `agreement.manage` | R1 | |
+| `GET /external-leads` | `property.create` | R1 | |
+| `POST /external-leads` | `property.create` | R1 | |
+| `GET /referrals` | `lead.read` | R1 | |
+| `POST /referrals/{id}/outcome` | `lead.write` | R1 | Refusal triggers anonymising |
+| `GET /availability-checks` | `property.update` | R3 | |
+| `POST /availability-checks/{id}/complete` | `property.update` | R3 | |
+
+### Listings
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `GET /listings` | `property.update` | R1 | |
+| `POST /listings` | `property.update` | R1 | |
+| `PATCH /listings/{id}` | `property.update` | R1 | |
+| `POST /listings/{id}/publish` | `listing.publish` | R1 | Needs two approvals |
+| `POST /listings/{id}/pause` | `property.update` | R1 | |
+| `POST /listings/{id}/media` | `property.update` | R1 | |
+
+### CRM and evidence
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `GET /inbox` | `lead.read` | R1 | RQ, LD and referrals together |
+| `POST /leads` | `lead.write` | R1 **I** | Manual entry |
+| `GET /leads/{id}` | `lead.read` | R1 | |
+| `PATCH /leads/{id}` | `lead.write` | R1 | Stage, next follow-up |
+| `POST /leads/{id}/assign` | `lead.assign` | R1 | |
+| `POST /leads/{id}/qualify` | `lead.qualify` | R1 | |
+| `POST /leads/{id}/activities` | `lead.write` | R1 | |
+| `POST /leads/{id}/acknowledgment/send` | `ack.complete` | R1 | Full disclosure |
+| `POST /leads/{id}/acknowledgment/complete` | `ack.complete` | R1 | Reply, code or paper, with evidence |
+| `POST /prior-knowledge/{id}/decide` | `protection.decide` | R1 | |
+| `GET /protections` | `lead.read` | R1 | |
+| `POST /objections/{id}/decide` | `protection.decide` | R2 | |
+| `POST /leads/{id}/viewings` | `viewing.schedule` | R1 | |
+| `PATCH /viewings/{id}` | `viewing.schedule` | R1 | |
+| `POST /viewings/{id}/attendance` | `attendance.record` | R1 **I** | 409 `ACK_PENDING` |
+
+### Deals and finance
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `POST /leads/{id}/documented-agreements` | `deal.manage` | R1 | |
+| `POST /deals` | `deal.manage` | R1 **I** | Locks components |
+| `GET /deals` | `deal.read` | R1 | |
+| `GET /deals/{id}` | `deal.read`; amounts also need `commission.read` | R1 | Includes parties without a line, and why. Commission amounts are returned only to callers who also hold `commission.read`; a coordinator sees the deal without them |
+| `PUT /deals/{id}/parties` | `deal.manage` | R1 | |
+| `POST /deals/{id}/move-to-documentation` | `deal.manage` | R1 | |
+| `POST /deals/{id}/contract-versions` | `contract.upload` | R1 **I** | Value review required |
+| `POST /deals/{id}/payment-proof` | `contract.upload` | R1 | |
+| `POST /deals/{id}/confirm-completion` | `deal.confirm` | R1 **I** | |
+| `POST /deals/{id}/not-completed` | `deal.manage` | R1 | |
+| `POST /deals/{id}/cancel` | `deal.manage` | R1 **I** | |
+| `POST /deals/{id}/early-termination` | `deal.manage` | R1 | Releases a rent lock |
+| `GET /deals/{id}/economics` | `commission.read` | R1 | |
+| `POST /deals/{id}/costs` | `economics.write` | R1 | |
+| `GET /commission-lines` | `commission.read` | R1 | |
+| `GET /commission-lines/{id}/history` | `commission.read` | R1 | |
+| `POST /commission-lines/{id}/approve` | `commission.approve` | R1 **I** | Two confirmations + version ID |
+| `POST /commission-lines/{id}/receipts` | `receipt.record` | R1 **I** | Version ID, proof, invoice no. |
+| `POST /receipts/{id}/reversals` | `receipt.record` | R1 **I** | Creates a request; no money moves yet |
+| `POST /reversals/{id}/approve` | `receipt.reverse_approve` | R1 **I** | Neither the requester nor the original recorder |
+| `POST /settlements` | `settlement.decide` | R1 | Disabled until D-03 |
+| `GET /finance/overdue` | `commission.read` | R3 | |
+| `POST /claims` | `claim.open` | R2 | Opened by hand; the decision path is R3 (spec 3.4) |
+| `POST /claims/{id}/refer` | `claim.decide` | R3 | |
+| `POST /claims/{id}/decide` | `claim.decide` | R3 | |
+| `POST /claims/{id}/reveal-identity` | `claim.decide` | R2 | Logged; needs the agreement clause (BR-63) |
+
+### Documents, messaging, reporting, audit
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `POST /documents/uploads` | self | R1 | Permission is checked on the target record |
+| `POST /documents/{id}/finalize` | self | R1 | Starts checks and scan |
+| `GET /documents/{id}/url` | self | R1 | 60-second link, audited |
+| `GET /messages` | `lead.read` | R1 | State only, never codes |
+| `GET /webhooks/whatsapp` | Meta challenge | R1 | |
+| `POST /webhooks/whatsapp` | HMAC signature | R1 | |
+| `POST /webhooks/sms` | Provider signature | R1 | |
+| `GET /reports/sales` | `report.sales` | R1 | |
+| `PUT /reports/ad-spend` | `report.sales` | R1 | Managers only |
+| `GET /audit` | `audit.read` | R1 | No write or delete exists |
+| `GET /notifications` | self | R1 | |
+
+### R2 and R3 portals
+| Endpoint | Access | Rel. | Notes |
+|---|---|---|---|
+| `GET /owner/properties` | owner | R2 | |
+| `POST /owner/properties` | owner | R2 **I** | |
+| `GET /owner/leads` | owner | R2 | Client type, activity, source only |
+| `POST /owner/leads/{id}/slots` | owner | R2 | |
+| `GET /owner/protections` | owner | R2 | No identity |
+| `POST /owner/protections/{id}/objections` | owner | R2 | |
+| `POST /owner/completion-reports` | owner | R2 | |
+| `GET /owner/agreement` | owner | R2 | |
+| `PUT /owner/properties/{id}/site-access` | owner | R2 | |
+| `GET /client/requests` | seeker | R2 | |
+| `GET /client/viewings` | seeker | R2 | |
+| `POST /client/viewings/{id}/choose-slot` | seeker | R2 | |
+| `GET /broker/properties` | broker | R2 | |
+| `POST /broker/properties` | broker | R2 **I** | Referrer gets 403 |
+| `GET /broker/deals` | broker | R2 | |
+| `GET /broker/fees` | broker | R3 | |
+| `GET /broker/opportunities` | broker | R3 | |
+| `GET /referrer/referrals` | referrer | R2 | |
+| `POST /leads/{id}/offers` | seeker or owner | R3 | No broker access |
+| `POST /offers/{id}/accept` | seeker or owner | R3 | |
+
+There are **no** endpoints to delete or edit audit rows, ACKs, documents, lines or receipts, to pay a broker or referrer, or to change a settled rule. A contract test asserts their absence.

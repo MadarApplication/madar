@@ -1,0 +1,132 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Env } from '../env';
+import type { AuthService, Database, Session } from './ports';
+
+const STATELESS = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
+
+function client(env: Env, key: string, headers: Record<string, string>) {
+  return createClient(env.SUPABASE_URL, key, {
+    auth: STATELESS,
+    db: { schema: 'api' },
+    global: { headers },
+  });
+}
+
+export function supabaseDatabase(env: Env, requestId: string): Database {
+  const call = async <T>(db: SupabaseClient<never, 'api'>, fn: string, args: object = {}) => {
+    const { data, error } = await db.rpc(fn as never, args as never);
+    if (error) throw new Error(`Database function ${fn} failed (${error.code})`, { cause: error });
+    return data as T;
+  };
+  const open = (key: string, token?: string) =>
+    client(env, key, {
+      'x-request-id': requestId,
+      ...(token && { Authorization: `Bearer ${token}` }),
+    }) as unknown as SupabaseClient<never, 'api'>;
+
+  return {
+    asService: (fn, args) => call(open(env.SUPABASE_SECRET_KEY), fn, args),
+    asUser: (token, fn, args) => call(open(env.SUPABASE_PUBLISHABLE_KEY, token), fn, args),
+    asVisitor: (fn, args) => call(open(env.SUPABASE_PUBLISHABLE_KEY), fn, args),
+    async readPublic<T>(view: string, columns: string) {
+      const { data, error } = await open(env.SUPABASE_PUBLISHABLE_KEY)
+        .from(view as never)
+        .select(columns);
+      if (error) throw new Error(`Reading ${view} failed (${error.code})`, { cause: error });
+      const rows: unknown = data;
+      return rows as T[];
+    },
+  };
+}
+
+/**
+ * ADR-004 option A. Supabase needs an email to issue a session without its own phone codes, so
+ * each account gets an internal address under `.invalid`, a domain that can never receive mail.
+ * Proven against a real Supabase by test-supabase/login.test.ts. Run that again after every update of
+ * supabase-js or of the Supabase images.
+ */
+export function supabaseAuth(env: Env, clientIp: string | null): AuthService {
+  // Supabase limits login attempts per IP address. All our calls leave from the server, so without
+  // this header every customer would share one limit. It works only with the secret key, and only
+  // when "IP address forwarding" is switched on in the project.
+  const headers: Record<string, string> = clientIp ? { 'sb-forwarded-for': clientIp } : {};
+  // A new client per call, because each one remembers the session it last used.
+  const auth = () => client(env, env.SUPABASE_SECRET_KEY, headers).auth;
+  const asPerson = async (session: Session) => {
+    const person = auth();
+    const { error } = await person.setSession({
+      access_token: session.accessToken,
+      refresh_token: session.refreshToken,
+    });
+    if (error) throw new Error('Session was rejected', { cause: error });
+    return person;
+  };
+  const toSession = (s: { access_token: string; refresh_token: string }): Session => ({
+    accessToken: s.access_token,
+    refreshToken: s.refresh_token,
+  });
+
+  return {
+    async openSession(accountId) {
+      const email = `${accountId}@login.madar.invalid`;
+      const created = await auth().admin.createUser({ email, email_confirm: true });
+      if (created.error && created.error.code !== 'email_exists') {
+        throw new Error('Creating the auth user failed', { cause: created.error });
+      }
+      const link = await auth().admin.generateLink({ type: 'magiclink', email });
+      if (link.error) throw new Error('Creating the login token failed', { cause: link.error });
+      const { data, error } = await auth().verifyOtp({
+        type: 'email',
+        token_hash: link.data.properties.hashed_token,
+      });
+      if (error || !data.session) throw new Error('Opening the session failed', { cause: error });
+      return { ...toSession(data.session), authUserId: link.data.user.id };
+    },
+    async refresh(refreshToken) {
+      const { data, error } = await auth().refreshSession({ refresh_token: refreshToken });
+      if (error && error.status !== undefined && error.status >= 500) {
+        throw new Error('Refreshing the session failed', { cause: error });
+      }
+      return data.session ? toSession(data.session) : null;
+    },
+    async signOut(accessToken) {
+      const { error } = await auth().admin.signOut(accessToken, 'local');
+      // An expired or unknown token is already signed out.
+      if (error && (error.status === undefined || error.status >= 500)) {
+        throw new Error('Signing out failed', { cause: error });
+      }
+    },
+    async listTotpFactors(accessToken) {
+      const { data, error } = await auth().getUser(accessToken);
+      if (error) throw new Error('Reading login factors failed', { cause: error });
+      return (data.user.factors ?? [])
+        .filter((f) => f.factor_type === 'totp')
+        .map((f) => ({ id: f.id, verified: f.status === 'verified' }));
+    },
+    async enrolTotp(session) {
+      const person = await asPerson(session);
+      // Supabase counts unfinished setups too. Without this, reloading the page a few times would
+      // use up the allowance and lock the person out.
+      const factors = await person.mfa.listFactors();
+      for (const factor of factors.data?.all ?? []) {
+        if (factor.status === 'unverified') await person.mfa.unenroll({ factorId: factor.id });
+      }
+      const { data, error } = await person.mfa.enroll({
+        factorType: 'totp',
+        issuer: 'Madar',
+        friendlyName: `Madar ${new Date().toISOString()}`,
+      });
+      if (error) throw new Error('Starting the authenticator setup failed', { cause: error });
+      const { secret, uri, qr_code: qrCode } = data.totp;
+      return { factorId: data.id, secret, uri, qrCode };
+    },
+    async verifyTotp(session, factorId, code) {
+      const person = await asPerson(session);
+      const { data, error } = await person.mfa.challengeAndVerify({ factorId, code });
+      if (error && (error.status === undefined || error.status >= 500)) {
+        throw new Error('Checking the authenticator code failed', { cause: error });
+      }
+      return error ? null : toSession(data);
+    },
+  };
+}

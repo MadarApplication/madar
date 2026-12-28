@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.next/
+.wrangler/
+.vinext/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+
+# Local configuration. Only the .example files are committed.
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!*.example

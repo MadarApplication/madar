@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Checks only. Nothing here deploys, and no job has a secret: deployment needs the owner's approval.
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm audit --prod --audit-level high
+      - name: Look for committed secrets
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - name: Local settings for tests
+        run: |
+          {
+            echo "SUPABASE_PUBLISHABLE_KEY=local-placeholder"
+            echo "SUPABASE_SECRET_KEY=local-secret"
+            echo "OTP_HMAC_KEY=$(openssl rand -hex 32)"
+          } > apps/api/.dev.vars
+      - run: pnpm build
+      - run: pnpm check:bundle
+      - run: pnpm --filter @madar/web exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter @madar/web e2e
+      - name: The site still builds with Next.js itself (ADR-002 fallback)
+        run: pnpm --filter @madar/web build:next
