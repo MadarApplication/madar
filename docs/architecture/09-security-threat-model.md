@@ -53,7 +53,7 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 - **Code storage:** HMAC-SHA-256 with a server secret. A plain hash of six digits can be reversed instantly.
 - **Comparison:** constant time.
 - **Error messages:** never reveal whether a phone is registered.
-- **Staff recovery:** a second executive resets TOTP; audited; all sessions are revoked.
+- **Staff recovery:** a second executive resets TOTP; audited; all sessions are revoked. Remaining risk: a thief with the work SIM who talks an executive into a reset. The screen tells the executive to confirm first.
 - **Dependencies:** lockfile, automated updates, audit in CI.
 
 ## 5. Privacy (Law 151/2020)

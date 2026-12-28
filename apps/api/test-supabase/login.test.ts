@@ -60,6 +60,27 @@ const direct = (path: string, key: string, init: RequestInit = {}) =>
   });
 
 let privacy: string;
+const issue = (phone: string, id: string) =>
+  db.asService<{ ok: boolean; code?: string }>('issue_otp', {
+    p_challenge_id: id,
+    p_purpose: 'customer_login',
+    p_phone: phone,
+    p_code_hmac: 'a'.repeat(64),
+    p_key_id: 'test',
+    p_device_hash: crypto.randomUUID(),
+    p_ip_hash: crypto.randomUUID(),
+    p_channel: 'sms',
+    p_cost_piastres: 1,
+    p_privacy_version_id: privacy,
+  });
+const verify = (phone: string, id: string, letter: string) =>
+  db.asService<{ ok: boolean; code?: string }>('verify_login_otp', {
+    p_challenge_id: id,
+    p_purpose: 'customer_login',
+    p_phone: phone,
+    p_code_hmac: letter.repeat(64),
+  });
+
 beforeAll(async () => {
   const text = await db.asVisitor<{ id: string }>('content', { p_kind: 'privacy' });
   privacy = text.id;
@@ -173,6 +194,122 @@ describe('staff', () => {
     expect(await db.asService('seal_audit_log')).toMatchObject({ ok: true });
     expect(await db.asService('verify_audit_log')).toBeNull();
   });
+
+  describe('management by a second executive (BR-62)', () => {
+    const second = browser(STAFF);
+    const secondPhone = newPhone();
+    const access = (b: Browser) => b.jar.get('__Host-access')!;
+    const addApp = async (b: Browser) => {
+      const setup = await b.call<{ factorId: string; secret: string }>(
+        'POST',
+        '/staff/session/totp/setup',
+      );
+      expect(setup.status, logs.join('\n')).toBe(200);
+      const { factorId } = setup.data;
+      const raised = await b.call('POST', '/staff/session/totp', {
+        code: totp(setup.data.secret),
+        factorId,
+      });
+      expect(raised.status, logs.join('\n')).toBe(200);
+    };
+    const idOf = async (b: Browser, of: string) =>
+      (await b.call<{ staff: { id: string; phone: string }[] }>('GET', '/staff')).data.staff.find(
+        (s) => s.phone === of,
+      )!.id;
+
+    it('adds the second executive', async () => {
+      const added = await staff.call('POST', '/staff', {
+        phone: secondPhone,
+        name: 'DEMO Second',
+        roles: ['executive'],
+        areaIds: [],
+      });
+      expect(added.status, logs.join('\n')).toBe(200);
+      const login = await second.login(api, secondPhone, 'staff_login');
+      expect(login.data).toEqual({ next: 'totp_setup' });
+      await addApp(second);
+    });
+
+    it('resets a lost authenticator: old sessions die, and the next login adds a new one', async () => {
+      const [oldAccess, oldRefresh] = [access(staff), staff.jar.get('__Host-refresh')!];
+      const { sub } = JSON.parse(atob(oldAccess.split('.')[1]!)) as { sub: string };
+      const id = await idOf(second, phone);
+      const reset = await second.call('POST', `/staff/${id}/authenticator/reset`);
+      expect(reset.status, logs.join('\n')).toBe(200);
+      expect(logs.join('\n')).not.toContain('staff.login_not_removed');
+
+      expect((await staff.call('GET', '/me')).code).toBe('UNAUTHENTICATED');
+      expect(await db.asUser(oldAccess, 'me')).toBeNull();
+      expect(await auth.refresh(oldRefresh)).toBeNull();
+      const gone = await direct(`/auth/v1/admin/users/${sub}`, env.SUPABASE_SECRET_KEY);
+      expect(gone.status).toBe(404);
+
+      const login = await staff.login(api, phone, 'staff_login');
+      expect(login.data, logs.join('\n')).toEqual({ next: 'totp_setup' });
+      await addApp(staff);
+    });
+
+    it('never lets two executives remove each other, 20 rounds', async () => {
+      const people = [
+        { browser: staff, id: await idOf(staff, phone) },
+        { browser: second, id: await idOf(staff, secondPhone) },
+      ] as const;
+      const setRoles = async (by: Browser, target: string, roles: string[]) => {
+        const { staff: list } = await db.asUser<{ staff?: { id: string; version: number }[] }>(
+          access(by),
+          'list_staff',
+        );
+        const version = list?.find((s) => s.id === target)?.version ?? 0;
+        return () =>
+          db.asUser<{ ok: boolean; code?: string }>(access(by), 'update_staff', {
+            p_staff: target,
+            p_version: version,
+            p_name: 'DEMO Executive',
+            p_roles: roles,
+            p_areas: [],
+          });
+      };
+      for (let round = 0; round < 20; round++) {
+        const [one, two] = people;
+        const attempts = await Promise.all([
+          setRoles(one.browser, two.id, ['finance']),
+          setRoles(two.browser, one.id, ['finance']),
+        ]);
+        const [first, other] = await Promise.all(attempts.map((run) => run()));
+        expect([first!.ok, other!.ok].filter(Boolean)).toHaveLength(1);
+        expect((first!.ok ? other : first)!.code).toBe('FORBIDDEN');
+        const [winner, loser] = first!.ok ? [one, two] : [two, one];
+        expect((await (await setRoles(winner.browser, loser.id, ['executive']))()).ok).toBe(true);
+      }
+    });
+
+    it('D-11: gives a number to a customer or an employee, never both, 20 rounds', async () => {
+      for (let round = 0; round < 20; round++) {
+        const [contested, id] = [newPhone(), crypto.randomUUID()];
+        await issue(contested, id);
+        const [login, added] = await Promise.all([
+          verify(contested, id, 'a'),
+          db.asUser<{ ok: boolean; code?: string }>(access(staff), 'create_staff', {
+            p_phone: contested,
+            p_name: 'DEMO Contested',
+            p_roles: ['finance'],
+            p_areas: [],
+          }),
+        ]);
+        expect([login.ok, added.ok].filter(Boolean)).toHaveLength(1);
+        if (!added.ok) expect(added.code).toBe('PHONE_IN_USE');
+      }
+    });
+
+    it('T-17: deactivation ends the session on every path', async () => {
+      const [token, refresh] = [access(second), second.jar.get('__Host-refresh')!];
+      const id = await idOf(staff, secondPhone);
+      expect((await staff.call('POST', `/staff/${id}/deactivate`)).status).toBe(200);
+      expect(await db.asUser(token, 'me')).toBeNull();
+      expect(await db.asUser(token, 'current_policy')).toBeNull();
+      expect(await auth.refresh(refresh)).toBeNull();
+    });
+  });
 });
 
 describe('going around our API', () => {
@@ -211,27 +348,6 @@ describe('going around our API', () => {
 });
 
 describe('races, with real parallel connections', () => {
-  const issue = (phone: string, id: string) =>
-    db.asService<{ ok: boolean; code?: string }>('issue_otp', {
-      p_challenge_id: id,
-      p_purpose: 'customer_login',
-      p_phone: phone,
-      p_code_hmac: 'a'.repeat(64),
-      p_key_id: 'test',
-      p_device_hash: crypto.randomUUID(),
-      p_ip_hash: crypto.randomUUID(),
-      p_channel: 'sms',
-      p_cost_piastres: 1,
-      p_privacy_version_id: privacy,
-    });
-  const verify = (phone: string, id: string, letter: string) =>
-    db.asService<{ ok: boolean; code?: string }>('verify_login_otp', {
-      p_challenge_id: id,
-      p_purpose: 'customer_login',
-      p_phone: phone,
-      p_code_hmac: letter.repeat(64),
-    });
-
   it('CC-08: counts at most three wrong codes, 50 rounds', async () => {
     for (let round = 0; round < 50; round++) {
       const [phone, id] = [newPhone(), crypto.randomUUID()];

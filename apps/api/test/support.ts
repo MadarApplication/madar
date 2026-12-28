@@ -59,6 +59,8 @@ export class FakeAuth implements AuthService {
   readonly users = new Map<string, string>();
   readonly factors = new Map<string, { id: string; verified: boolean }[]>();
   readonly signedOut: string[] = [];
+  /** Makes the login service fail when a login is removed. */
+  removalWorks = true;
   private readonly refreshTokens = new Map<string, Claims>();
 
   private issue(sub: string, aal: Claims['aal']): Session {
@@ -66,9 +68,9 @@ export class FakeAuth implements AuthService {
     this.refreshTokens.set(refreshToken, { sub, aal, exp: 0 });
     return { accessToken: token({ sub, aal }), refreshToken };
   }
-  async openSession(accountId: string) {
-    const authUserId = this.users.get(accountId) ?? crypto.randomUUID();
-    this.users.set(accountId, authUserId);
+  async openSession(loginKey: string) {
+    const authUserId = this.users.get(loginKey) ?? crypto.randomUUID();
+    this.users.set(loginKey, authUserId);
     return { ...this.issue(authUserId, 'aal1'), authUserId };
   }
   async refresh(refreshToken: string) {
@@ -78,6 +80,13 @@ export class FakeAuth implements AuthService {
   }
   async signOut(accessToken: string) {
     this.signedOut.push(accessToken);
+  }
+  async removeLogin(authUserId: string) {
+    if (!this.removalWorks) throw new Error('login service down');
+    this.factors.delete(authUserId);
+    for (const [key, id] of this.users) if (id === authUserId) this.users.delete(key);
+    for (const [t, claims] of this.refreshTokens)
+      if (claims.sub === authUserId) this.refreshTokens.delete(t);
   }
   async listTotpFactors(accessToken: string) {
     return this.factors.get(claimsOf(accessToken).sub) ?? [];

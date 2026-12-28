@@ -1,4 +1,4 @@
-import type { Permission } from '@madar/contracts';
+import type { Permission, StaffRole } from '@madar/contracts';
 import {
   Banknote,
   Building2,
@@ -57,13 +57,13 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: 'الإدارة',
     items: [
-      { label: 'الموظفين', icon: UsersRound, needs: ['staff.manage'] },
+      { label: 'الموظفين', icon: UsersRound, needs: ['staff.manage'], href: '/staff' },
       { label: 'سجل التدقيق', icon: ScrollText, needs: ['audit.read'] },
     ],
   },
 ];
 
-export const ROLE_LABELS: Record<string, string> = {
+const LABELS: Record<StaffRole, string> = {
   coordinator: 'منسق',
   sales: 'مبيعات',
   sales_manager: 'مدير مبيعات',
@@ -71,6 +71,19 @@ export const ROLE_LABELS: Record<string, string> = {
   executive: 'الإدارة العليا',
   data_collector: 'جامع بيانات',
   system_reviewer: 'مسؤول السيستم',
+};
+
+export const ROLE_LABELS: Record<string, string> = LABELS;
+
+/** One line each, from the roles table of the specification. */
+export const ROLE_DUTIES: Record<StaffRole, string> = {
+  coordinator: 'بيستقبل الطلبات ويوزعها ويجدول المعاينات',
+  sales: 'بيتابع طلبات منطقته ومعايناتها وصفقاتها',
+  sales_manager: 'بيشوف كل المناطق، وبيعمل الاعتماد التاني للعقار',
+  finance: 'بتعتمد العمولات وتسجّل التحصيل',
+  executive: 'الموظفين والإعدادات والمطالبات وسجل التدقيق',
+  data_collector: 'بيضيف عقارات منطقته من الموبايل، ومايشوفش الطلبات ولا الصفقات',
+  system_reviewer: 'بيعمل أول مراجعة لبيانات العقار ومستنداته',
 };
 
 /** Convenience only: the API and the database decide what is really allowed. */

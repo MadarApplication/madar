@@ -192,6 +192,87 @@ test('staff need the second factor, and see navigation for their role only', asy
   await page.waitForURL(`${STAFF}/login`);
 });
 
+test('top management adds, changes, resets and deactivates staff', async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const problems = watchConsole(page);
+  await staffPassesCode(page, '+201000000004');
+  await staffSetsUpApp(page);
+  await page.waitForURL(`${STAFF}/`);
+  const nav = page.getByRole('navigation', { name: 'القائمة الرئيسية' });
+  await expect(nav.getByRole('link', { name: 'الرئيسية' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'الموظفين' }).click();
+  await expect(nav.getByRole('link', { name: 'الموظفين' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'الرئيسية' })).not.toHaveAttribute('aria-current');
+  const team = page.getByRole('table', { name: 'الموظفين الشغالين' });
+  await expect(team.getByRole('row')).toHaveCount(5);
+  await expectAccessible(page);
+
+  // Add: the form explains what is missing before anything is sent.
+  await page.getByRole('button', { name: 'ضيف موظف' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('الاسم').fill('تجربة منى');
+  await drawer.getByLabel('رقم الشغل').fill('01000000077');
+  await drawer.getByLabel('مبيعات', { exact: false }).first().check();
+  await drawer.getByRole('button', { name: 'ضيف الموظف' }).click();
+  await expect(drawer.getByText('لازم يبقى ليهم منطقة واحدة على الأقل')).toBeVisible();
+  await expectAccessible(page);
+  await drawer.getByLabel('مدينة نصر').check();
+  await drawer.getByRole('button', { name: 'ضيف الموظف' }).click();
+  await expect(page.getByText('تجربة منى اتضاف')).toBeVisible();
+  const row = team.getByRole('row', { name: /تجربة منى/ });
+  await expect(row).toContainText('مدينة نصر');
+  await expect(row).toContainText('مستني يدخل');
+
+  const person = await (await browser.newContext()).newPage();
+  await staffPassesCode(person, '+201000000077');
+  await staffSetsUpApp(person);
+  await person.waitForURL(`${STAFF}/`);
+  const theirs = person.getByRole('navigation', { name: 'القائمة الرئيسية' });
+  await expect(theirs.getByText('سجل التدقيق')).toHaveCount(0);
+  await person.goto(`${STAFF}/staff`);
+  await expect(person.getByText('الصفحة دي مش ضمن صلاحياتك')).toBeVisible();
+
+  // Change: works on the other person's very next page.
+  await row.getByRole('button', { name: 'عدّل تجربة منى' }).click();
+  await drawer.getByLabel('مالية', { exact: false }).check();
+  await drawer.getByRole('button', { name: 'احفظ' }).click();
+  await expect(row).toContainText('مالية');
+  await person.goto(STAFF);
+  await expect(theirs.getByText('العمولات والتحصيل')).toBeVisible();
+
+  // Reset: out of every device, then a new authenticator.
+  await row.getByRole('button', { name: 'عدّل تجربة منى' }).click();
+  await page.getByRole('button', { name: 'رجّع له الدخول' }).click();
+  const question = page.getByRole('dialog', { name: /نلغي تطبيق المصادقة/ });
+  await expectAccessible(page);
+  await question.getByRole('button', { name: 'رجّع له الدخول' }).click();
+  await expect(page.getByText('مستني يسجّل تطبيق جديد')).toBeVisible();
+  await person.goto(STAFF);
+  await person.waitForURL(`${STAFF}/login`);
+  await staffPassesCode(person, '+201000000077');
+  await staffSetsUpApp(person);
+  await person.waitForURL(`${STAFF}/`);
+
+  // Deactivate: the open session ends and the history stays.
+  await row.getByRole('button', { name: 'عدّل تجربة منى' }).click();
+  await page.getByRole('button', { name: 'أوقف الحساب' }).click();
+  await page
+    .getByRole('dialog', { name: /نوقف حساب/ })
+    .getByRole('button', { name: 'أوقف الحساب' })
+    .click();
+  await expect(page.getByRole('table', { name: 'الموظفين الموقوفين' })).toContainText('تجربة منى');
+  await person.goto(STAFF);
+  await person.waitForURL(`${STAFF}/login`);
+  // The browser itself logs the refusal of the first unauthenticated request.
+  expect(problems.filter((p) => !/40[13]/.test(p))).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(team).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectAccessible(page);
+});
+
 test('the home page design is accessible and fits the screen @layout', async ({ page }) => {
   const problems = watchConsole(page);
   await page.goto(`${STAFF}/design/home`);

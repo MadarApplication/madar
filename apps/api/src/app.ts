@@ -4,6 +4,7 @@ import { createRouter } from './lib/openapi';
 import { requestContext, sameOrigin, surface } from './middleware/request';
 import { identityRoutes } from './modules/identity/routes';
 import { referenceRoutes } from './modules/reference/routes';
+import { staffRoutes } from './modules/staff/routes';
 import { HTTPException } from 'hono/http-exception';
 import type { Context } from 'hono';
 
@@ -35,6 +36,7 @@ export function createApp(services: Services) {
   app.use(surface, sameOrigin);
   app.route('/', identityRoutes);
   app.route('/', referenceRoutes);
+  app.route('/', staffRoutes);
 
   if (services.env.APP_ENV === 'development') {
     app.doc31('/openapi.json', { openapi: '3.1.0', info: { title: 'Madar API', version: '1' } });

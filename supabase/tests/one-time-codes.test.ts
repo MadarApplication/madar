@@ -198,14 +198,20 @@ describe('account linking', () => {
     const { id } = await send(CUSTOMER, 'customer_login');
     const { accountId } = await verify(id, CUSTOMER, 'customer_login', GOOD);
     const [one, two] = [randomUUID(), randomUUID()];
-    const link = async (user: string) =>
+    const [account] = await db.admin<{ login_key: string }>(
+      `select login_key from app.accounts where id = $1`,
+      [accountId],
+    );
+    const link = async (user: string, key = account!.login_key) =>
       (
         await db.as<{ r: unknown }>(
           { role: 'service_role' },
-          `select api.link_auth_user($1, $2) as r`,
-          [accountId, user],
+          `select api.link_auth_user($1, $2, $3) as r`,
+          [accountId, key, user],
         )
       )[0]!.r;
+    // A login that began before the key changed, for example before an authenticator reset.
+    expect(await link(randomUUID(), randomUUID())).toEqual({ ok: false, authUserId: null });
     expect(await link(one)).toEqual({ ok: true, authUserId: one });
     expect(await link(two)).toEqual({ ok: true, authUserId: one });
   });

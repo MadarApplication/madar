@@ -64,3 +64,5 @@ pnpm dlx --allow-build=supabase supabase stop
 ## First executive
 
 An empty system has no staff, so nobody can add any. `api.bootstrap_first_executive(phone, name)` creates one, only with the server's secret key, and refuses for ever after the first staff member exists. Running it on a real environment needs the owner's approval.
+
+Add a second executive right after that. Nobody can change their own account, so only another executive can restore a lost authenticator.

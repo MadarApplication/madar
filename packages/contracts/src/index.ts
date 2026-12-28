@@ -5,3 +5,4 @@ export * from './money';
 export * from './permissions';
 export * from './phone';
 export * from './reference';
+export * from './staff';

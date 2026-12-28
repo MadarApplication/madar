@@ -81,6 +81,7 @@ Checked per person, per record, inside the database function. Role is irrelevant
 | Deal | Runs it or confirmed it | Approve its lines | BR-24, 52 |
 | Receipt | Recorded or requested the reversal | Approve the reversal | BR-56 |
 | Claim | Opened it | Refer or decide it | Spec 3.4 |
+| Staff account | Owns it | Change its roles or areas, deactivate it, reset its authenticator | D-26 |
 
 Changing the deal owner does not clear history: a **former** deal owner still counts as a participant. Otherwise a reassignment one minute before approval would defeat the rule. `deal_stage_events` keeps past owners.
 
@@ -91,4 +92,4 @@ Changing the deal owner does not clear history: a **former** deal owner still co
 3. The database function checks permission, scope, `aal2` and separation again.
 4. RLS limits what rows can be read at all.
 
-An automated test walks every endpoint with every role and compares the result with this table.
+An automated test walks every endpoint with every role and compares the result with this table. It fails when an endpoint is added without an access rule (`apps/api/test/staff.test.ts`).

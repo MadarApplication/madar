@@ -18,6 +18,12 @@ interface AreaRow {
   industrial: boolean;
   commercial: boolean;
 }
+interface PropertyTypeRow {
+  code: string;
+  name_ar: string;
+  segment: 'industrial' | 'commercial';
+  position: number;
+}
 type Content = z.input<typeof content>;
 const issued = z.object({ versionNo: z.number().int() });
 
@@ -27,15 +33,22 @@ export const referenceRoutes = createRouter()
       method: 'get',
       path: '/reference',
       summary: 'Lists that every form needs',
-      responses: responses(referenceResponse, 'Active areas and the current privacy text'),
+      responses: responses(
+        referenceResponse,
+        'Active areas, property types and the current privacy text',
+      ),
     }),
     async (c) => {
-      const [areas, privacy] = await Promise.all([
+      const [areas, types, privacy] = await Promise.all([
         c.var.db.readPublic<AreaRow>('areas', 'id, code, name_ar, industrial, commercial'),
+        c.var.db.readPublic<PropertyTypeRow>('property_types', 'code, name_ar, segment, position'),
         c.var.db.asVisitor<Content | null>('content', { p_kind: 'privacy' }),
       ]);
       return reply(c, referenceResponse, {
         areas: areas.map(({ name_ar, ...area }) => ({ ...area, nameAr: name_ar })),
+        propertyTypes: types
+          .sort((a, b) => a.position - b.position)
+          .map(({ code, name_ar, segment }) => ({ code, nameAr: name_ar, segment })),
         privacyVersionId: privacy?.id ?? null,
       });
     },

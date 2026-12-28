@@ -106,11 +106,11 @@ describe('staff login (BR-68)', () => {
   async function staffMember(...roles: string[]) {
     const phone = newPhone();
     const sub = await api.db.staff(phone, ...roles);
-    const [account] = await api.db.admin<{ id: string }>(
-      `select id from app.accounts where auth_user_id = $1`,
+    const [account] = await api.db.admin<{ login_key: string }>(
+      `select login_key from app.accounts where auth_user_id = $1`,
       [sub],
     );
-    api.auth.users.set(account!.id, sub);
+    api.auth.users.set(account!.login_key, sub);
     return { phone, sub };
   }
 
