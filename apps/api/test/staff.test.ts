@@ -1,6 +1,6 @@
 import { type Permission, ROLE_PERMISSIONS, STAFF_ROLES, type StaffRole } from '@madar/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type Browser, GOOD_TOTP, STAFF, TestApi } from './support';
+import { type Browser, GOOD_TOTP, PUBLIC, STAFF, TestApi } from './support';
 
 let api: TestApi;
 let boss: Browser;
@@ -109,6 +109,51 @@ describe('staff management', () => {
       expect((await before.call('GET', '/me')).status).toBe(401);
     },
   );
+
+  it('D-27: moves the login to a new number, with a new authenticator', async () => {
+    const id = await add('01000000014');
+    const before = await signIn('+201000000014');
+    const change = (phone: string) =>
+      boss.call('POST', `/staff/${id}/phone`, { version: 1, phone });
+    expect(await change('01000000001')).toMatchObject({ status: 409, code: 'PHONE_IN_USE' });
+    expect((await before.call('GET', '/me')).status).toBe(200);
+    expect((await change('01000000015')).status).toBe(200);
+    expect((await before.call('GET', '/me')).code).toBe('UNAUTHENTICATED');
+
+    const after = api.browser(STAFF);
+    expect((await after.login(api, '+201000000015', 'staff_login')).data).toEqual({
+      next: 'totp_setup',
+    });
+    // The old number means nothing to the staff site any more, and is free for a customer.
+    api.sent.length = 0;
+    await api
+      .browser(STAFF)
+      .call('POST', '/otp/send', { purpose: 'staff_login', phone: '01000000014' });
+    expect(api.sent).toHaveLength(0);
+    const privacy = await api.db.privacyText();
+    const customer = await api
+      .browser(PUBLIC)
+      .login(api, '+201000000014', 'customer_login', privacy);
+    expect(customer.data).toEqual({ next: 'done' });
+  });
+
+  it('D-27: lets a former employee back with new roles and a new authenticator', async () => {
+    const id = await add('01000000016', ['executive']);
+    const before = await signIn('+201000000016');
+    const back = () =>
+      boss.call('POST', `/staff/${id}/reopen`, { version: 1, ...person('01000000017') });
+    expect(await back()).toMatchObject({ status: 409, code: 'STAFF_ACTIVE' });
+    expect((await boss.call('POST', `/staff/${id}/deactivate`)).status).toBe(200);
+    const version = (await list()).find((s) => s.id === id)!.version;
+    const again = await boss.call('POST', `/staff/${id}/reopen`, {
+      version,
+      ...person('01000000017'),
+    });
+    expect(again.status).toBe(200);
+    expect((await before.call('GET', '/me')).status).toBe(401);
+    const after = await signIn('+201000000017');
+    expect((await after.call('GET', '/me/permissions')).data).toEqual(ROLE_PERMISSIONS.coordinator);
+  });
 });
 
 /** 08-api-inventory.md, in code. A new endpoint fails the first test until it is listed here. */
@@ -130,6 +175,8 @@ const ACCESS: Record<string, 'public' | 'self' | Permission> = {
   'PATCH /staff/{id}': 'staff.manage',
   'POST /staff/{id}/deactivate': 'staff.manage',
   'POST /staff/{id}/authenticator/reset': 'staff.manage',
+  'POST /staff/{id}/phone': 'staff.manage',
+  'POST /staff/{id}/reopen': 'staff.manage',
 };
 const NOBODY = '00000000-0000-4000-8000-000000000000';
 /** Valid input, so that only permission can refuse. The person does not exist. */
@@ -137,6 +184,8 @@ const BODIES: Record<string, unknown> = {
   'POST /policy/versions': { values: { nonsense: 1 }, reason: 'walk test' },
   'POST /staff': person('01000000099'),
   'PATCH /staff/{id}': { version: 1, name: 'DEMO', roles: ['finance'], areaIds: [] },
+  'POST /staff/{id}/phone': { version: 1, phone: '01000000098' },
+  'POST /staff/{id}/reopen': { version: 1, ...person('01000000098') },
 };
 
 describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {

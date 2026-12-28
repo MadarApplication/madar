@@ -1,5 +1,12 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { createStaffRequest, staffChanged, staffList, updateStaffRequest } from '@madar/contracts';
+import {
+  changeStaffPhoneRequest,
+  createStaffRequest,
+  reopenStaffRequest,
+  staffChanged,
+  staffList,
+  updateStaffRequest,
+} from '@madar/contracts';
 import type { Context } from 'hono';
 import type { AppContext } from '../../context';
 import { createRouter, jsonBody, reply, responses } from '../../lib/openapi';
@@ -15,8 +22,9 @@ async function run<T>(c: Context<AppContext>, fn: string, args?: Record<string, 
 }
 
 /** The database has already cut the old login off, so a failure here leaves nothing usable behind. */
-async function closeLogin(c: Context<AppContext>, fn: string, id: string) {
-  const { closedLogin } = await run<{ closedLogin: string | null }>(c, fn, { p_staff: id });
+async function closeLogin(c: Context<AppContext>, fn: string, id: string, rest = {}) {
+  const args = { p_staff: id, ...rest };
+  const { closedLogin } = await run<{ closedLogin: string | null }>(c, fn, args);
   if (closedLogin) {
     try {
       await c.var.auth.removeLogin(closedLogin);
@@ -101,5 +109,42 @@ export const staffRoutes = createRouter()
       const { id } = c.req.valid('param');
       await closeLogin(c, 'reset_staff_authenticator', id);
       return reply(c, staffChanged, { id });
+    },
+  )
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/staff/{id}/phone',
+      summary:
+        'Move the login to a new number. Ends all sessions and asks for a new authenticator.',
+      request: { params, ...jsonBody(changeStaffPhoneRequest) },
+      responses: responses(staffChanged, 'Changed'),
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const { version, phone } = c.req.valid('json');
+      await closeLogin(c, 'change_staff_phone', id, { p_version: version, p_phone: phone });
+      return reply(c, staffChanged, { id });
+    },
+  )
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/staff/{id}/reopen',
+      summary: 'Let a former employee back. Number, roles and areas are given again.',
+      request: { params, ...jsonBody(reopenStaffRequest) },
+      responses: responses(staffChanged, 'Reopened'),
+    }),
+    async (c) => {
+      const { version, phone, name, roles, areaIds } = c.req.valid('json');
+      const result = await run<{ id: string }>(c, 'reopen_staff', {
+        p_staff: c.req.valid('param').id,
+        p_version: version,
+        p_phone: phone,
+        p_name: name,
+        p_roles: roles,
+        p_areas: areaIds,
+      });
+      return reply(c, staffChanged, result);
     },
   );

@@ -24,6 +24,15 @@ export const updateStaffRequest = z
   .object({ version: z.number().int().positive(), ...access })
   .refine(hasNeededArea, areaRule);
 
+export const changeStaffPhoneRequest = z.object({
+  version: z.number().int().positive(),
+  phone: egyptianMobile,
+});
+/** Everything is given again, so that old powers and an old number never come back unseen. */
+export const reopenStaffRequest = z
+  .object({ version: z.number().int().positive(), phone: egyptianMobile, ...access })
+  .refine(hasNeededArea, areaRule);
+
 export const staffMember = z.object({
   id: z.uuid(),
   refNo: z.string(),

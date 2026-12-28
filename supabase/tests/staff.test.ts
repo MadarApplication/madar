@@ -201,6 +201,75 @@ describe('ending access', () => {
   });
 });
 
+describe('returning, and changing number (D-27)', () => {
+  const phoneOf = async (id: string) =>
+    (
+      await db.admin<{ phone: string }>(
+        `select c.phone_e164 as phone from app.staff s join app.accounts a on a.id = s.account_id
+         join app.contacts c on c.id = a.contact_id where s.id = $1`,
+        [id],
+      )
+    )[0]!.phone;
+
+  it('changes a number only to a free one, and closes the old login', async () => {
+    const sub = await db.staff('+201000000040', 'finance');
+    const id = await staffIdOf(sub);
+    await db.admin(`insert into app.contacts (phone_e164) values ('+201000000041')`);
+    const change = (version: number, phone: string) =>
+      run(boss, 'change_staff_phone', id, version, phone);
+    // A customer's number, the boss's own, and the one they already have.
+    for (const taken of ['+201000000041', '+201000000001', '+201000000040']) {
+      expect((await change(1, taken)).code).toBe('PHONE_IN_USE');
+    }
+    expect((await change(1, '01000000042')).code).toBe('INVALID_STAFF');
+    expect((await change(7, '+201000000042')).code).toBe('STALE_VERSION');
+    expect(await phoneOf(id)).toBe('+201000000040');
+
+    expect(await change(1, '+201000000042')).toEqual({ ok: true, id, closedLogin: sub });
+    expect(await phoneOf(id)).toBe('+201000000042');
+    const audit = await lastAudit();
+    expect(audit).toMatchObject({ action: 'staff.change_phone', record_id: id, result: 'ok' });
+    expect(JSON.stringify(audit)).not.toContain('20100000004');
+  });
+
+  it('reopens a closed account only, with roles and areas given again', async () => {
+    const id = (await create('+201000000043', ['executive'])).id!;
+    const reopen = (version: number, phone: string, roles = ['sales'], ids = [areas[0]!.id]) =>
+      run(boss, 'reopen_staff', id, version, phone, 'DEMO Back', roles, ids);
+    expect((await reopen(1, '+201000000043')).code).toBe('STAFF_ACTIVE');
+    await run(boss, 'deactivate_staff', id);
+    const [{ version } = { version: 0 }] = await db.admin<{ version: number }>(
+      `select version from app.staff where id = $1`,
+      [id],
+    );
+    expect((await reopen(version + 1, '+201000000043')).code).toBe('STALE_VERSION');
+    expect((await reopen(version, '+201000000001')).code).toBe('PHONE_IN_USE');
+    expect((await reopen(version, '+201000000043', ['sales'], [])).code).toBe('AREA_REQUIRED');
+    // Nothing is half done after a refusal.
+    const [closed] = await db.admin(`select active from app.staff where id = $1`, [id]);
+    expect(closed!.active).toBe(false);
+
+    expect((await reopen(version, '+201000000043')).ok).toBe(true);
+    const [row] = await db.admin(
+      `select s.active, s.deactivated_at, a.status, a.auth_user_id, array_agg(sr.role) as roles
+       from app.staff s join app.accounts a on a.id = s.account_id
+       join app.staff_roles sr on sr.staff_id = s.id where s.id = $1 group by s.id, a.id`,
+      [id],
+    );
+    expect(row).toEqual({
+      active: true,
+      deactivated_at: null,
+      status: 'active',
+      auth_user_id: null,
+      roles: ['sales'],
+    });
+    expect((await lastAudit()).detail).toMatchObject({
+      rolesAdded: ['sales'],
+      rolesRemoved: ['executive'],
+    });
+  });
+});
+
 describe('who may manage staff', () => {
   it('nobody changes their own account, so one executive always remains', async () => {
     const own = await staffIdOf(boss);
@@ -208,6 +277,8 @@ describe('who may manage staff', () => {
       ['update_staff', 1, 'DEMO', ['executive', 'finance'], []],
       ['deactivate_staff'],
       ['reset_staff_authenticator'],
+      ['change_staff_phone', 1, '+201000000049'],
+      ['reopen_staff', 1, '+201000000049', 'DEMO', ['executive'], []],
     ] as [string, ...unknown[]][]) {
       expect((await run(boss, fn, own, ...rest)).code).toBe('SELF_CHANGE');
     }

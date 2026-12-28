@@ -28,6 +28,7 @@ describe('exposed surface', () => {
     expect(of('anon')).toEqual(['api.content']);
     expect(of('authenticated')).toEqual([
       'api.begin_second_factor',
+      'api.change_staff_phone',
       'api.complete_second_factor',
       'api.content',
       'api.create_staff',
@@ -36,6 +37,7 @@ describe('exposed surface', () => {
       'api.issue_policy_version',
       'api.list_staff',
       'api.me',
+      'api.reopen_staff',
       'api.reset_staff_authenticator',
       'api.update_staff',
       'authz.actor_id',

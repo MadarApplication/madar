@@ -19,6 +19,7 @@ export const ERRORS = {
   },
   STALE_VERSION: { status: 409, message: 'حد تاني عدّل البيانات دي. راجعها وعدّل تاني' },
   STAFF_INACTIVE: { status: 409, message: 'حساب الموظف ده موقوف' },
+  STAFF_ACTIVE: { status: 409, message: 'حساب الموظف ده شغال بالفعل' },
   STAFF_HAS_OPEN_WORK: { status: 409, message: 'حوّل طلباته وصفقاته المفتوحة لحد تاني الأول' },
   VALIDATION_FAILED: { status: 422, message: 'فيه بيانات محتاجة تتراجع' },
   PRIVACY_CONSENT_REQUIRED: { status: 422, message: 'لازم توافق على سياسة الخصوصية الأول' },
