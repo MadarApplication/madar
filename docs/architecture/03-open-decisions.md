@@ -6,6 +6,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 28 December 2026, as recommended:** D-10, D-11, D-19, D-23, then D-24 and D-25 with the Phase 1 review, then D-22, D-26 and D-27 with the module 2.1 review. The rest are open.
 
+**Approved on 28 December 2026, as recommended:** D-29 to D-37, which cover the new visual direction, English, dark mode, the order of the screens, and two R1 items without a module. They are listed in [19](19-ui-audit-and-direction.md) §1. D-28 is kept for module 2.2.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |

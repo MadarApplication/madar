@@ -34,6 +34,7 @@
 | 18 | Implementation roadmap | [16](16-roadmap.md) |
 | — | Phase 1 report | [17](17-phase-1-report.md) |
 | — | Module 2.1 report | [18](18-module-2.1-report.md) |
+| — | UI audit and design direction, approved on 28 December 2026 with D-29 to D-37 | [19](19-ui-audit-and-direction.md) |
 
 ## Sources read
 
