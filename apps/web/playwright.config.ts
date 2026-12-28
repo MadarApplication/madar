@@ -8,7 +8,13 @@ export default defineConfig({
   timeout: 30_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4300', locale: 'ar-EG', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:4300',
+    locale: 'ar-EG',
+    trace: 'retain-on-failure',
+    // A page half-way through fading in would fail the contrast checks. One test turns motion on.
+    contextOptions: { reducedMotion: 'reduce' },
+  },
   projects: [
     {
       name: 'desktop',

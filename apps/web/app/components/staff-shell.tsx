@@ -1,8 +1,20 @@
 'use client';
 import { type Me, me as meSchema } from '@madar/contracts';
-import { Button, cn, Drawer, ErrorState, OfflineBanner, Skeleton } from '@madar/ui';
+import {
+  Button,
+  cn,
+  Drawer,
+  ErrorState,
+  IconButton,
+  OfflineBanner,
+  PageBody,
+  SKY,
+  Skeleton,
+} from '@madar/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { LogOut, Menu } from 'lucide-react';
+import Link from 'next/link';
+import { useSelectedLayoutSegment } from 'next/navigation';
 import {
   createContext,
   type ReactNode,
@@ -40,6 +52,8 @@ const useOnline = () =>
 
 export function StaffShell({ children }: { children: ReactNode }) {
   const online = useOnline();
+  // Not the path: the router may report the internal one, where every staff page starts with /staff.
+  const segment = useSelectedLayoutSegment();
   const query = useQuery({ queryKey: ['me'], queryFn: () => api('GET', '/me', meSchema) });
   const failure = query.error as ApiFailure | null;
   const mustLogIn =
@@ -64,7 +78,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   if (!query.data || mustLogIn) return <ShellSkeleton />;
   return (
     <MeContext.Provider value={query.data}>
-      <Frame me={query.data}>
+      <Frame me={query.data} current={`/${segment ?? ''}`}>
         {!online && <OfflineBanner />}
         {children}
       </Frame>
@@ -74,136 +88,148 @@ export function StaffShell({ children }: { children: ReactNode }) {
 
 function ShellSkeleton() {
   return (
-    <div className="flex min-h-dvh" role="status" aria-label="جاري التحميل">
+    <div className="flex min-h-dvh bg-surface" role="status" aria-label="جاري التحميل">
       <div className="w-64 bg-frame max-lg:hidden" />
-      <div className="flex-1 p-8">
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="mt-8 h-40" />
+      <div className="flex-1">
+        <div className="h-14 bg-frame lg:hidden" />
+        <div className={cn(SKY, 'h-72')} />
+        <PageBody>
+          <Skeleton className="h-9 w-56" />
+          <Skeleton className="mt-6 h-40" />
+        </PageBody>
       </div>
     </div>
   );
 }
 
 /** The workspace frame without any data loading, so that the design page can show it too. */
-export function Frame({ me, children }: { me: Me; children: ReactNode }) {
+export function Frame({
+  me,
+  current,
+  children,
+}: {
+  me: Me;
+  /** The address of the open page, for the menu. */
+  current?: string;
+  children: ReactNode;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh bg-surface max-lg:flex-col">
       <aside className="on-frame sticky top-0 flex h-dvh w-64 shrink-0 flex-col bg-frame text-on-frame max-lg:hidden">
-        <div className="px-5 pt-5 pb-6">
+        <div className="px-6 pt-8 pb-6">
           <Brand />
         </div>
-        <Navigation me={me} />
+        <Navigation me={me} current={current} />
+        <UserFoot me={me} />
       </aside>
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-(--z-index-sticky) flex min-h-14 items-center justify-between gap-3 bg-surface px-4 shadow-bar lg:px-8">
-          <Drawer
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            title="القائمة"
-            trigger={
-              <Button variant="quiet" size="icon" aria-label="القائمة" className="lg:hidden">
-                <Menu aria-hidden />
-              </Button>
-            }
-          >
-            <div className="on-frame -mx-5 -my-4 min-h-[calc(100%+2rem)] bg-frame py-4 text-on-frame">
-              <Navigation me={me} />
-            </div>
-          </Drawer>
-          <span className="lg:hidden">
-            <Brand />
-          </span>
-          <UserMenu me={me} />
-        </header>
-        <main id="content" className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
-          {children}
-        </main>
-      </div>
+      <header className="on-frame sticky top-0 z-(--z-index-sticky) flex min-h-14 items-center justify-between gap-3 bg-frame ps-4 pe-2 text-on-frame lg:hidden">
+        <Brand />
+        <Drawer
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          title="القائمة"
+          trigger={
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-label="القائمة"
+              className="text-on-frame hover:bg-frame-raised"
+            >
+              <Menu aria-hidden />
+            </Button>
+          }
+        >
+          <div className="on-frame -mx-5 -my-5 flex min-h-[calc(100dvh-4.5rem)] flex-col bg-frame pt-5 text-on-frame sm:-mx-8">
+            <Navigation me={me} current={current} />
+            <UserFoot me={me} />
+          </div>
+        </Drawer>
+      </header>
+      <main id="content" className="min-w-0 flex-1">
+        {children}
+      </main>
     </div>
   );
 }
 
-const noChanges = () => () => {};
-/**
- * The router may report the internal path, where every staff page starts with `/staff`, and that
- * is also the address of the staff list. Links reload the page, so the address never changes here.
- */
-const usePathInAddressBar = () =>
-  useSyncExternalStore(
-    noChanges,
-    () => window.location.pathname,
-    () => null,
-  );
-
-function Navigation({ me }: { me: Me }) {
-  const pathname = usePathInAddressBar();
+function Navigation({ me, current }: { me: Me; current: string | undefined }) {
+  const groups = visibleNav(me.permissions);
+  const ready = groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.href) }))
+    .filter((g) => g.items.length > 0);
+  const coming = groups.flatMap((g) => g.items.filter((i) => !i.href));
   return (
-    <nav aria-label="القائمة الرئيسية" className="flex-1 overflow-y-auto pb-6">
-      {visibleNav(me.permissions).map((group) => (
-        <div key={group.title} className="border-t border-frame-raised py-3">
-          <h2 className="px-5 pb-1 text-caption opacity-80">{group.title}</h2>
-          <ul>
+    <nav aria-label="القائمة الرئيسية" className="flex flex-1 flex-col overflow-y-auto px-3 pb-6">
+      {ready.map((group) => (
+        <div key={group.title} className="pb-5">
+          <h2 className="px-3 pb-1.5 text-caption">{group.title}</h2>
+          <ul className="flex flex-col gap-1">
             {group.items.map(({ label, icon: Icon, href }) => {
-              const row = 'flex min-h-11 items-center gap-3 border-s-4 ps-4 pe-5';
-              if (!href) {
-                return (
-                  <li key={label} className={cn(row, 'border-transparent')}>
-                    <Icon aria-hidden className="size-4 opacity-70" />
-                    <span className="opacity-90">{label}</span>
-                    <span className="ms-auto text-caption opacity-80">قريبًا</span>
-                  </li>
-                );
-              }
-              const current = pathname === href;
+              const open = current === href;
               return (
                 <li key={label}>
-                  <a
-                    href={href}
-                    aria-current={current ? 'page' : undefined}
+                  <Link
+                    href={href!}
+                    aria-current={open ? 'page' : undefined}
                     className={cn(
-                      row,
-                      current
-                        ? 'border-frame-accent bg-frame-raised font-bold text-frame-accent'
-                        : 'border-transparent hover:bg-frame-raised',
+                      'flex min-h-11 items-center gap-3 rounded-control px-3 text-h3 transition-colors duration-[180ms]',
+                      open
+                        ? 'bg-surface font-bold text-action'
+                        : 'text-on-action hover:bg-frame-raised',
                     )}
                   >
-                    <Icon aria-hidden className="size-4" />
+                    <Icon aria-hidden className="size-5" />
                     {label}
-                  </a>
+                  </Link>
                 </li>
               );
             })}
           </ul>
         </div>
       ))}
+      {coming.length > 0 && (
+        // Once for all of them: a tag on every row would shout about what is missing.
+        <div className="mt-auto rounded-control bg-frame-raised px-3 py-3">
+          <h2 className="pb-1 text-caption font-bold">لسه بيتبني</h2>
+          <ul className="flex flex-wrap gap-x-1.5 text-caption">
+            {coming.map(({ label }, i) => (
+              <li key={label}>
+                <span>{label}</span>
+                {i < coming.length - 1 && '،'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </nav>
   );
 }
 
-function UserMenu({ me }: { me: Me }) {
+function UserFoot({ me }: { me: Me }) {
   const logout = useMutation({
     mutationFn: () => api('POST', '/session/logout', z.object({ done: z.literal(true) })),
     // The browser's cookies are gone even when the login service could not be reached.
     onSettled: () => window.location.assign('/login'),
   });
   return (
-    <div className="ms-auto flex items-center gap-3">
-      <div className="text-end max-sm:hidden">
-        <p className="leading-tight font-semibold">{me.name}</p>
-        <p className="text-caption text-muted">
+    <div className="flex items-center justify-between gap-2 border-t border-frame-raised py-4 ps-6 pe-3">
+      <div className="min-w-0">
+        <p className="truncate font-bold text-on-action">{me.name}</p>
+        <p className="truncate text-caption">
           {me.roles.map((r) => ROLE_LABELS[r] ?? r).join('، ')}
         </p>
       </div>
-      <Button
+      <IconButton
         variant="quiet"
-        size="icon"
-        aria-label="تسجيل الخروج"
+        label="تسجيل الخروج"
+        tip="above"
+        className="text-on-frame hover:bg-frame-raised"
         loading={logout.isPending}
         onClick={() => logout.mutate()}
       >
         <LogOut aria-hidden />
-      </Button>
+      </IconButton>
     </div>
   );
 }

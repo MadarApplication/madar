@@ -9,7 +9,7 @@ export interface FieldProps {
 }
 
 const controlStyles =
-  'w-full rounded-control border border-control bg-surface px-3 text-input text-ink placeholder:text-muted min-h-11 aria-invalid:border-danger aria-invalid:bg-danger-tint/40 disabled:bg-canvas disabled:text-muted';
+  'w-full rounded-control border border-control bg-surface px-3 text-input text-ink placeholder:text-muted min-h-11 transition-[border-color,background-color] duration-[120ms] hover:border-action focus-visible:border-action focus-visible:-outline-offset-1 aria-invalid:border-danger aria-invalid:bg-danger-tint/40 disabled:bg-canvas disabled:text-muted';
 
 /** Label above, hint below it, error last and linked to the control. */
 function useField({ hint, error }: Pick<FieldProps, 'hint' | 'error'>, givenId?: string) {
@@ -51,7 +51,10 @@ function FieldFrame({
 
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} className="flex items-start gap-1.5 text-caption font-semibold text-danger">
+    <p
+      id={id}
+      className="flex animate-reveal items-start gap-1.5 text-caption font-semibold text-danger"
+    >
       <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>
@@ -145,6 +148,14 @@ export function CodeField(props: Omit<InputProps, 'type' | 'maxLength'>) {
   );
 }
 
+export interface Choice {
+  value: string;
+  label: string;
+  hint?: string;
+  /** A small drawing above the label. */
+  picture?: ReactNode;
+}
+
 /** Several answers to one question. Give every option the same `name` through `register`. */
 export function CheckboxGroup({
   label,
@@ -153,29 +164,44 @@ export function CheckboxGroup({
   options,
   ...props
 }: Omit<ComponentProps<'input'>, 'type' | 'className' | 'value' | 'id'> &
-  FieldProps & { options: { value: string; label: string; hint?: string }[] }) {
+  FieldProps & { options: Choice[] }) {
   const { id, control } = useField({ hint, error });
   return (
     <fieldset aria-describedby={control['aria-describedby']} className="flex flex-col gap-1.5">
-      <legend className="pb-1.5 text-body font-semibold">{label}</legend>
+      <legend className="pb-1.5 text-h3 font-bold">{label}</legend>
       {hint && (
         <p id={`${id}-hint`} className="text-caption text-muted">
           {hint}
         </p>
       )}
-      <div className="divide-y divide-line rounded-control border border-control bg-surface">
+      <div
+        className={cn(
+          'grid gap-2 pt-1',
+          options.some((o) => o.picture !== undefined)
+            ? 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'
+            : 'sm:grid-cols-2',
+        )}
+      >
         {options.map((o) => (
-          <label key={o.value} className="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-2">
-            <input
-              type="checkbox"
-              {...props}
-              value={o.value}
-              aria-invalid={control['aria-invalid']}
-              className="mt-0.5 size-5 shrink-0 accent-action"
-            />
-            <span>
-              {o.label}
-              {o.hint && <span className="block text-caption text-muted">{o.hint}</span>}
+          <label
+            key={o.value}
+            className="flex min-h-11 cursor-pointer flex-col overflow-hidden rounded-control border border-control bg-surface transition-colors duration-[120ms] hover:bg-canvas has-checked:border-action has-checked:bg-sunken has-checked:ring-1 has-checked:ring-action has-aria-invalid:border-danger"
+          >
+            {o.picture}
+            <span className="flex items-start gap-3 px-3 py-2.5">
+              <input
+                type="checkbox"
+                {...props}
+                value={o.value}
+                aria-invalid={control['aria-invalid']}
+                className="check mt-0.5 size-5 shrink-0"
+              />
+              <span className="font-semibold">
+                {o.label}
+                {o.hint && (
+                  <span className="block text-caption font-normal text-muted">{o.hint}</span>
+                )}
+              </span>
             </span>
           </label>
         ))}
@@ -194,12 +220,7 @@ export function Checkbox({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-h-11 items-start gap-3 py-2">
-        <input
-          type="checkbox"
-          {...props}
-          {...control}
-          className="mt-0.5 size-5 shrink-0 accent-action"
-        />
+        <input type="checkbox" {...props} {...control} className="check mt-0.5 size-5 shrink-0" />
         <label htmlFor={id}>{label}</label>
       </div>
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}

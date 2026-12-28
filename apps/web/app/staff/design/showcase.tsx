@@ -17,6 +17,7 @@ import {
   Money,
   Notice,
   OfflineBanner,
+  PageBody,
   PageHeader,
   Panel,
   PermissionState,
@@ -31,22 +32,8 @@ import {
 } from '@madar/ui';
 import { Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { NAV } from '../../components/staff-nav';
 import { Frame } from '../../components/staff-shell';
-
-const DEMO_ME = {
-  accountId: '00000000-0000-4000-8000-000000000000',
-  refNo: 'DEMO-ACC-2026-000001',
-  kind: 'staff' as const,
-  name: 'موظف تجريبي',
-  phone: '+201000000000',
-  secondFactor: true,
-  roles: ['sales_manager'],
-  areas: [],
-  permissions: Object.fromEntries(
-    NAV.flatMap((g) => g.items.flatMap((i) => i.needs)).map((p) => [p, 'all' as const]),
-  ),
-};
+import { DEMO_ME } from './demo';
 
 const COLOURS: [string, string, string][] = [
   ['bg-action', 'الهيكل والفعل الأساسي', '#0B2343'],
@@ -64,9 +51,10 @@ const COLOURS: [string, string, string][] = [
 ];
 
 const TYPE: [string, string, string][] = [
+  ['text-title font-bold', 'عنوان صفحة في مساحة العمل', '28 لحد 40'],
   ['text-display font-bold', 'عنوان الموقع العام', '32 / 44'],
-  ['text-h1 font-bold', 'عنوان الصفحة', '24 / 36'],
-  ['text-h2 font-bold', 'عنوان القسم', '18 / 28'],
+  ['text-h1 font-bold', 'عنوان القسم', '24 / 36'],
+  ['text-h2 font-bold', 'اسم سجل في قايمة', '18 / 28'],
   ['text-h3 font-semibold', 'عنوان المجموعة', '16 / 26'],
   ['text-body', 'النص الأساسي بيتقري براحة في الفقرات الطويلة', '15 / 26'],
   ['text-table', 'نص الجداول والبيانات الكتيرة', '14 / 22'],
@@ -85,22 +73,29 @@ function Specimen({ label, children }: { label: string; children: ReactNode }) {
 export function DesignShowcase() {
   return (
     <Frame me={DEMO_ME}>
-      <PageHeader
-        crumbs={[{ label: 'الرئيسية', href: '/' }]}
-        title="نظام التصميم"
-        description="كل المكونات اللي هتتبني منها الشاشات، بكل حالاتها. البيانات هنا تجريبية ومش حقيقية."
-        actions={
-          <Button asChild variant="primary">
-            <a href="/design/home">شوف تصميم الصفحة الرئيسية</a>
-          </Button>
-        }
-      />
-      <DealRecord />
-      <Foundations />
-      <Actions />
-      <Inputs />
-      <DataAndStates />
-      <Domain />
+      <PageBody>
+        <PageHeader
+          crumbs={[{ label: 'الرئيسية', href: '/' }]}
+          title="نظام التصميم"
+          description="كل المكونات اللي هتتبني منها الشاشات، بكل حالاتها. البيانات هنا تجريبية ومش حقيقية."
+          actions={
+            <>
+              <Button asChild variant="primary">
+                <a href="/design/home">الصفحة الرئيسية للموقع</a>
+              </Button>
+              <Button asChild>
+                <a href="/design/staff">صفحة الموظفين بفريق كامل</a>
+              </Button>
+            </>
+          }
+        />
+        <DealRecord />
+        <Foundations />
+        <Actions />
+        <Inputs />
+        <DataAndStates />
+        <Domain />
+      </PageBody>
     </Frame>
   );
 }

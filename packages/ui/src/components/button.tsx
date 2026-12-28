@@ -5,7 +5,7 @@ import type { ComponentProps, MouseEvent } from 'react';
 import { cn } from '../lib/cn';
 
 export const buttonStyles = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-semibold transition-colors duration-[120ms] select-none aria-disabled:cursor-not-allowed aria-disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-semibold transition-[color,background-color,border-color,transform] duration-[120ms] select-none not-aria-disabled:active:scale-[0.97] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -25,6 +25,34 @@ export const buttonStyles = cva(
     defaultVariants: { variant: 'secondary', size: 'md' },
   },
 );
+
+/** An icon alone, with its name on hover and on keyboard focus. */
+export function IconButton({
+  label,
+  children,
+  className,
+  tip = 'below',
+  ...props
+}: Omit<ButtonProps, 'size' | 'aria-label'> & { label: string; tip?: 'above' | 'below' }) {
+  return (
+    <span className="group/tip relative inline-flex shrink-0">
+      <Button {...props} size="icon" aria-label={label} className={className}>
+        {children}
+      </Button>
+      <span
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute end-0 z-(--z-index-toast) rounded-control bg-ink px-2 py-1 text-caption whitespace-nowrap text-on-action opacity-0 transition-[opacity,transform] duration-[120ms] group-hover/tip:opacity-100 group-hover/tip:delay-300 group-has-focus-visible/tip:opacity-100 max-md:hidden',
+          tip === 'above'
+            ? 'bottom-full mb-1 translate-y-1 group-hover/tip:translate-y-0'
+            : 'top-full mt-1 -translate-y-1 group-hover/tip:translate-y-0',
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
 
 export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonStyles> {
   /** Keeps the width, shows progress and ignores further clicks. */

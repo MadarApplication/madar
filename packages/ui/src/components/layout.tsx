@@ -30,11 +30,49 @@ export function PageHeader({
             </ol>
           </nav>
         )}
-        <h1 className="text-h1 font-bold text-balance">{title}</h1>
+        <h1 className="text-title font-bold text-balance text-action">{title}</h1>
         {description && <p className="max-w-prose text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
+  );
+}
+
+/** The reading width and side margins of a workspace page. */
+export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('mx-auto w-full max-w-7xl px-4 py-8 md:px-8 lg:py-10', className)}>
+      {children}
+    </div>
+  );
+}
+
+/** Deeper overhead and pale at the horizon. */
+export const SKY = 'bg-linear-to-b from-haze via-sunken to-canvas';
+
+/** The open sky above a page: its title, its one next step, and a picture that carries real data. */
+export function PageSky({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={SKY}>
+      <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 pt-6 pb-4 md:px-8 md:pt-10">
+        <div className="min-w-0">
+          <h1 className="text-title font-bold text-balance text-action">{title}</h1>
+          {description && <div className="max-w-prose text-ink">{description}</div>}
+        </div>
+        {actions}
+      </header>
+      {children}
+    </div>
   );
 }
 

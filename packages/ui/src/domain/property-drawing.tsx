@@ -264,29 +264,140 @@ function Drawing({
 }
 
 /** "From the factory to the shop": one street, one scale, 16 units to the metre. */
-export function StreetDrawing({ className }: { className?: string }) {
+export function StreetDrawing({
+  className,
+  measured = true,
+  shop = true,
+  over = 'canvas',
+}: {
+  className?: string;
+  /** Off where the street is only a view, not an example of what we record. */
+  measured?: boolean;
+  /** Off where something else stands in the shop's place. */
+  shop?: boolean;
+  /** What is behind the street. At night it stands on navy, with the lights on. */
+  over?: 'canvas' | 'sky' | 'night';
+}) {
   const [m, ground] = [16, 300];
   return (
     <Drawing
       viewBox="0 0 1200 300"
       slice
-      className={className}
-      label="رسم بمقياس واحد: مصنع بارتفاع 9 متر وجنبه محل بواجهة 6 متر"
+      className={cn(over === 'night' && 'night', className)}
+      label={
+        measured
+          ? 'رسم بمقياس واحد: مصنع بارتفاع 9 متر وجنبه محل بواجهة 6 متر'
+          : 'رسم لشارع فيه مصنع ومحل'
+      }
     >
       {/* The town behind, without detail. */}
       <path
         d="M0 300V214h70v-34h64v52h52v-70h58v96h230v-60l60-26 60 26v60h80v-92h26v92h200v-58l50-22 50 22v28h100v-50h60v122z"
-        className="fill-sunken"
+        className={over === 'canvas' ? 'fill-sunken' : 'fill-haze'}
       />
-      <Block x={250} ground={ground} m={m} width={12} floors={2} frontage={6} />
+      {shop && (
+        <>
+          <Block x={250} ground={ground} m={m} width={12} floors={2} frontage={6} />
+          <Person x={230} ground={ground} m={m} />
+        </>
+      )}
       <Shed x={644} ground={ground} m={m} width={33} height={9} gates={3} sawtooth />
-      <Truck x={488} ground={ground} m={m} />
-      <Person x={230} ground={ground} m={m} />
+      <g className="animate-drive-in">
+        <Truck x={488} ground={ground} m={m} />
+      </g>
       <Person x={748} ground={ground} m={m} />
-      <Dimension from={[626, 156]} to={[626, 300]} label="9 م" />
-      <Dimension from={[298, 106]} to={[394, 106]} label="واجهة 6 م" />
-      <Dimension from={[644, 104]} to={[1172, 104]} label="عرض 33 م" labelX={732} />
+      {measured && (
+        <>
+          <Dimension from={[626, 156]} to={[626, 300]} label="9 م" />
+          <Dimension from={[298, 106]} to={[394, 106]} label="واجهة 6 م" />
+          <Dimension from={[644, 104]} to={[1172, 104]} label="عرض 33 م" labelX={732} />
+        </>
+      )}
     </Drawing>
+  );
+}
+
+/** What stands in an area. Taken from the area's own record, never guessed from its name. */
+export type Scene = 'industrial' | 'commercial' | 'mixed' | 'office' | 'empty';
+
+export const sceneOf = (area: { industrial: boolean; commercial: boolean }): Scene =>
+  area.industrial && area.commercial
+    ? 'mixed'
+    : area.industrial
+      ? 'industrial'
+      : area.commercial
+        ? 'commercial'
+        : 'empty';
+
+/**
+ * One stretch of the street, for one area. Scenes placed side by side join into one street. One
+ * figure stands there for each person who covers the area. Nothing is measured, so no numbers.
+ */
+export function AreaScene({
+  scene,
+  people = 0,
+  delay,
+  className,
+}: {
+  scene: Scene;
+  people?: number;
+  /** Given: the buildings come up out of the ground, this many milliseconds from now. */
+  delay?: number;
+  className?: string;
+}) {
+  const [m, ground] = [13.5, 192];
+  return (
+    <svg
+      viewBox="0 0 300 192"
+      aria-hidden
+      fill="none"
+      preserveAspectRatio="xMidYMax meet"
+      className={cn('block', className)}
+    >
+      {/* Runs far past both sides, so that a wide stretch still joins its neighbours. */}
+      <path
+        d="M-900 192V126h938v-26h44v44h60v-28h36v-16h30v34h52v-8h940v66z"
+        className="fill-haze"
+      />
+      <g
+        className={cn(delay !== undefined && 'animate-rise [transform-box:fill-box]')}
+        style={{ animationDelay: `${delay ?? 0}ms` }}
+      >
+        {scene === 'industrial' && (
+          <Shed x={86} width={15} height={7.5} gates={2} sawtooth {...{ ground, m }} />
+        )}
+        {scene === 'commercial' && (
+          <Block x={104} width={12} floors={2} frontage={8} {...{ ground, m }} />
+        )}
+        {scene === 'mixed' && (
+          <>
+            <Shed x={84} width={8} height={7} gates={1} sawtooth {...{ ground, m }} />
+            <Block x={200} width={7} floors={2} frontage={5} {...{ ground, m }} />
+          </>
+        )}
+        {scene === 'office' && (
+          <>
+            <Block x={96} width={14} floors={2} frontage={6} {...{ ground, m }} />
+            <text x={190} y={32} textAnchor="middle" className="fill-action text-[22px] font-bold">
+              مدار
+            </text>
+          </>
+        )}
+        {scene === 'empty' && (
+          <path
+            d="M96 192v-34M286 192v-34M96 170h190"
+            className="stroke-control"
+            strokeWidth={2}
+            strokeDasharray="7 5"
+          />
+        )}
+      </g>
+      {Array.from({ length: Math.min(people, 6) }, (_, i) => (
+        <g key={i} className="animate-walk-in">
+          <Person x={74 - i * 13} {...{ ground, m }} />
+        </g>
+      ))}
+    </svg>
   );
 }
 

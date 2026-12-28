@@ -72,9 +72,10 @@ function StepFrame({
   children: ReactNode;
 }) {
   return (
-    <div>
-      <h1 className="text-h1 font-bold">{title}</h1>
-      <div className="pt-1 pb-6 text-muted">{intro}</div>
+    // Keyed by its title, so that every new step slides in.
+    <div key={title} className="animate-step-in">
+      <h1 className="text-display font-bold text-action">{title}</h1>
+      <div className="pt-1 pb-8 text-muted">{intro}</div>
       {children}
     </div>
   );

@@ -6,7 +6,21 @@ const merge = extendTailwindMerge({
   extend: {
     classGroups: {
       'font-size': [
-        { text: ['caption', 'table', 'body', 'input', 'h3', 'h2', 'h1', 'figure', 'display'] },
+        {
+          text: [
+            'caption',
+            'table',
+            'body',
+            'input',
+            'h3',
+            'h2',
+            'h1',
+            'figure',
+            'display',
+            'title',
+            'hero',
+          ],
+        },
       ],
     },
   },
