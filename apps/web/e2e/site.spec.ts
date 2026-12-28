@@ -6,16 +6,17 @@ import { totp } from '../../../supabase/tests/harness.ts';
 const STAFF = 'http://staff.localhost:4300';
 
 /** The development message channel prints texts to the API's log instead of sending them. */
-async function sentCode(phone: string): Promise<string> {
-  let code: string | undefined;
-  await expect
-    .poll(() => {
-      const log = readFileSync(new URL('../test-results/server.log', import.meta.url), 'utf8');
-      code = [...log.matchAll(new RegExp(`\\${phone}\\] .*?(\\d{6})`, 'g'))].at(-1)?.[1];
-      return code;
-    })
-    .toBeTruthy();
-  return code!;
+function codesSentTo(phone: string): string[] {
+  const log = readFileSync(new URL('../test-results/server.log', import.meta.url), 'utf8');
+  return [...log.matchAll(new RegExp(`\\${phone}\\] .*?(\\d{6})`, 'g'))].map((m) => m[1]!);
+}
+
+/** Asks for a code and waits for that one, not for an older code to the same person. */
+async function askForCode(page: Page, phone: string): Promise<string> {
+  const before = codesSentTo(phone).length;
+  await page.getByRole('button', { name: 'ابعت الكود' }).click();
+  await expect.poll(() => codesSentTo(phone).length).toBeGreaterThan(before);
+  return codesSentTo(phone).at(-1)!;
 }
 
 async function expectAccessible(page: Page) {
@@ -45,8 +46,8 @@ function watchConsole(page: Page) {
 async function staffPassesCode(page: Page, phone: string) {
   await page.goto(`${STAFF}/login`);
   await page.getByLabel('رقم الموبايل').fill(phone.replace('+20', '0'));
-  await page.getByRole('button', { name: 'ابعت الكود' }).click();
-  await page.getByLabel('الكود', { exact: true }).fill(await sentCode(phone));
+  const code = await askForCode(page, phone);
+  await page.getByLabel('الكود', { exact: true }).fill(code);
   await page.getByRole('button', { name: 'دخول' }).click();
 }
 
@@ -129,12 +130,12 @@ test('a customer logs in with a phone and a code', async ({ page, context }) => 
 
   await phone.fill('٠١١٢٣٤٥٦٧٨٩');
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'ابعت الكود' }).click();
+  const sent = await askForCode(page, '+201123456789');
   const code = page.getByLabel('الكود', { exact: true });
   await code.fill('000000');
   await page.getByRole('button', { name: 'دخول' }).click();
   await expect(page.getByText('الكود مش صحيح')).toBeVisible();
-  await code.fill(await sentCode('+201123456789'));
+  await code.fill(sent);
   await page.getByRole('button', { name: 'دخول' }).click();
   await page.waitForURL('/');
 
