@@ -76,6 +76,16 @@ describe('exposed surface', () => {
     expect(loose).toEqual([]);
   });
 
+  // The tests run on a newer PostgreSQL than Supabase does. There, a deferred trigger runs at commit
+  // with the rights of whoever is signed in, who may not touch `app` at all.
+  it('gives every deferred trigger the rights of its owner', async () => {
+    const loose = await db.admin(
+      `select t.tgname from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+       where t.tginitdeferred and not p.prosecdef`,
+    );
+    expect(loose).toEqual([]);
+  });
+
   it('refuses direct writes to tables by signed-in users', async () => {
     const sub = await db.staff('+201000000001', 'executive');
     const caller = { role: 'authenticated', sub, aal: 'aal2' } as const;

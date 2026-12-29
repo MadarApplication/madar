@@ -135,9 +135,10 @@ create table app.scope_components (
 );
 create index scope_components_component on app.scope_components (component_id);
 
--- BR-26 and BR-27, checked when a command is finished.
+-- BR-26 and BR-27, checked when a command is finished. A deferred trigger runs at commit, outside the
+-- command that caused it, and before PostgreSQL 18 with the rights of the caller. So: definer.
 create function app.check_property_parts() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 declare
   v_property uuid := case tg_table_name when 'properties' then (to_jsonb(new) ->> 'id')
     else coalesce(to_jsonb(new), to_jsonb(old)) ->> 'property_id' end;

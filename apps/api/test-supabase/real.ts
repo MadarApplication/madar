@@ -108,5 +108,9 @@ export async function addProperty(b: Browser, key: string = crypto.randomUUID())
     measures: { areaM2: 400, heightM: 8.5, powerKva: 200, loadingDoors: 2, frontageM: null },
     offers: [{ operation: 'rent', price: '9500000' }],
   };
-  return b.call<{ id: string }>('POST', '/properties', property, { 'idempotency-key': key });
+  const added = await b.call<{ id: string }>('POST', '/properties', property, {
+    'idempotency-key': key,
+  });
+  if (added.status !== 200) throw new Error(`No property: ${added.code}\n${logs.join('\n')}`);
+  return added;
 }

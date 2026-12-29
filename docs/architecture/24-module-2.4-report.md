@@ -76,13 +76,15 @@ Run on the development machine on the final code:
 
 | Suite | Result |
 |---|---|
-| Database, on the real migrations | 130 passed |
+| Database, on the real migrations | 131 passed |
 | API and background worker | 87 passed |
 | Contracts, web units, shared components, messaging | 36, 33, 122 and 25 passed |
 | Browser | 44 passed |
 | Types, lint, format, build, script size (largest 66 KB) | Clean |
 
 The tests on a real Supabase (`apps/api/test-supabase`) cannot run on this machine. They run in CI, and the branch is merged only if they pass.
+
+**CI caught one fault that this machine could not show.** Adding a property failed on the real Supabase: the local test database is PostgreSQL 19 and Supabase runs 17, where the deferred check of the parts runs with the rights of the signed-in user. The check now runs with its owner's rights, and a local test refuses any deferred trigger without them.
 
 One browser test walks the whole way with four people: field entry on a phone, papers, a return with notes, both reviews, a price change, reopening, dividing the property and a rent offer for one part. It also checks accessibility and width in Arabic and English.
 
