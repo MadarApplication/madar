@@ -1,0 +1,60 @@
+import type { Services } from './context';
+import { scanWaiting } from './modules/documents/scan';
+import {
+  deliver,
+  dispatch,
+  finishSend,
+  type QueuedMessage,
+  type Tools,
+} from './modules/messages/service';
+
+export type JobTools = Tools & Pick<Services, 'files' | 'scanner'>;
+
+/** Messages that failed too often to even be tried, for example while the database was down. */
+export const FAILED_QUEUE = 'madar-messages-failed';
+
+export async function consume(
+  tools: JobTools,
+  batch: Pick<MessageBatch<QueuedMessage>, 'queue' | 'messages'>,
+) {
+  for (const message of batch.messages) {
+    const { messageId } = message.body;
+    try {
+      if (batch.queue === FAILED_QUEUE) {
+        const reason = 'queue_gave_up';
+        await finishSend(tools.db, messageId, { status: 'failed', retryable: false, reason });
+      } else {
+        const wait = await deliver(tools, messageId);
+        if (wait !== null) {
+          message.retry({ delaySeconds: wait });
+          continue;
+        }
+      }
+      message.ack();
+    } catch (error) {
+      tools.log('error', 'message.job_failed', { messageId, error });
+      message.retry({ delaySeconds: 60 });
+    }
+  }
+}
+
+/** Each job stands alone: one that fails does not stop the others. */
+export async function everyMinute(tools: JobTools, queue: Queue<QueuedMessage>) {
+  const { db, log } = tools;
+  const jobs: Record<string, () => Promise<unknown>> = {
+    dispatch: () => dispatch(db, queue),
+    messages: () => db.asService('sweep_messages'),
+    codes: () => db.asService('purge_expired_otp'),
+    scans: async () => {
+      const waiting = await db.asService<{ id: string; sha256: string }[]>('documents_to_scan');
+      for (const document of waiting) {
+        const outcome = await scanWaiting(tools, db, crypto.randomUUID(), document);
+        // The next file would fail in the same way.
+        if (outcome === 'unavailable') break;
+      }
+    },
+  };
+  for (const [job, run] of Object.entries(jobs)) {
+    await run().catch((error: unknown) => log('error', 'job.failed', { job, error }));
+  }
+}

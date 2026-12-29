@@ -11,10 +11,10 @@ flowchart TB
   B[Broker / referrer] --> WEB
   S[Madar staff] --> WEB
   WEB[Madar platform]
-  WEB --> SMS[SMS provider]
   WEB --> META[Meta WhatsApp Cloud API]
   META -->|signed webhooks| WEB
-  SMS -->|delivery reports| WEB
+  WEB --> RS[Resend email]
+  RS -->|signed webhooks| WEB
   ETA[E-invoice system] -.manual number in R1.- S
 ```
 
@@ -45,7 +45,7 @@ flowchart LR
   Q --> WK
   WK --> PG
   WK --> SC
-  WK --> EXT[SMS / Meta]
+  WK --> EXT[Meta / Resend]
   WK --> R2
 ```
 
@@ -86,11 +86,11 @@ sequenceDiagram
   participant C as Client
   participant A as API
   participant D as Database
-  participant M as SMS
+  participant M as WhatsApp
   C->>A: POST /viewing-requests (listing, phone, privacy consent)
   A->>D: save LD + pending ACK + provisional protection
   A->>D: create challenge (hash, 5 min, purpose=ack)
-  A->>M: code + rate + link
+  A->>M: code, or disclosure with a button (D-21)
   Note over A,M: provider failure does not undo the LD (BR-16)
   C->>A: POST /otp/verify
   A->>D: atomic attempt count and check
@@ -132,8 +132,8 @@ sequenceDiagram
 
 | Failure | Behaviour |
 |---|---|
-| SMS provider down | Request saved; the client is offered WhatsApp or "continue without a code"; alert raised |
-| Meta down | Queue retries with backoff, then DLQ and a staff task |
+| WhatsApp down | Requests are saved and can go on without a code (BR-16). Nobody new can log in (D-43, D-44). Queued messages wait and try again; an alert is raised |
+| Resend down | The queue tries again with growing pauses, then marks the message failed and raises an alert |
 | Queue down | Outbox keeps rows; the sweep sends them later |
 | Database down | 503 with a retry message; nothing is reported as saved |
 | Scanner down | Files stay "scanning"; nothing is promoted |

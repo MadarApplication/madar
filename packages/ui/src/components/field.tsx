@@ -135,7 +135,7 @@ export function PhoneField(props: Omit<InputProps, 'type'>) {
 }
 
 /**
- * One field, not six boxes: pasting, SMS autofill and screen readers all work without extra code.
+ * One field, not six boxes: pasting, autofill and screen readers all work without extra code.
  * It takes Arabic digits too; the server converts them.
  */
 export function CodeField(props: Omit<InputProps, 'type' | 'maxLength'>) {

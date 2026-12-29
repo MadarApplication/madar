@@ -98,7 +98,7 @@ A missing link stops the chain. No code path may create a due amount from a sign
 |---|---|---|
 | BR-13 | LD is always recorded; protection is active if ACK is complete, else provisional for 7 days; it covers the whole property | R1 |
 | BR-14 | Protection length is configurable (12 months) and pinned per client | R1 |
-| BR-15 | 6-digit code, 5 minutes, 3 attempts, 3 codes per phone per hour | R1 |
+| BR-15 | 6-digit code, 5 minutes, 3 attempts, 3 codes per phone per hour. By WhatsApp only (D-43) | R1 |
 | BR-16 | The code never blocks a request; the ACK can be completed later by a coordinator | R1 |
 | BR-17 | Attendance is locked until the ACK is complete | R1 |
 | BR-18 | A separate attendance code is given by the client on site | R1 |

@@ -5,10 +5,10 @@ import { readEnv } from '../src/env';
 import { clamdScanner } from '../src/gateways/clamd';
 import { supabaseAuth, supabaseDatabase, supabaseFiles } from '../src/gateways/supabase';
 import { createLogger } from '../src/lib/logger';
-import { Browser, testEnv } from '../test/support';
+import { Browser, codeIn, testEnv } from '../test/support';
 import { tcp } from '../test/tcp';
 
-/** Our API on a real Supabase and a real ClamAV. Only the SMS provider is imitated. */
+/** Our API on a real Supabase and a real ClamAV. Only the message providers are imitated. */
 export const env = readEnv({
   ...testEnv,
   SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
@@ -19,16 +19,15 @@ export const logs: string[] = [];
 export const files = supabaseFiles(env);
 /** The age of the signatures depends on the day the tests run, so it is not judged here. */
 export const scanner = clamdScanner(() => tcp(3310), { maxSignatureAgeDays: 365 });
+const send = (message: OutgoingMessage) => {
+  sent.push(message);
+  return Promise.resolve({ status: 'accepted' as const, providerId: message.id });
+};
 const app = createApp({
   env,
   log: createLogger((_level, line) => logs.push(line)),
-  sms: {
-    id: 'sms',
-    send: (m) => {
-      sent.push(m);
-      return Promise.resolve({ status: 'accepted', providerId: 'x' });
-    },
-  },
+  channels: { whatsapp: { id: 'whatsapp', send }, email: { id: 'email', send } },
+  webhooks: {},
   files,
   scanner,
   database: ({ requestId }) => supabaseDatabase(env, requestId),
@@ -49,7 +48,7 @@ export const api = {
     await Promise.all(work);
     return response;
   },
-  lastCode: (phone: string) => /\d{6}/.exec(sent.findLast((m) => m.to === phone)?.body ?? '')?.[0],
+  lastCode: (phone: string) => codeIn(sent.findLast((m) => m.to === phone)),
 };
 export const browser = (origin: string) => new Browser(api, origin, '203.0.113.7');
 export const db = supabaseDatabase(env, 'real-test');

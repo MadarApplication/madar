@@ -166,15 +166,18 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 - **Decision:** Commands write to `outbox` in the same transaction. A dispatcher moves rows to Queues; a one-minute schedule sweeps leftovers. Consumers are idempotent by key.
 - **Reason:** Queues [deliver at least once](https://developers.cloudflare.com/queues/reference/delivery-guarantees/), and messages that exhaust retries are [deleted unless a dead-letter queue exists](https://developers.cloudflare.com/queues/configuration/dead-letter-queues/). An event must not be lost if the queue is down when a deal commits.
 - **Alternatives:** Sending directly to the queue after commit (events are lost if the Worker stops in between). Supabase cron with `pgmq` only (fewer parts, but the approved stack names Cloudflare Queues).
-- **Trade-offs:** One more table and up to a minute of delay when the fast path fails.
+- **Built in 2.3.** Three details differ from the plan. The dispatcher runs once a minute, with no faster path yet: no command queues a message before 2.5, and that module can add one. Events from providers are kept in a table and processed right after the answer, with the minute job as the safety net, so they need no queue of their own. The number of attempts is counted in the database (five), and the queue for failed messages only catches what the database could not record.
+- **Trade-offs:** One more table and up to a minute of delay.
 - **Risks:** Duplicate messages to customers. Mitigation: idempotency keys, and the "sending" mark in [10-messaging-whatsapp.md](10-messaging-whatsapp.md) §7.
 - **Login codes** are sent directly from the request, not queued, because queue delay can occasionally exceed a minute.
 
 ## ADR-013 — Messaging adapters
 
-- **Decision:** `MessageChannel` interface with SMS and Meta adapters. Business modules request a *message type*; the module chooses channel, template and fallback.
-- **Reason:** SMS provider not chosen (D-20); the owner asked for replaceable providers.
-- **Alternatives:** Calling Meta and the SMS provider directly from each module (faster to start, expensive to change). One aggregator for both channels (single contract, but adds cost and a second party that sees client numbers).
+- **Decision:** `MessageChannel` interface with adapters for WhatsApp (Meta) and email (Resend). SMS was removed by D-43. Business modules request a *message type*; a type lists the channels it may use.
+- **Built in 2.3** in `packages/messaging`, without the providers' libraries: each adapter is one request, and theirs would add code to every Worker.
+- **Three answers, not two:** taken, refused, or **unknown**. Meta has no protection against duplicates, so a message without a clear answer is never sent again. Resend has one (`Idempotency-Key`, 24 hours), so there it is tried again.
+- **Reason:** The owner asked for replaceable providers.
+- **Alternatives:** Calling Meta and Resend directly from each module (faster to start, expensive to change). One aggregator for both channels (single contract, but adds cost and a second party that sees client numbers).
 - **Trade-offs:** The interface covers only what both channels share; template details stay inside each adapter.
 - **Risks:** Provider differences leak through the interface, such as delivery reports that never arrive. Mitigation: one contract test suite that each adapter must pass.
 

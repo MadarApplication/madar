@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Env } from '../env';
+import type { Env, WorkerEnv } from '../env';
 import type { Bytes } from '../lib/file-check';
 import type { AuthService, Database, FileStore, Session } from './ports';
 
 const STATELESS = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
-function client(env: Env, key: string, headers: Record<string, string>) {
+function client(env: WorkerEnv, key: string, headers: Record<string, string>) {
   return createClient(env.SUPABASE_URL, key, {
     auth: STATELESS,
     db: { schema: 'api' },
@@ -13,17 +13,26 @@ function client(env: Env, key: string, headers: Record<string, string>) {
   });
 }
 
+type Api = SupabaseClient<never, 'api'>;
+
+async function call<T>(db: Api, fn: string, args: object = {}) {
+  const { data, error } = await db.rpc(fn as never, args as never);
+  if (error) throw new Error(`Database function ${fn} failed (${error.code})`, { cause: error });
+  return data as T;
+}
+
+/** For the background worker, which acts for nobody and holds no other key. */
+export function serviceDatabase(env: WorkerEnv, requestId: string): Pick<Database, 'asService'> {
+  const db = client(env, env.SUPABASE_SECRET_KEY, { 'x-request-id': requestId }) as unknown as Api;
+  return { asService: (fn, args) => call(db, fn, args) };
+}
+
 export function supabaseDatabase(env: Env, requestId: string): Database {
-  const call = async <T>(db: SupabaseClient<never, 'api'>, fn: string, args: object = {}) => {
-    const { data, error } = await db.rpc(fn as never, args as never);
-    if (error) throw new Error(`Database function ${fn} failed (${error.code})`, { cause: error });
-    return data as T;
-  };
   const open = (key: string, token?: string) =>
     client(env, key, {
       'x-request-id': requestId,
       ...(token && { Authorization: `Bearer ${token}` }),
-    }) as unknown as SupabaseClient<never, 'api'>;
+    }) as unknown as Api;
 
   return {
     asService: (fn, args) => call(open(env.SUPABASE_SECRET_KEY), fn, args),
@@ -41,7 +50,7 @@ export function supabaseDatabase(env: Env, requestId: string): Database {
 }
 
 /** Private buckets without any policy: only the secret key opens them (ADR-011). */
-export function supabaseFiles(env: Env): FileStore {
+export function supabaseFiles(env: WorkerEnv): FileStore {
   const storage = client(env, env.SUPABASE_SECRET_KEY, {}).storage;
   const quarantine = storage.from('quarantine');
   const failed = (what: string, cause: Error) => new Error(`${what} failed`, { cause });

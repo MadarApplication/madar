@@ -32,7 +32,7 @@ async function send(
   const id = randomUUID();
   const [row] = await db.as<{ r: Result }>(
     { role: 'service_role' },
-    `select api.issue_otp($1, $2, $3, $4, 'k1', $5, $6, 'sms', $7, $8) as r`,
+    `select api.issue_otp($1, $2, $3, $4, 'k1', $5, $6, 'whatsapp', $7, $8) as r`,
     [
       id,
       purpose,

@@ -3,3 +3,16 @@ SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_SECRET_KEY=
 # At least 32 random characters.
 OTP_HMAC_KEY=
+
+# Only to try real WhatsApp messages from this machine: remove the # of all five lines.
+# WHATSAPP_PROVIDER=meta
+# META_PHONE_NUMBER_ID=
+# META_ACCESS_TOKEN=
+# META_APP_SECRET=
+# META_VERIFY_TOKEN=
+
+# Only to try real emails from this machine: remove the # of all four lines.
+# EMAIL_PROVIDER=resend
+# EMAIL_FROM=
+# RESEND_API_KEY=
+# RESEND_WEBHOOK_SECRET=

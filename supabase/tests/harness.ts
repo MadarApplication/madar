@@ -40,7 +40,16 @@ export class TestDatabase {
     this.pg = pg;
   }
 
+  private static migrated: Promise<PGlite> | undefined;
+
+  /** Migrates once per test file and then copies the result, which takes a fraction of the time. */
   static async create(): Promise<TestDatabase> {
+    this.migrated ??= this.migrate();
+    const source = await this.migrated;
+    return new TestDatabase((await source.clone()) as PGlite);
+  }
+
+  private static async migrate(): Promise<PGlite> {
     const pg = new PGlite();
     await pg.exec(SUPABASE_STUB);
     for (const file of readdirSync(migrations).sort()) {
@@ -51,7 +60,7 @@ export class TestDatabase {
         throw new Error(`Migration ${file} failed: ${String(error)}`, { cause: error });
       }
     }
-    return new TestDatabase(pg);
+    return pg;
   }
 
   /** Runs as the database owner. Only for arranging data and inspecting results. */

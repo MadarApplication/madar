@@ -33,7 +33,7 @@ const wrangler = spawn(
 wrangler.stdout.pipe(log);
 // Login codes are shown here as well, because nothing is really sent.
 wrangler.stdout.on('data', (chunk: Buffer) => {
-  const code = /\[sms → .*/.exec(chunk.toString())?.[0];
+  const code = /\[whatsapp → .*/.exec(chunk.toString())?.[0];
   if (code) process.stdout.write(`${code}\n`);
 });
 wrangler.stderr.pipe(log);

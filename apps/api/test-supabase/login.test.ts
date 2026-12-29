@@ -28,7 +28,7 @@ const issue = (phone: string, id: string) =>
     p_key_id: 'test',
     p_device_hash: crypto.randomUUID(),
     p_ip_hash: crypto.randomUUID(),
-    p_channel: 'sms',
+    p_channel: 'whatsapp',
     p_cost_piastres: 1,
     p_privacy_version_id: privacy,
   });

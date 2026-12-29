@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { readEnv } from '../src/env';
+import { readEnv, readWorkerEnv } from '../src/env';
 import { hmacHex, randomCode } from '../src/lib/crypto';
 import { createLogger } from '../src/lib/logger';
 import { testEnv } from './support';
 
 describe('configuration', () => {
   it('refuses to print login codes outside development', () => {
-    expect(() => readEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/SMS_PROVIDER/);
-    expect(() => readEnv({ ...testEnv, APP_ENV: 'staging' })).toThrow(/SMS_PROVIDER/);
+    expect(() => readEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/WHATSAPP_PROVIDER/);
+    expect(() => readEnv({ ...testEnv, APP_ENV: 'staging' })).toThrow(/WHATSAPP_PROVIDER/);
+  });
+  it('names what a chosen provider still needs, and gives the worker no login key', () => {
+    const meta = { ...testEnv, WHATSAPP_PROVIDER: 'meta', EMAIL_PROVIDER: 'resend' };
+    expect(() => readEnv(meta)).toThrow(/META_ACCESS_TOKEN.*RESEND_API_KEY.*META_APP_SECRET/);
+    expect(() => readWorkerEnv(meta)).toThrow(/META_ACCESS_TOKEN/);
+    expect(readWorkerEnv(testEnv)).not.toHaveProperty('OTP_HMAC_KEY');
+    expect(() => readWorkerEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/log is for/);
   });
   it('refuses a cloud database in development', () => {
     expect(() => readEnv({ ...testEnv, SUPABASE_URL: 'https://abc.supabase.co' })).toThrow(

@@ -9,7 +9,7 @@
 | Evidence (ACK, consent, attendance) | It is the legal basis for revenue | Employee with an incentive, disputing party |
 | Commission lines and receipts | Direct money | Employee |
 | Contracts, IDs, tax cards | Legal exposure | Outsider |
-| SMS budget | Fraud by sending codes at scale | Bots |
+| Message budget | Fraud by sending codes at scale | Bots |
 
 The main threat to Madar is **bypass and insider misuse**, more than classic outside attack.
 
@@ -29,10 +29,10 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 | T-06 | Two accounts for one employee | One staff record per person, created by top management; work number required | Medium: procedural |
 | T-07 | **Collector fakes owner consent** by entering their own number | Owner number cannot be any staff number; the number is shown to the reviewer; repeated owner numbers across properties are flagged; second reviewer calls the owner for a sample; owner gets a follow-up message with the terms | Medium |
 | T-08 | Code guessing | HMAC-hashed code, 3 attempts counted atomically, 5 minutes, purpose-bound, one live challenge per phone and purpose | Low |
-| T-09 | SMS pumping | 3 per phone per hour, device and IP limits, Turnstile after the first send (**not built yet; required before public launch**), Egyptian mobile prefixes only, daily cost cap on public traffic | Medium |
+| T-09 | Message pumping: making us pay for codes to many numbers | 3 per phone per hour, device and IP limits, Turnstile after the first send (**not built yet; required before public launch**), Egyptian mobile prefixes only, daily cost cap on public traffic | Medium |
 | T-10 | Locking a victim out by using up their hourly codes | The request is still saved without a code; limits also apply per sender device. Staff codes can be requested only from the staff hostname, behind Cloudflare Access, and count separately | Medium |
 | T-11 | False leads through "continue without a code", creating provisional protection for a stranger's number | Turnstile, per-device limit, provisional state only, lapses in 7 days, no commission line, no attendance | Low |
-| T-12 | Replay of webhooks or commands | Signature on the raw body, unique provider event IDs, idempotency keys | Low |
+| T-12 | Forged or repeated webhooks and commands | Signature checked on the raw bytes before anything is read, unique event keys, a state that only moves forward, idempotency keys. *Built in 2.3.* | Low |
 | T-13 | Two deals at once, double collection, double approval | Row locks, unique indexes, amount check inside the lock | Low |
 | T-14 | Contract swapped after approval | SHA-256 per version, approval and receipt tied to the version ID | Low |
 | T-15 | Malicious upload | Size and type limits, magic bytes, scan, quarantine, download with `Content-Disposition: attachment`. *Built in 2.2.* A new virus that the signatures do not know yet still passes | Low |
@@ -42,9 +42,9 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 | T-19 | Employee exports the client list before leaving | Area scoping, no bulk export in R1, audited reads of contact details, alert on unusual volume, instant deactivation | Medium |
 | T-20 | Secret leak | Cloudflare Secrets per environment, secret scanning in CI, build test that browser bundles contain no secret names | Low |
 | T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (sealing on a schedule and the export are not built yet) | Medium: detectable, not preventable |
-| T-22 | Personal data in logs, queues or error reports | IDs only in queues and audit; logger redaction | Low |
+| T-22 | Personal data in logs, queues or error reports | IDs only in queues and audit; logger redaction; a test looks for the login code in every table and log line | Low |
 | T-23 | Forged paper ACK | Scan required, recorded by name, approver sees the method, paper methods reported separately | Medium |
-| T-24 | **Exhausting the daily message budget so that staff cannot log in** | Staff login has its own reserve that public traffic cannot touch; WhatsApp authentication template as a second path; open staff sessions keep working; alert at 80% | Low |
+| T-24 | **Exhausting the daily message budget so that staff cannot log in** | Staff login has its own reserve that public traffic cannot touch; open staff sessions keep working; alert at 80%. **Since D-43 there is no second path while WhatsApp itself is down** (D-44) | Medium |
 
 ## 4. Baseline controls
 

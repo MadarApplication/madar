@@ -5,6 +5,7 @@ import { requestContext, sameOrigin, surface } from './middleware/request';
 import { auditRoutes } from './modules/audit/routes';
 import { documentRoutes } from './modules/documents/routes';
 import { identityRoutes } from './modules/identity/routes';
+import { webhookRoutes } from './modules/messages/webhooks';
 import { referenceRoutes } from './modules/reference/routes';
 import { staffRoutes } from './modules/staff/routes';
 import { HTTPException } from 'hono/http-exception';
@@ -35,6 +36,8 @@ export function createApp(services: Services) {
   app.get('/health', (c) =>
     c.json({ data: { status: 'ok' }, meta: { requestId: c.var.requestId } }),
   );
+  // Also before it: providers are no browsers. Each request proves itself with a signature.
+  app.route('/', webhookRoutes);
   app.use(surface, sameOrigin);
   app.route('/', identityRoutes);
   app.route('/', referenceRoutes);

@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "madar-worker",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Local development only. These queues exist inside wrangler, not in any account.
+  "workers_dev": false,
+  "dev": { "port": 8788 },
+  "triggers": { "crons": ["* * * * *"] },
+  "queues": {
+    "producers": [{ "binding": "MESSAGES", "queue": "madar-messages" }],
+    "consumers": [
+      {
+        "queue": "madar-messages",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        // More than the five attempts that the database allows, to outlast a short outage of it.
+        "max_retries": 20,
+        "dead_letter_queue": "madar-messages-failed",
+      },
+      { "queue": "madar-messages-failed", "max_batch_size": 10, "max_retries": 100 },
+    ],
+  },
+  "vars": {
+    "APP_ENV": "development",
+    "SUPABASE_URL": "http://127.0.0.1:54321",
+    "WHATSAPP_PROVIDER": "log",
+    "WHATSAPP_COST_PIASTRES": "30",
+    "EMAIL_PROVIDER": "log",
+    "SCANNER_ADDRESS": "127.0.0.1:3310",
+  },
+}

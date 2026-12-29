@@ -1,4 +1,5 @@
+export * from './catalogue';
 export * from './channel';
 export * from './log-channel';
-export * from './sms-parts';
-export * from './texts';
+export * from './resend';
+export * from './whatsapp';

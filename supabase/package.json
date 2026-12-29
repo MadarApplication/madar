@@ -9,7 +9,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
-    "@madar/contracts": "workspace:*"
+    "@madar/contracts": "workspace:*",
+    "@madar/messaging": "workspace:*"
   },
   "exports": {
     "./testing": "./tests/harness.ts"

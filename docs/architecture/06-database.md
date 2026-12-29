@@ -197,10 +197,13 @@ erDiagram
 | `audit_seals`, `audit_seal_items` | — | I | Batch hash that includes the previous seal, and the rows each seal covers (ADR-010) |
 | `second_factor_attempts` | — | S | Account, time; limits authenticator guesses. Cleared on success |
 | `otp_challenges` | — | S | Purpose, phone, code HMAC, expiry, attempts, context, state |
-| `otp_sends` | — | I | Phone, device, IP hash, channel, cost; drives the limits |
-| `messages` | — | S | Type, recipient contact, channel, template version, provider ID, state |
-| `message_events` | — | I | Provider event ID unique, state, time |
-| `webhook_events` | — | I | Provider, event ID unique, received at |
+| `otp_sends` | — | I | Phone, device, IP hash; drives the limits. The cost is on the message |
+| `message_types` | — | S | Who gets it, on which channels, for how long it is worth sending, and the exact list of values. A constraint forbids client details to owners and brokers, and the exact address to everyone |
+| `messages` | — | E | Type, channel, recipient, contact, values, record, reserve, cost, state, attempts, provider ID, reason. Login codes too, without the code |
+| `message_events` | — | I | Message, state, reason, time. No personal data |
+| `webhook_events` | — | S | Provider and event key unique, received, processed. **The content is removed once processed** and the key after 30 days (proposed). It was planned as insert-only, but it holds phones and texts |
+| `message_replies` | — | E | Sender, the message that was answered, button, text, time. No meaning is read into it before 2.7 |
+| `message_stops` | — | E | Phones and addresses that asked us to stop |
 | `outbox` | — | S | Topic, payload with IDs only, sent at |
 | `idempotency_keys` | — | S | (actor, key) unique, request hash, response |
 | `notifications` | — | M | In-app notices |
@@ -352,7 +355,7 @@ Lock order is always property → deal → line → receipt, which prevents dead
 
 ## 8. Deletion and retention
 
-No hard deletion of ACK, attendance, documents, audit, lines or receipts (spec, technical rules). Refused referral owners and abandoned external threads are anonymised by a job. Codes are removed after 24 hours; send counters after the lawyer-approved period. Other periods depend on L-03.
+No hard deletion of ACK, attendance, documents, audit, lines or receipts (spec, technical rules). Refused referral owners and abandoned external threads are anonymised by a job. Codes are removed after 24 hours; send counters after the lawyer-approved period. Replies and recipients of messages are personal data and have no period yet: L-03. Other periods depend on L-03 too.
 
 ## 9. Indexes beyond keys
 

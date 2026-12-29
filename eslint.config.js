@@ -118,7 +118,7 @@ export default tseslint.config(
   },
   {
     // The Worker's entry point owns the only connection to the console.
-    files: ['apps/api/src/index.ts'],
+    files: ['apps/api/src/{index,worker}.ts'],
     rules: { 'no-console': 'off' },
   },
   {
