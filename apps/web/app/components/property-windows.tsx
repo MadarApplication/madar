@@ -114,8 +114,12 @@ export function PropertyWindow({
       title={title}
       description={description ?? p.name}
     >
-      {/* A newer version starts again, so nobody saves over what they have not seen. */}
-      <div key={`${shown.kind}-${p.version}`} className="contents">
+      {/* A newer version or another paper starts again, so that nobody saves over, or approves, what
+          they have not seen. A new paper does not change the version. */}
+      <div
+        key={[shown.kind, p.version, ...openPapers(p).map((d) => d.id)].join('-')}
+        className="contents"
+      >
         {form}
       </div>
     </Drawer>

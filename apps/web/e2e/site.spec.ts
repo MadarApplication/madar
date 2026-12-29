@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { DEMO_PROPERTY } from './local-backend.ts';
 import { totp } from '../../../supabase/tests/harness.ts';
-import { infectedPdf, lockedPdf, officeFile, pdf } from '../../api/test/files.ts';
+import { infectedPdf, lockedPdf, officeFile, pdf, png } from '../../api/test/files.ts';
 import {
   expectAccessible,
   expectNoSidewaysScroll,
@@ -226,7 +226,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(nav.getByRole('link', { name: 'الموظفين' })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: 'الرئيسية' })).not.toHaveAttribute('aria-current');
   const team = page.getByRole('table', { name: 'الموظفين الشغالين' });
-  await expect(team.getByRole('row')).toHaveCount(9);
+  await expect(team.getByRole('row')).toHaveCount(10);
   await expectAccessible(page);
 
   // Add: the form explains what is missing before anything is sent.
@@ -267,7 +267,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(team.getByRole('row')).toHaveCount(2);
   await expect(page.locator('body[data-same-page]')).toHaveCount(1);
   await page.getByRole('button', { name: 'شيل الفلاتر' }).click();
-  await expect(team.getByRole('row')).toHaveCount(10);
+  await expect(team.getByRole('row')).toHaveCount(11);
 
   const person = await (await browser.newContext()).newPage();
   await staffPassesCode(person, '+201000000077');
@@ -592,7 +592,7 @@ test('a property goes from the field to verified through three people', async ({
   page,
   browser,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const problems = watchConsole(page);
   // The collector works on a phone, at the property.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -624,6 +624,10 @@ test('a property goes from the field to verified through three people', async ({
   await save.click();
   await expect(page.getByText('لازم المالك يكون عارف إن رقمه معانا وليه')).toBeVisible();
   await page.getByLabel(/قلت للمالك/).check();
+  await page.context().grantPermissions(['geolocation'], { origin: STAFF });
+  await page.context().setGeolocation({ latitude: 30.3, longitude: 31.7 });
+  await page.getByRole('button', { name: 'سجّل مكاني دلوقتي' }).click();
+  await expect(page.getByText('المكان اتسجّل')).toBeVisible();
   await save.click();
   await page.waitForURL(/\/properties\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1, name: 'مخزن تجربة' })).toBeVisible();
@@ -645,6 +649,9 @@ test('a property goes from the field to verified through three people', async ({
   const paper = { name: 'o.pdf', mimeType: 'application/pdf', buffer: pdf('DEMO property') };
   await page.getByLabel('ارفع مستند الملكية').setInputFiles(paper);
   await expect(page.getByRole('button', { name: 'نزّل الملف' })).toHaveCount(1);
+  const photo = { name: 'front.png', mimeType: 'image/png', buffer: png() };
+  await page.getByLabel('ارفع صورة').setInputFiles(photo);
+  await expect(page.getByRole('heading', { name: 'صورة 1' })).toBeVisible();
   await page.getByRole('button', { name: 'ابعته للمراجعة' }).click();
   await expect(page.getByText('مستني المراجعة الأولى من مسؤول السيستم.')).toBeVisible();
 
@@ -677,6 +684,21 @@ test('a property goes from the field to verified through three people', async ({
   await page.goto(`${STAFF}/notifications`);
   await page.getByRole('button', { name: 'علّمهم كلهم مقروءين' }).click();
   await expect(page.getByRole('link', { name: 'الإشعارات: مفيش جديد' })).toBeVisible();
+
+  // A paper replaced while the window is open: nothing ticked for the old one counts for the new.
+  await dina.goto(address);
+  await dina.getByRole('button', { name: 'اعتمد المراجعة' }).click();
+  const early = dina.getByRole('dialog', { name: 'اعتماد المراجعة الأولى' });
+  const firstBox = early.getByRole('checkbox').first();
+  await firstBox.check();
+  await page.goto(address);
+  const newer = { name: 'n.pdf', mimeType: 'application/pdf', buffer: pdf('DEMO newer') };
+  await page.getByLabel('ارفع نسخة أحدث').first().setInputFiles(newer);
+  await expect(page.getByText('DOC-2026-000001')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'نزّل الملف' })).toHaveCount(2);
+  // What the browser does when the person comes back to the tab.
+  await dina.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(firstBox).not.toBeChecked();
 
   const approve = async (reviewer: Page, title: string) => {
     await reviewer.goto(address);
@@ -731,6 +753,8 @@ test('a property goes from the field to verified through three people', async ({
   await parts.getByRole('button', { name: 'احفظ' }).click();
   await expect(parts.getByText('فيه جزء تاني بنفس الاسم')).toBeVisible();
   await second.getByLabel('اسم الجزء').fill('ب');
+  await parts.getByRole('button', { name: 'ضيف مرفق' }).click();
+  await parts.getByLabel('المرفق').fill('محطة كهربا');
   await expectAccessible(noha);
   await parts.getByRole('button', { name: 'احفظ' }).click();
   await expect(parts).toBeHidden();
@@ -753,6 +777,46 @@ test('a property goes from the field to verified through three people', async ({
   await noha.getByRole('button', { name: 'احفظ' }).click();
   await expect(noha.getByText('40,000')).toBeVisible();
   await expect(noha.getByRole('button', { name: 'ابعته للمراجعة' })).toBeVisible();
+  await expect(noha.getByText('محطة كهربا')).toBeVisible();
+  await noha.getByRole('button', { name: 'شيل عرض إيجار: المبنى ب' }).click();
+  await noha.getByRole('dialog').getByRole('button', { name: 'شيل العرض' }).click();
+  await expect(noha.getByText('إيجار: المبنى ب')).toHaveCount(0);
+
+  // BR-74: one person asks for another source, and someone else decides.
+  await noha.getByRole('button', { name: 'اطلب تغيير المصدر' }).click();
+  const change = noha.getByRole('dialog', { name: 'اطلب تغيير المصدر' });
+  await change.getByLabel('المصدر الجديد').selectOption('marketing');
+  await change.getByLabel('السبب').fill('جه من إعلان');
+  await change.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(change).toBeHidden();
+  await expect(noha.getByRole('button', { name: 'وافق على التغيير' })).toHaveCount(0);
+  const maged = await (await browser.newContext()).newPage();
+  const his = watchConsole(maged);
+  await staffPassesCode(maged, '+201000000010');
+  await staffSetsUpApp(maged);
+  await maged.waitForURL(`${STAFF}/`);
+  await maged.goto(address);
+  await maged.getByRole('button', { name: 'وافق على التغيير' }).click();
+  await expect(maged.getByText('المصدر اتغيّر، والقديم متسجّل.')).toBeVisible();
+
+  // The log tells what happened to the property in words and amounts.
+  await maged.goto(`${STAFF}/audit?type=property`);
+  const events = maged.getByRole('table', { name: 'أحداث السجل' });
+  const entry = async (action: string, holds: string) => {
+    await events
+      .getByRole('row', { name: new RegExp(action) })
+      .first()
+      .getByRole('button')
+      .click();
+    const window = maged.getByRole('dialog', { name: action });
+    await expect(window).toContainText(holds);
+    await expectAccessible(maged);
+    await maged.keyboard.press('Escape');
+    await expect(window).toBeHidden();
+  };
+  await entry('تغيير سعر', '40,000');
+  await entry('تعديل بيانات عقار', 'العنوان');
+  await entry('قرار في تغيير مصدر', 'موافقة');
 
   // The list, by a filter in the address and in English.
   await noha.goto(`${STAFF}/properties?state=draft&type=warehouse`);
@@ -776,5 +840,5 @@ test('a property goes from the field to verified through three people', async ({
   // Someone from another area gets the same answer as for an address that does not exist.
   await page.goto(`${STAFF}/properties/${DEMO_PROPERTY}`);
   await expect(page.getByText('العقار ده مش متاح ليك')).toBeVisible();
-  expect([...problems, ...hers].filter((p) => !/40[134]/.test(p))).toEqual([]);
+  expect([...problems, ...hers, ...his].filter((p) => !/40[134]/.test(p))).toEqual([]);
 });

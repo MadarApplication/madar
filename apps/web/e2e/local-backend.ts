@@ -23,6 +23,7 @@ export const DEMO = {
     '+201000000006': ['system_reviewer'],
     '+201000000007': ['executive', 'sales_manager'],
     '+201000000008': ['data_collector'],
+    '+201000000010': ['executive'],
   } as Record<string, string[]>,
 };
 
@@ -35,6 +36,7 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000006': 'دينا تجربة',
   '+201000000007': 'ليلى تجربة',
   '+201000000008': 'سيف تجربة',
+  '+201000000010': 'ماجد تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
