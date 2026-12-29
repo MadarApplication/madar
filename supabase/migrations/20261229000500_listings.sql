@@ -239,6 +239,9 @@ declare
   v_write boolean;
   v_facts boolean;
 begin
+  if not (authz.has_permission('property.update') or authz.has_permission('property.source_approve')) then
+    return jsonb_build_object('ok', false, 'code', 'FORBIDDEN');
+  end if;
   select * into p from app.properties where id = p_property;
   if p.id is null or not app.can_read_property(p.area_id) then
     return jsonb_build_object('ok', false, 'code', 'NOT_FOUND');

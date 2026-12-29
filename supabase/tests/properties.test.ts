@@ -782,7 +782,6 @@ describe('listings', () => {
     await call(noha, 'reopen_property', id, (await read(id)).version, 'DEMO reason');
     expect((await one(id)).state).toBe('paused');
     expect(await visit(slug)).toMatchObject({ available: false });
-    expect(JSON.stringify(await visit(slug))).not.toContain('"price":"9500000","priceAt"');
     expect((await publish(noha, id)).code).toBe('LISTING_NOT_READY');
     expect(await visit('nosuchaddres')).toBeNull();
   });

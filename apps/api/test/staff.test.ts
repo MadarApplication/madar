@@ -171,6 +171,7 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /documents/{id}/finalize': 'self',
   'GET /documents/{id}': 'self',
   'GET /documents/{id}/url': 'self',
+  'GET /documents/{id}/content': 'self',
   'GET /audit': 'audit.read',
   // Which property and which of its owners: supabase/tests/properties.test.ts.
   'GET /properties': ['property.update', 'property.source_approve'],
@@ -186,6 +187,20 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /properties/{id}/reviews': ['property.review_first', 'property.review_second'],
   'POST /properties/{id}/source-changes': 'property.update',
   'POST /source-changes/{id}/decide': 'property.source_approve',
+  'GET /properties/{id}/listings': ['property.update', 'property.source_approve'],
+  'POST /properties/{id}/listings': 'property.update',
+  'POST /listings/{id}/price': 'property.update',
+  'POST /listings/{id}/photos': 'property.update',
+  'POST /listings/{id}/photos/{photoId}/remove': 'property.update',
+  'POST /listings/{id}/publish': 'listing.publish',
+  'POST /listings/{id}/pause': 'property.update',
+  'POST /listings/{id}/confirm': 'property.update',
+  // The database answers whether this person reads the property: listings.test.ts.
+  'GET /listing-photos/{id}': 'self',
+  'GET /public/listings': 'public',
+  'GET /public/listings/{slug}': 'public',
+  'GET /public/counts': 'public',
+  'GET /public/photos/{id}': 'public',
   'GET /notifications': 'self',
   'POST /notifications/read': 'self',
 };
@@ -232,6 +247,9 @@ const BODIES: Record<string, unknown> = {
   'POST /properties/{id}/reviews': { version: 1, decision: 'return', notes: 'DEMO' },
   'POST /properties/{id}/source-changes': { source: 'owner', staffId: null, reason: 'DEMO' },
   'POST /source-changes/{id}/decide': { approve: true },
+  'POST /properties/{id}/listings': { scopeId: NOBODY },
+  'POST /listings/{id}/price': { price: '1' },
+  'POST /listings/{id}/publish': { version: 1, ownerAgreed: true },
 };
 
 describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
@@ -268,7 +286,8 @@ describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
     for (const [endpoint, access] of Object.entries(ACCESS)) {
       if (access === 'public' || access === 'self') continue;
       const [method, path] = endpoint.split(' ') as [string, string];
-      const target = path.replaceAll(/\{\w+\}/g, NOBODY);
+      const query = endpoint === 'POST /listings/{id}/photos' ? `?documentId=${NOBODY}` : '';
+      const target = path.replaceAll(/\{\w+\}/g, NOBODY) + query;
       const body =
         endpoint === 'POST /properties'
           ? { ...(BODIES[endpoint] as object), areaId: area!.id }

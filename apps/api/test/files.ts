@@ -88,3 +88,27 @@ export const jpeg = () =>
   join(Uint8Array.of(0xff, 0xd8, 0xff, 0xe0), 'DEMO', Uint8Array.of(0xff, 0xd9));
 /** How every Word and Excel file starts. */
 export const officeFile = () => join('PK\x03\x04', 'DEMO');
+
+/** A marker segment, with its length. */
+const segment = (marker: number, ...data: Piece[]) => {
+  const body = join(...data);
+  const length = body.length + 2;
+  return join(Uint8Array.of(0xff, marker, length >> 8, length & 0xff), body);
+};
+/** A JPEG as a camera writes one, with the place in it. Its picture data is not really a picture. */
+export const camera = (width: number, height: number) =>
+  join(
+    Uint8Array.of(0xff, 0xd8),
+    segment(0xe1, 'Exif\0\0GPS-SECRET'),
+    segment(0xfe, 'COMMENT-SECRET'),
+    segment(0xdb, new Uint8Array(65)),
+    segment(
+      0xc0,
+      Uint8Array.of(8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0),
+    ),
+    segment(0xc4, new Uint8Array(20)),
+    segment(0xda, Uint8Array.of(1, 1, 0, 0, 63, 0)),
+    Uint8Array.of(0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x05),
+    Uint8Array.of(0xff, 0xd9),
+    'TRAILER-SECRET',
+  );

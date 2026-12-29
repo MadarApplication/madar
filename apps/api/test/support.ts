@@ -154,6 +154,10 @@ export class MemoryFiles implements FileStore {
     this.kept.set(id, this.waiting.get(id)!);
     this.step('keep');
   }
+  async read(id: string) {
+    const file = this.kept.get(id);
+    return file ? (new Response(file).body as Bytes) : null;
+  }
   async link(id: string, fileName: string, seconds: number) {
     if (!this.kept.has(id)) throw new Error('not kept');
     return `http://files.test/${id}?download=${fileName}&seconds=${seconds}`;
@@ -278,7 +282,10 @@ export class Browser {
       if (/max-age=0/i.test(cookie)) this.jar.delete(name!);
       else this.jar.set(name!, value!);
     }
-    const json = await response.json<{ data: T; error?: Reply['error'] & { code: ErrorCode } }>();
+    // A picture is answered as itself.
+    const json = response.headers.get('content-type')?.includes('json')
+      ? await response.json<{ data: T; error?: Reply['error'] & { code: ErrorCode } }>()
+      : ({} as { data: T; error?: undefined });
     return {
       status: response.status,
       data: json.data,
