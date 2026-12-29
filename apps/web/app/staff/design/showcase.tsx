@@ -1,6 +1,15 @@
 'use client';
 import { ActionLink, ActionList, PageBody, PageHeader, Panel, Tabs } from '@madar/ui';
-import { AppWindow, UsersRound } from 'lucide-react';
+import {
+  AppWindow,
+  Building2,
+  CalendarCheck,
+  Handshake,
+  House,
+  Inbox,
+  type LucideIcon,
+  UsersRound,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useAddress } from '../../lib/list-address';
 import { DesignFrame, useSay } from './design-frame';
@@ -47,31 +56,59 @@ export function DesignShowcase() {
 
 function Screens() {
   const say = useSay();
+  const screens: { href: string; icon: LucideIcon; title: string; text: string }[] = [
+    {
+      href: '/design/today',
+      icon: House,
+      title: say('الرئيسية', 'Home'),
+      text: say('بعين مدير المبيعات.', 'As a sales manager sees it.'),
+    },
+    {
+      href: '/design/inbox',
+      icon: Inbox,
+      title: say('صندوق الوارد', 'Inbox'),
+      text: say('بعين المنسق.', 'As a coordinator sees it.'),
+    },
+    {
+      href: '/design/viewings',
+      icon: CalendarCheck,
+      title: say('المعاينات', 'Viewings'),
+      text: say('بعين المنسق.', 'As a coordinator sees it.'),
+    },
+    {
+      href: '/design/properties',
+      icon: Building2,
+      title: say('العقارات', 'Properties'),
+      text: say('بعين مدير المبيعات.', 'As a sales manager sees it.'),
+    },
+    {
+      href: '/design/deals',
+      icon: Handshake,
+      title: say('الصفقات', 'Deals'),
+      text: say('بعين مدير المبيعات.', 'As a sales manager sees it.'),
+    },
+    {
+      href: '/design/staff',
+      icon: UsersRound,
+      title: say('الموظفين', 'Staff'),
+      text: say('الصفحة الحقيقية نفسها، بفريق كامل.', 'The real page, with a full team.'),
+    },
+    {
+      href: '/design/home',
+      icon: AppWindow,
+      title: say('الموقع العام', 'Public site'),
+      text: say('الصفحة الرئيسية للزوار.', 'The visitors’ home page. Arabic only.'),
+    },
+  ];
   return (
     <Panel flush title={say('شاشات ببيانات متألفة', 'Screens with invented data')}>
       <div className="border-t border-line">
         <ActionList>
-          <li>
-            <ActionLink
-              as={Link}
-              href="/design/staff"
-              icon={UsersRound}
-              title={say('الموظفين', 'Staff')}
-              text={say('الصفحة الحقيقية نفسها، بفريق كامل.', 'The real page, with a full team.')}
-            />
-          </li>
-          <li>
-            <ActionLink
-              as={Link}
-              href="/design/home"
-              icon={AppWindow}
-              title={say('الموقع العام', 'Public site')}
-              text={say(
-                'بالألوان والخط الجداد. التصميم الجديد بتاعها جاي في UI-2.',
-                'In the new colours and type. Its redesign comes in UI-2. Arabic only.',
-              )}
-            />
-          </li>
+          {screens.map((s) => (
+            <li key={s.href}>
+              <ActionLink as={Link} {...s} />
+            </li>
+          ))}
         </ActionList>
       </div>
     </Panel>

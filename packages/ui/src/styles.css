@@ -138,6 +138,15 @@
   --shade-dialog: 0 24px 64px -12px rgb(0 0 0 / 0.7);
 }
 
+/* A building that steps back, so that the one beside it is seen first. */
+.far {
+  --draw-wall: #b7c3d3;
+  --draw-roof: #c6d0dd;
+  --draw-window: #e4eaf2;
+  --draw-gate: #eff3f8;
+  --draw-line: #c9d3df;
+  --draw-person: #b7c3d3;
+}
 /* The same drawings on a dark ground, with the windows lit. */
 .night,
 [data-theme='dark'] {

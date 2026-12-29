@@ -4,8 +4,11 @@ import { type BrowserContext, expect, type Page } from '@playwright/test';
 export const STAFF = 'http://staff.localhost:4300';
 
 export async function expectAccessible(page: Page) {
+  // An open menu is drawn outside the page's regions, and hides them until it closes.
+  const menuOpen = (await page.getByRole('menu').count()) > 0;
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .disableRules(menuOpen ? ['region'] : [])
     .analyze();
   expect(
     violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),

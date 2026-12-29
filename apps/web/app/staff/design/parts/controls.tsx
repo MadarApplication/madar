@@ -34,6 +34,7 @@ import {
   Tabs,
   TextField,
   useToast,
+  WeekStrip,
 } from '@madar/ui';
 import { Copy, Ellipsis, PencilLine, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -309,6 +310,7 @@ function Moving() {
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('proofs');
   const [page, setPage] = useState(1);
+  const [day, setDay] = useState(3);
   return (
     <Panel title={say('التنقل والفلاتر', 'Moving and filtering')}>
       <Specimen label={say('مسار الصفحة', 'Path to the page')}>
@@ -369,6 +371,23 @@ function Moving() {
               ),
             },
           ]}
+        />
+      </Specimen>
+      <Specimen label={say('أيام الأسبوع', 'The days of a week')}>
+        <WeekStrip
+          label={say('أيام الأسبوع', 'The days of a week')}
+          value={day}
+          onChange={setDay}
+          days={[2, 2, 3, 3, 1, 2, 0].map((count, i) => ({
+            date: `2026-12-${String(26 + i).padStart(2, '0')}T10:00:00Z`.replace(
+              '2026-12-32',
+              '2027-01-01',
+            ),
+            count,
+            today: i === 3,
+            countText: say(`${count} معاينات`, `${count} viewings`),
+            ...(i === 2 && { alert: say('فيه حضور ما اتسجلش', 'Attendance is missing') }),
+          }))}
         />
       </Specimen>
       <Specimen label={say('صفحات القايمة', 'Pages of a list')}>

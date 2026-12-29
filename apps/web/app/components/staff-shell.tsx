@@ -143,6 +143,7 @@ export function Frame({
   me,
   current,
   crumbs,
+  groups: givenGroups,
   demo = false,
   tools,
   children,
@@ -152,6 +153,8 @@ export function Frame({
   current?: string;
   /** For a page that is not in the menu. */
   crumbs?: Crumb[];
+  /** Another menu than the person's own, for the demo screens. */
+  groups?: NavGroup[];
   /** Marks everything on the page as invented. */
   demo?: boolean;
   /** At the end of the top strip. */
@@ -160,7 +163,7 @@ export function Frame({
 }) {
   const words = useWords();
   const { mini, toggle } = useSidebar();
-  const groups = visibleNav(me.permissions);
+  const groups = givenGroups ?? visibleNav(me.permissions);
   const group = groups.find((g) => g.items.some((i) => i.href === current));
   const page = group?.items.find((i) => i.href === current);
   const path =
@@ -260,7 +263,7 @@ function NavList({
         {words.nav[group.title]}
       </h2>
       <ul className="flex flex-col gap-px">
-        {group.items.map(({ label, icon: Icon, href }) => {
+        {group.items.map(({ label, icon: Icon, href, count }) => {
           const name = words.nav[label];
           const text = <span className={cn('truncate', mini && 'sr-only')}>{name}</span>;
           const open = href !== undefined && current === href;
@@ -285,6 +288,14 @@ function NavList({
                       className={cn('size-4 shrink-0', open && 'text-frame-accent')}
                     />
                     {text}
+                    {count && !mini && (
+                      <span className="ms-auto rounded-full bg-frame-active px-1.5 text-caption">
+                        <span className="tabular" aria-hidden>
+                          {count.value}
+                        </span>
+                        <span className="sr-only">{count.text}</span>
+                      </span>
+                    )}
                   </Link>
                 </Tooltip>
               ) : (
