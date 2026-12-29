@@ -197,7 +197,10 @@ describe('budget (BR-66, AT-66)', () => {
     );
 
   it('is one count for login codes and other messages', async () => {
-    expect((await begin(await queue('test_news', { reserve: 'public' }), 49_980)).send).toBe(true);
+    // Neither amount fills the 500 EGP alone.
+    expect(await issue('customer_login', '+201555555554', 25_000)).toMatchObject({ ok: true });
+    expect((await begin(await queue('test_news', { reserve: 'public' }), 25_001)).send).toBe(false);
+    expect((await begin(await queue('test_news', { reserve: 'public' }), 24_980)).send).toBe(true);
     expect(await issue('customer_login', '+201555555555', 30)).toMatchObject({
       code: 'MESSAGE_CAP_REACHED',
     });
