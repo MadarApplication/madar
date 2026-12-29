@@ -1,6 +1,6 @@
 # 25 — Module 2.6 Report: Listings and the Public Site
 
-Built on 29 December 2026 on the branch `feat/2.6-listings`, on the development machine only. **Waiting for the owner's approval.**
+Built on 29 December 2026 on the branch `feat/2.6-listings`, on the development machine only. **The owner approved it on 29 December 2026**, together with D-50 to D-53.
 
 Nothing was created or changed in Cloudflare, Supabase or Meta. Every property, person and picture in the tests and screens is invented. The picture in the screens is a drawing of ours that stands in for a photo.
 
@@ -26,7 +26,7 @@ Nothing was created or changed in Cloudflare, Supabase or Meta. Every property, 
 
 ## 3. Decisions
 
-**Built this way and waiting for the owner**, in [03](03-open-decisions.md): D-50 (the publisher confirms the owner's agreement until 2.5), D-51 (the public title is made from facts, nobody types it), D-52 (photo copies are served by us, not from a public bucket), D-53 (what may change while public).
+**Approved as built**, in [03](03-open-decisions.md): D-50 (the publisher confirms the owner's agreement until 2.5), D-51 (the public title is made from facts, nobody types it), D-52 (photo copies are served by us, not from a public bucket), D-53 (what may change while public).
 
 ## 4. Database changes
 
