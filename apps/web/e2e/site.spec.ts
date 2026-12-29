@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Browser, type Page, test } from '@playwright/test';
 import { DEMO_PROPERTY, DEMO_VERIFIED, PRIVATE_FACTS } from './local-backend.ts';
 import { totp } from '../../../supabase/tests/harness.ts';
 import { infectedPdf, lockedPdf, officeFile, pdf, png } from '../../api/test/files.ts';
@@ -72,7 +72,7 @@ test('public pages render on the server, in Arabic, with a strict policy @layout
   const again = (await request.get('/')).headers()['content-security-policy'];
   expect(again).not.toBe(policy);
 
-  for (const path of ['/', '/listings', '/login', '/legal/privacy']) {
+  for (const path of ['/', '/listings', '/request', '/login', '/legal/privacy']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await expectAccessible(page);
@@ -226,7 +226,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(nav.getByRole('link', { name: 'الموظفين' })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: 'الرئيسية' })).not.toHaveAttribute('aria-current');
   const team = page.getByRole('table', { name: 'الموظفين الشغالين' });
-  await expect(team.getByRole('row')).toHaveCount(11);
+  await expect(team.getByRole('row')).toHaveCount(12);
   await expectAccessible(page);
 
   // Add: the form explains what is missing before anything is sent.
@@ -267,7 +267,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(team.getByRole('row')).toHaveCount(2);
   await expect(page.locator('body[data-same-page]')).toHaveCount(1);
   await page.getByRole('button', { name: 'شيل الفلاتر' }).click();
-  await expect(team.getByRole('row')).toHaveCount(12);
+  await expect(team.getByRole('row')).toHaveCount(13);
 
   const person = await (await browser.newContext()).newPage();
   await staffPassesCode(person, '+201000000077');
@@ -856,12 +856,165 @@ const loaded = (page: Page) =>
     .locator('main img')
     .evaluateAll((all: HTMLImageElement[]) => all.every((i) => i.complete && i.naturalWidth > 0));
 
+/** A visitor asks about a listing and about something else, and the coordinator takes it from there. */
+async function askAndAnswer(browser: Browser, page: Page, href: string) {
+  const visitor = watchConsole(page);
+  await page.goto(href);
+  const form = page.locator('#viewing');
+  // BR-47: the commission is on the screen before the button, with nothing to unfold.
+  await expect(form.getByText('العمولة 1.25% من قيمة العقد النهائية')).toBeVisible();
+  const send = form.getByRole('button', { name: 'ابعت طلب المعاينة' });
+  await expect(send).toBeDisabled();
+  await form.getByLabel('الاسم').fill('عميل تجربة');
+  await form.getByLabel('رقم الموبايل (عليه واتساب)').fill('٠١٠١٢٣٤٥٦٧٨');
+  await form.getByRole('checkbox', { name: /موافق على/ }).check();
+  // The tax is said apart from the commission, and the total is what is paid.
+  await expect(form.getByText(/مثال:/)).toContainText(/95,000,000.*1,187,500.*166,250.*1,353,750/);
+  await form.getByRole('checkbox', { name: 'أنا أعرف العقار ده من قبل' }).check();
+  await form.getByLabel('عرفته إزاي وإمتى؟').fill('شفته قبل كده في إعلان تجربة');
+  await expectAccessible(page);
+  await shot(page, 'viewing-form', 'اطلب معاينة');
+  await send.click();
+  await expect(form.getByText('طلبك وصل')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'listing-request-phone');
+
+  await page.goto('/request?segment=industrial&operation=rent&type=warehouse');
+  await expect(page.getByLabel('النوع', { exact: true })).toHaveValue('warehouse');
+  await page.getByLabel('أقل مساحة (م²)').fill('٥٠٠');
+  await page.getByLabel('الميزانية (جنيه)').fill('60,000');
+  await page.getByLabel('الاسم').fill('شركة تجربة');
+  await page.getByLabel('رقم الموبايل (عليه واتساب)').fill('01112345678');
+  await page.getByRole('checkbox', { name: /موافق على/ }).check();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'request-phone');
+  await page.getByRole('button', { name: 'سيب طلبك' }).click();
+  await expect(page.getByText('طلبك وصل')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/');
+  await expect(page.locator('#cost').getByText('1.25%')).toBeVisible();
+  await shot(page, 'home-cost', 'هتدفع إيه، ومتى');
+  expect(visitor).toEqual([]);
+
+  const mona = await (await browser.newContext()).newPage();
+  const hers = watchConsole(mona);
+  await staffPassesCode(mona, '+201000000013');
+  await staffSetsUpApp(mona);
+  await mona.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await mona.goto(`${STAFF}/inbox`);
+  const list = mona.getByRole('table', { name: 'صندوق الوارد' });
+  await expect(list.getByText('عميل تجربة')).toBeVisible();
+  await expect(list.getByText('شركة تجربة')).toBeVisible();
+  await expectAccessible(mona);
+  await shot(mona, 'staff-inbox');
+
+  await list
+    .getByRole('row', { name: /عميل تجربة/ })
+    .getByRole('link')
+    .click();
+  await expect(mona.getByText('مستني موافقة العميل')).toBeVisible();
+  await expect(mona.getByText('حماية مؤقتة')).toBeVisible();
+  await mona.getByLabel('طريقة الإقرار').selectOption('coordinator_phone');
+  await mona.getByLabel('الإثبات').fill('مكالمة تجربة');
+  await mona.getByRole('button', { name: 'سجّل الإقرار' }).click();
+  await expect(mona.getByText('الإقرار اتم')).toBeVisible();
+  await expect(mona.getByText('محمي', { exact: true })).toBeVisible();
+  await mona.getByLabel('حصل إيه').selectOption('call');
+  await mona.getByRole('button', { name: 'سجّل', exact: true }).click();
+  await mona.getByRole('button', { name: 'العميل مؤهل' }).click();
+  await expect(mona.getByText('مؤهل', { exact: true }).first()).toBeVisible();
+  await expectAccessible(mona);
+  await shot(mona, 'staff-request');
+  await mona.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(mona);
+  await shot(mona, 'staff-request-phone');
+
+  await mona.setViewportSize({ width: 1280, height: 860 });
+  await mona.goto(`${STAFF}/inbox`);
+  await mona.getByRole('button', { name: 'طلب جديد' }).click();
+  const drawer = mona.getByRole('dialog', { name: 'طلب جديد' });
+  await drawer.getByLabel('العميل').fill('زائر تجربة');
+  await drawer.getByLabel('الموبايل').fill('01212345678');
+  await drawer.getByLabel('صناعي ولا تجاري').selectOption('commercial');
+  await drawer.getByRole('checkbox').check();
+  await expectAccessible(mona);
+  await drawer.getByRole('button', { name: 'سجّل الطلب' }).click();
+  await expect(mona.getByRole('heading', { level: 1 })).toHaveText('زائر تجربة');
+
+  // Close one with a reason. A notice about a request leads to it.
+  await mona.getByLabel('سبب القفل').selectOption('price');
+  await mona.getByRole('button', { name: 'اقفل الطلب' }).click();
+  await expect(mona.getByText('مقفول، السعر')).toBeVisible();
+  await mona.goto(`${STAFF}/notifications`);
+  await expect(mona.getByRole('list', { name: 'الإشعارات' })).toBeVisible();
+  await expectAccessible(mona);
+  await mona
+    .getByRole('link', { name: /طلب من غير مسؤول/ })
+    .first()
+    .click();
+  await mona.waitForURL('**/inbox/*');
+
+  // Hand the other two to someone.
+  for (const client of ['شركة تجربة', 'عميل تجربة']) {
+    await mona.goto(`${STAFF}/inbox`);
+    await list
+      .getByRole('row', { name: new RegExp(client) })
+      .getByRole('link')
+      .click();
+    await mona.getByLabel('المسؤول الجديد').selectOption({ label: 'نهى تجربة' });
+    await mona.getByRole('button', { name: 'سلّم الطلب' }).click();
+    await expect(mona.getByText('اتسجل').first()).toBeVisible();
+  }
+
+  // BR-51: top management decides the claim, on the request left open last.
+  await mona.getByLabel('السبب', { exact: true }).fill('مفيش دليل تجربة');
+  await mona.getByRole('button', { name: 'سجّل القرار' }).click();
+  await expect(mona.getByText('اترفض')).toBeVisible();
+
+  // BR-62: an account with open requests is stopped only after they are handed over.
+  await mona.goto(`${STAFF}/staff`);
+  await mona.getByRole('button', { name: 'افتح ملف نهى تجربة' }).click();
+  const record = mona.getByRole('dialog', { name: 'ملف نهى تجربة' });
+  await record.getByRole('button', { name: /ساب الشغل/ }).click();
+  const leaving = mona.getByRole('dialog', { name: /نوقف حساب/ });
+  await leaving.getByRole('button', { name: 'أوقف الحساب' }).click();
+  await expect(leaving.getByText('حوّل طلباته وصفقاته المفتوحة لحد تاني الأول')).toBeVisible();
+  await leaving.getByLabel('سلّم طلباته لـ').selectOption({ label: 'رنا تجربة' });
+  await expectAccessible(mona);
+  await leaving.getByRole('button', { name: 'سلّم الطلبات' }).click();
+  await expect(mona.getByText(/اتسلم 2 طلب/)).toBeVisible();
+  await leaving.getByRole('button', { name: 'أوقف الحساب' }).click();
+  await expect(record).toContainText('موقوف من');
+  // The refused attempt is the only request that may fail.
+  expect(hers.filter((p) => !/40[1349]/.test(p))).toEqual([]);
+
+  // The same screens in English, on every width.
+  await speakEnglish(mona.context());
+  await mona.goto(`${STAFF}/inbox`);
+  const first = mona.getByRole('table', { name: 'Inbox' }).getByRole('link').first();
+  const address = await first.getAttribute('href');
+  for (const path of ['/inbox', address!]) {
+    for (const width of [390, 768, 1440]) {
+      await mona.setViewportSize({ width, height: 900 });
+      await mona.goto(STAFF + path);
+      await expect(mona.getByRole('heading', { level: 1 })).toBeVisible();
+      await mona.waitForLoadState('networkidle');
+      await expectNoSidewaysScroll(mona);
+    }
+    await expectAccessible(mona);
+  }
+  // The 409 is the refused stop above.
+  expect(hers.filter((p) => !/40[1349]/.test(p))).toEqual([]);
+}
+
 test('a listing goes public with its photo, and leaves when it is paused', async ({
   browser,
   page,
   request,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const staff = await (await browser.newContext()).newPage();
   const problems = watchConsole(staff);
   await staffPassesCode(staff, '+201000000012');
@@ -943,6 +1096,9 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   expect(html).toContain(`property="og:image" content="http://localhost:4300${source}"`);
   expect(await (await request.get('/sitemap.xml')).text()).toContain(href);
   expect((await request.get('/listings/never-was-here')).status()).toBe(404);
+
+  await askAndAnswer(browser, page, href!);
+  await page.goto(href!);
 
   await staff.getByRole('button', { name: 'وقّف العرض' }).click();
   await expect(staff.getByText('موقوف', { exact: true })).toBeVisible();

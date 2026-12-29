@@ -11,4 +11,5 @@ export * from './permissions';
 export * from './phone';
 export * from './properties';
 export * from './reference';
+export * from './requests';
 export * from './staff';

@@ -169,6 +169,8 @@ erDiagram
 | `documented_agreements` | — | I | Lead, value, months, both approval dates, document or message |
 | `privacy_consents` | — | I | Contact, text version, purpose, channel, time |
 
+Built in 2.7 (`20261229000600_requests.sql`). Names differ from the plan above in places: `lead_activities` (not `activities`), `next_follow_up_on`, `provisional_until` on a protection, plus `close_reasons` and `public_submissions` (idempotency and rate limit). `viewings`, attendance, `objections`, `offers` and agreements are not built. Acknowledgments and activities are insert only.
+
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|

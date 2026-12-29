@@ -7,6 +7,7 @@ export type Catalogue = Record<
 >;
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
+const payload = (value: string) => ({ type: 'payload' as const, payload: value });
 
 /**
  * How each row of `app.message_types` looks on each channel. A test keeps the two lists equal.
@@ -14,6 +15,19 @@ const text = (value: string) => ({ type: 'text' as const, text: value });
  * text itself, so the sentence of the specification cannot be used there.
  */
 export const catalogue: Catalogue = {
+  // BR-47 to BR-50. The wording around the values is Meta's approved copy, not yet written (L-04).
+  ack_disclosure: {
+    whatsapp: ({ property = '', commission = '', example = '' }) => ({
+      kind: 'template',
+      name: 'madar_viewing_ack',
+      language: 'ar',
+      components: [
+        { type: 'body', parameters: [text(property), text(commission), text(example)] },
+        // "موافق": the reply quotes this message, which is what makes it count.
+        { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [payload('ack')] },
+      ],
+    }),
+  },
   login_code: {
     whatsapp: ({ code = '' }) => ({
       kind: 'template',

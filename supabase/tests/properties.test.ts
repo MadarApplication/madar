@@ -839,3 +839,232 @@ describe('listings', () => {
     expect(await found(null, null, null, null, 500)).toBe(0);
   });
 });
+
+describe('requests, the acknowledgment and protection', () => {
+  let hoda: Caller, privacy: string;
+  let numbers = 0;
+  beforeAll(async () => {
+    hoda = as(await db.staff('+201000000008', 'coordinator'));
+    privacy = await db.privacyText();
+  });
+  const terms = () =>
+    db.admin(
+      `with c as (insert into app.content_versions (kind, version_no, body_ar)
+         values ('ack', 1, 'DEMO statement') on conflict do nothing returning 1)
+       insert into app.policy_versions (version_no, effective_at, reason, values)
+       select 2, now(), 'DEMO tax', values || '{"vat_rate": "0.14", "vat_mode": "added"}'
+       from app.policy_versions where version_no = 1 on conflict do nothing`,
+    );
+  async function published() {
+    const made = await drafted();
+    await publish(noha, made.id);
+    return { ...made, slug: (await one(made.id)).slug };
+  }
+  const form = (change: object = {}) => ({
+    key: crypto.randomUUID(),
+    name: 'DEMO Client',
+    phone: `+2012000${String(++numbers).padStart(5, '0')}`,
+    privacyVersionId: privacy,
+    deviceHash: `device-${numbers}`,
+    ipHash: `ip-${numbers}`,
+    ...change,
+  });
+  async function ask(slug: string, change: object = {}) {
+    const shown = await call<{ hash: string }>(VISITOR, 'listing_disclosure', slug);
+    const data = form({ slug, disclosureHash: shown.hash, ...change });
+    return { data, result: await call(SERVER, 'submit_viewing_request', data) };
+  }
+  const leadOf = async (phone: string) =>
+    (
+      await db.admin<{ id: string }>(
+        `select l.id from app.leads l join app.contacts c on c.id = l.contact_id
+         where c.phone_e164 = $1 order by l.created_at desc limit 1`,
+        [phone],
+      )
+    )[0]!.id;
+  const seen = <T = Record<string, unknown>>(id: string, caller = hoda) =>
+    call<Result & T>(caller, 'read_lead', id);
+  const protections = (phone: string) =>
+    db.admin<{ state: string }>(
+      `select p.state from app.protections p join app.contacts c on c.id = p.contact_id
+       where c.phone_e164 = $1`,
+      [phone],
+    );
+  /** What Meta would report: a reply to our message, from this number. */
+  async function replies(lead: string, from: string | null, word: string, quoted = true) {
+    const [message] = await db.admin<{ id: string }>(
+      `update app.messages set provider_id = coalesce(provider_id, 'wamid.' || id)
+       where record_id = $1 and type = 'ack_disclosure' returning id`,
+      [lead],
+    );
+    const id = crypto.randomUUID();
+    await call(SERVER, 'receive_webhook', 'meta', [
+      {
+        key: id,
+        kind: 'reply',
+        providerId: id,
+        from,
+        quotedId: quoted ? `wamid.${message!.id}` : null,
+        text: word,
+        at: new Date().toISOString(),
+      },
+    ]);
+    await call(SERVER, 'process_webhook_events');
+  }
+
+  it('D-04: nothing can be asked for while the tax or the wording is unset', async () => {
+    const { slug } = await published();
+    expect(await call(VISITOR, 'listing_disclosure', slug)).toBeNull();
+    await terms();
+    expect(await call(VISITOR, 'listing_disclosure', slug)).toMatchObject({
+      base: '9500000',
+      commission: '2375000',
+      vat: '332500',
+      total: '2707500',
+    });
+  });
+
+  it('BR-13, BR-48: a request opens a lead, a provisional protection and the message', async () => {
+    const { slug } = await published();
+    const { data, result } = await ask(slug);
+    expect(result).toEqual({ ok: true });
+    const id = await leadOf(data.phone);
+    expect(await seen(id)).toMatchObject({
+      stage: 'new',
+      ack: 'pending',
+      protection: { state: 'provisional' },
+      acknowledgment: { state: 'pending', message: 'queued' },
+    });
+    // The same form again changes nothing, and asking again continues the same request.
+    expect(await call(SERVER, 'submit_viewing_request', data)).toEqual({ ok: true });
+    await ask(slug, { phone: data.phone, name: 'Someone else' });
+    expect(await leadOf(data.phone)).toBe(id);
+    expect(await seen(id)).toMatchObject({ knownName: 'DEMO Client' });
+    expect(await protections(data.phone)).toHaveLength(1);
+  });
+
+  it('refuses other figures than those shown, a missing consent and a flood', async () => {
+    const { slug } = await published();
+    expect((await ask(slug, { disclosureHash: 'old' })).result.code).toBe('DISCLOSURE_CHANGED');
+    expect((await ask(slug, { privacyVersionId: null })).result.code).toBe(
+      'PRIVACY_CONSENT_REQUIRED',
+    );
+    const codes = [];
+    for (let i = 0; i < 7; i++) codes.push((await ask(slug, { deviceHash: 'one' })).result.code);
+    expect(codes).toContain('RATE_LIMITED');
+    await expect(db.as(VISITOR, `select api.submit_request('{}')`)).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it('BR-50: only the same number, answering that message, completes it', async () => {
+    const { slug } = await published();
+    const { data } = await ask(slug);
+    const id = await leadOf(data.phone);
+    await replies(id, '+201299999999', 'موافق');
+    await replies(id, data.phone, 'موافق', false);
+    expect(await seen(id)).toMatchObject({ ack: 'pending' });
+    await replies(id, data.phone, 'موافق');
+    await replies(id, data.phone, 'موافق');
+    expect(await seen(id)).toMatchObject({
+      ack: 'completed',
+      protection: { state: 'active' },
+      acknowledgment: { method: 'whatsapp_reply' },
+    });
+    await expect(db.admin(`update app.acknowledgments set body = 'x'`)).rejects.toThrow();
+  });
+
+  it('BR-13: lapses after seven days, and completing it later starts again (D-54)', async () => {
+    const { slug } = await published();
+    const { data } = await ask(slug);
+    const id = await leadOf(data.phone);
+    await db.admin(
+      `update app.protections set provisional_until = now() - interval '1 minute' where lead_id = $1`,
+      [id],
+    );
+    expect(await seen(id)).toMatchObject({ protection: { state: 'lapsed' } });
+    expect((await call(mona, 'complete_acknowledgment', id, 'paper', 'DEMO paper')).code).toBe(
+      'FORBIDDEN',
+    );
+    expect(await call(hoda, 'complete_acknowledgment', id, 'paper', 'DEMO paper')).toMatchObject({
+      ok: true,
+    });
+    expect((await protections(data.phone)).map((p) => p.state).sort()).toEqual([
+      'active',
+      'lapsed',
+    ]);
+  });
+
+  it('BR-51: an accepted claim leaves no protection, a refused one keeps it', async () => {
+    const { slug } = await published();
+    for (const accept of [true, false]) {
+      const { data } = await ask(slug, { priorKnowledge: 'DEMO I knew it' });
+      const id = await leadOf(data.phone);
+      expect((await call(noha, 'decide_prior_knowledge', id, accept, 'DEMO why')).code).toBe(
+        'FORBIDDEN',
+      );
+      expect(await call(boss, 'decide_prior_knowledge', id, accept, 'DEMO why')).toMatchObject({
+        ok: true,
+      });
+      expect((await protections(data.phone)).map((p) => p.state)).toEqual([
+        accept ? 'removed' : 'provisional',
+      ]);
+    }
+  });
+
+  it('keep client details from those who do not work on requests, and follow the stages', async () => {
+    const { slug } = await published();
+    const { data } = await ask(slug);
+    const id = await leadOf(data.phone);
+    for (const who of [amr, dina]) expect((await seen(id, who)).code).toBe('FORBIDDEN');
+    expect(await seen(id, mona)).toMatchObject({ phone: data.phone });
+    expect(
+      (await call(hoda, 'qualify_lead', id, (await seen<{ version: number }>(id)).version, null))
+        .code,
+    ).toBe('LEAD_WRONG_STAGE');
+    await call(mona, 'log_lead_activity', id, 'call', 'DEMO call', null);
+    const version = async () => (await seen<{ version: number }>(id)).version;
+    expect(await call(hoda, 'qualify_lead', id, await version(), null)).toMatchObject({ ok: true });
+    expect(await call(mona, 'close_lead', id, await version(), 'price', null)).toMatchObject({
+      ok: true,
+    });
+    expect((await call(mona, 'log_lead_activity', id, 'note', 'x', null)).code).toBe('LEAD_CLOSED');
+  });
+
+  it('BR-64: a request taken by phone is recorded only after the client was told', async () => {
+    const manual = {
+      name: 'DEMO Caller',
+      phone: '+201200099999',
+      source: 'phone',
+      operation: 'rent',
+      segment: 'industrial',
+      areas: ['10th-of-ramadan'],
+      listingRef: null,
+    };
+    expect((await call(hoda, 'create_lead', { ...manual, informed: false })).code).toBe(
+      'PRIVACY_CONSENT_REQUIRED',
+    );
+    expect(await call(hoda, 'create_lead', { ...manual, informed: true })).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it('BR-62: a person with open requests hands them over before leaving', async () => {
+    const lina = await db.staff('+201000000009', 'sales');
+    await db.areas(lina, '10th-of-ramadan');
+    const general = form({ operation: 'rent', segment: 'industrial', areas: ['10th-of-ramadan'] });
+    expect(await call(SERVER, 'submit_request', general)).toEqual({ ok: true });
+    const id = await leadOf(general.phone);
+    const [ids] = await db.admin<{ lina: string; mona: string }>(
+      `select (select s.id from app.staff s join app.accounts a on a.id = s.account_id
+                where a.auth_user_id = $1) lina,
+              (select s.id from app.staff s join app.accounts a on a.id = s.account_id
+                where a.auth_user_id = $2) mona`,
+      [lina, subs.mona],
+    );
+    await call(hoda, 'assign_lead', id, ids!.lina);
+    expect((await call(boss, 'deactivate_staff', ids!.lina)).code).toBe('STAFF_HAS_OPEN_WORK');
+    expect(await call(boss, 'hand_over_work', ids!.lina, ids!.mona)).toMatchObject({ moved: 1 });
+    expect(await seen(id)).toMatchObject({ assigneeId: ids!.mona, kind: 'request' });
+  });
+});

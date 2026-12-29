@@ -4,7 +4,10 @@ import { Brand } from './brand';
 
 /** Header and footer of the public site. Links appear here only once their pages exist. */
 export function PublicFrame({
-  links = [{ href: '/listings', label: 'العقارات' }],
+  links = [
+    { href: '/listings', label: 'العقارات' },
+    { href: '/request', label: 'سيب طلبك' },
+  ],
   children,
 }: {
   links?: { href: string; label: string }[];

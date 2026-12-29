@@ -27,10 +27,12 @@ describe('exposed surface', () => {
     const of = (role: string) => rows.filter((r) => r.role === role).map((r) => r.name);
     expect(of('anon')).toEqual([
       'api.content',
+      'api.listing_disclosure',
       'api.public_counts',
       'api.public_listing',
       'api.public_listings',
       'api.public_media',
+      'api.public_terms',
     ]);
     expect(of('authenticated').sort()).toEqual(
       [
@@ -41,6 +43,20 @@ describe('exposed surface', () => {
         'api.change_staff_phone',
         'api.complete_second_factor',
         'api.confirm_listing',
+        'api.assign_lead',
+        'api.close_lead',
+        'api.complete_acknowledgment',
+        'api.create_lead',
+        'api.decide_prior_knowledge',
+        'api.hand_over_work',
+        'api.lead_assignees',
+        'api.list_leads',
+        'api.listing_disclosure',
+        'api.public_terms',
+        'api.log_lead_activity',
+        'api.qualify_lead',
+        'api.read_lead',
+        'api.send_acknowledgment',
         'api.content',
         'api.create_listing',
         'api.create_property',

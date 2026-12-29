@@ -58,6 +58,8 @@
 
 Moving between pages does not load the site again. The state of a list lives in the address, so "back" brings a filtered list as it was.
 
+**Added in 2.7:** `/inbox` and `/inbox/{id}` for the team; `/request` and the viewing form on a listing page for visitors.
+
 ## 4. Home screens answer "what must I do now?"
 
 | Role | First block | Then |
