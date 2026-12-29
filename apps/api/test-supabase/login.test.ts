@@ -309,6 +309,71 @@ describe('staff', () => {
       expect(await db.asUser(token, 'current_policy')).toBeNull();
       expect(await auth.refresh(refresh)).toBeNull();
     });
+
+    const find = async (id: string) =>
+      (
+        await staff.call<{ staff: { id: string; version: number; phone: string }[] }>(
+          'GET',
+          '/staff',
+        )
+      ).data.staff.find((s) => s.id === id)!;
+
+    it('D-27: a former employee returns, and an employee changes number, each with a new login', async () => {
+      const id = await idOf(staff, secondPhone);
+      const [returned, changed] = [newPhone(), newPhone()];
+      const back = await staff.call('POST', `/staff/${id}/reopen`, {
+        version: (await find(id)).version,
+        phone: returned,
+        name: 'DEMO Second',
+        roles: ['finance'],
+        areaIds: [],
+      });
+      expect(back.status, logs.join('\n')).toBe(200);
+      const login = await second.login(api, returned, 'staff_login');
+      expect(login.data, logs.join('\n')).toEqual({ next: 'totp_setup' });
+      await addApp(second);
+
+      const [token, refresh] = [access(second), second.jar.get('__Host-refresh')!];
+      const { sub } = JSON.parse(atob(token.split('.')[1]!)) as { sub: string };
+      const change = await staff.call('POST', `/staff/${id}/phone`, {
+        version: (await find(id)).version,
+        phone: changed,
+      });
+      expect(change.status, logs.join('\n')).toBe(200);
+      expect(logs.join('\n')).not.toContain('staff.login_not_removed');
+      expect(await db.asUser(token, 'me')).toBeNull();
+      expect(await auth.refresh(refresh)).toBeNull();
+      const gone = await direct(`/auth/v1/admin/users/${sub}`, env.SUPABASE_SECRET_KEY);
+      expect(gone.status).toBe(404);
+
+      sent.length = 0;
+      await browser(STAFF).call('POST', '/otp/send', { purpose: 'staff_login', phone: returned });
+      expect(sent).toHaveLength(0);
+      const again = await second.login(api, changed, 'staff_login');
+      expect(again.data, logs.join('\n')).toEqual({ next: 'totp_setup' });
+    });
+
+    it('D-27: a new work number goes to the employee or to a customer, never both, 20 rounds', async () => {
+      const id = (
+        await staff.call<{ staff: { id: string; name: string }[] }>('GET', '/staff')
+      ).data.staff.find((s) => s.name === 'DEMO Second')!.id;
+      for (let round = 0; round < 20; round++) {
+        const [contested, challenge] = [newPhone(), crypto.randomUUID()];
+        await issue(contested, challenge);
+        const { version } = await find(id);
+        const [login, moved] = await Promise.all([
+          verify(contested, challenge, 'a'),
+          db.asUser<{ ok: boolean; code?: string }>(access(staff), 'change_staff_phone', {
+            p_staff: id,
+            p_version: version,
+            p_phone: contested,
+          }),
+        ]);
+        expect([login.ok, moved.ok].filter(Boolean)).toHaveLength(1);
+        if (!moved.ok) expect(moved.code).toBe('PHONE_IN_USE');
+        expect((await find(id)).phone === contested).toBe(moved.ok);
+      }
+    });
   });
 });
 
