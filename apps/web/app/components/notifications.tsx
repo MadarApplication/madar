@@ -164,11 +164,17 @@ function Entry({ entry: n }: { entry: Notification }) {
     </>
   );
   const row = 'flex items-start gap-3 px-4.5 py-3';
+  const href =
+    n.recordType === 'lead' && n.recordId
+      ? `/inbox/${n.recordId}`
+      : n.recordType === 'property' && n.recordName
+        ? `/properties/${n.recordId}`
+        : null;
   return (
     <li>
-      {n.recordType === 'property' && n.recordName ? (
+      {href ? (
         <Link
-          href={`/properties/${n.recordId}`}
+          href={href}
           className={cn(row, 'transition-colors hover:bg-canvas focus-visible:-outline-offset-2')}
         >
           {body}

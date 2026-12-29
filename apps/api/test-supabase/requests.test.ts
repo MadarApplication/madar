@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { Disclosure, Lead, PropertyListings } from '@madar/contracts';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { pdf } from '../test/files';
 import { type Browser, PUBLIC, STAFF } from '../test/support';
 import {

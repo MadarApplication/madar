@@ -1,8 +1,10 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  assignees,
   changeStaffPhoneRequest,
   createStaffRequest,
+  handedOver,
   reopenStaffRequest,
   STAFF_ROLES,
   staffChanged,
@@ -24,12 +26,14 @@ import {
   KeyValues,
   Ltr,
   PhoneField,
+  SelectField,
   SidePanel,
   StatusTag,
   TextField,
   TwoPersonGate,
+  useToast,
 } from '@madar/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   CircleSlash,
   type LucideIcon,
@@ -41,7 +45,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { type FieldErrors, useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { useFieldText, useWords } from '../i18n/words';
-import { api } from '../lib/api';
+import { api, ApiFailure } from '../lib/api';
 import { Failure, SaveButton } from './form-parts';
 import {
   type Area,
@@ -277,9 +281,50 @@ function Consequence(props: {
         <div className="flex flex-col gap-4">
           <p>{props.children}</p>
           <Failure error={run.error} />
+          {run.error instanceof ApiFailure && run.error.code === 'STAFF_HAS_OPEN_WORK' && (
+            <HandOver from={props.path.split('/')[2]!} onDone={() => run.reset()} />
+          )}
         </div>
       </Dialog>
     </li>
+  );
+}
+
+/** Gives the open requests to someone else, after which the account can be stopped. */
+function HandOver({ from, onDone }: { from: string; onDone: () => void }) {
+  const { inbox: words } = useWords();
+  const toast = useToast();
+  const people = useQuery({
+    queryKey: ['assignees'],
+    queryFn: () => api('GET', '/lead-assignees', assignees),
+  });
+  const [to, setTo] = useState('');
+  const options = (people.data?.people ?? []).filter((p) => p.id !== from);
+  const move = useMutation({
+    mutationFn: () => api('POST', `/staff/${from}/hand-over`, handedOver, { to }),
+    onSuccess: ({ moved }) => {
+      toast(words.moved(moved));
+      onDone();
+    },
+  });
+  return (
+    <div className="flex flex-col gap-3">
+      <SelectField
+        label={words.handOverTo}
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
+        options={[
+          { value: '', label: words.choose },
+          ...options.map((p) => ({ value: p.id, label: p.name })),
+        ]}
+      />
+      <div>
+        <Button size="sm" disabled={!to} loading={move.isPending} onClick={() => move.mutate()}>
+          {words.handOver}
+        </Button>
+      </div>
+      <Failure error={move.error} />
+    </div>
   );
 }
 

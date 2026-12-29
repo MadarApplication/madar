@@ -58,7 +58,7 @@ describe('the audit log', () => {
   it('has words for every action that the database writes', () => {
     // Permissions, tables and alerts look the same, but are never written to the log.
     const permissions =
-      /(?:has_permission|allowed_in|staff_with)\('[^']+'|(?:then|else) 'property\.review_\w+'|'property\.source_approve'|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
+      /(?:has_permission|allowed_in|staff_with|may_see_lead|permission_scope)\('[^']+'|(?<=, p_lead, )'[a-z_.]+'|permission = '[a-z_.]+'|(?:then|else) 'property\.review_\w+'|'property\.source_approve'|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
     const actions = sql
       .replace(permissions, '')
       .matchAll(/'((?!app\.|request\.|alert\.|queue\.)[a-z_]+\.[a-z_]+)'/g);
