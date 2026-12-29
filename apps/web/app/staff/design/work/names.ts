@@ -4,6 +4,7 @@ import { useSay } from '../say';
 import { nameOf } from './cast';
 import type {
   AckState,
+  ActivityKind,
   AreaKey,
   ConsentState,
   DealStage,
@@ -62,6 +63,13 @@ const ACK: Record<AckState, [Tone, Pair]> = {
   pending: ['warning', ['إقرار معلّق', 'ACK pending']],
   complete: ['success', ['إقرار مكتمل', 'ACK complete']],
 };
+const ACTIVITY_KIND_NAMES: Record<ActivityKind, Pair> = {
+  call: ['مكالمة', 'Call'],
+  whatsapp: ['واتساب', 'WhatsApp'],
+  visit: ['زيارة', 'Visit'],
+  note: ['ملاحظة', 'Note'],
+};
+export const activityKind = (kind: ActivityKind) => ACTIVITY_KIND_NAMES[kind];
 const PROPERTY_STATES: Record<PropertyState, [Tone, Pair]> = {
   draft: ['neutral', ['مسودة', 'Draft']],
   checking: ['info', ['قيد التوثيق', 'Being verified']],

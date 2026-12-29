@@ -1,4 +1,5 @@
 import type {
+  ActivityKind,
   AreaKey,
   Deal,
   LogLine,
@@ -67,6 +68,25 @@ export const moveTo = (
     log: [line(by, note, note), ...r.log],
   }));
 
+/** Something was said or done, and the stage stays as it is. */
+export const recordActivity = (
+  ref: string,
+  {
+    kind,
+    kindName,
+    note,
+    followUp,
+    by,
+  }: { kind: ActivityKind; kindName: Pair; note: string; followUp: string; by: PersonKey },
+) =>
+  onRequest(ref, (r) => ({
+    ...r,
+    followUpAt: followUp,
+    // A note is for the team. The client was not contacted.
+    lastContactAt: kind === 'note' ? r.lastContactAt : NOW,
+    log: [line(by, `${kindName[0]}: ${note}`, `${kindName[1]}: ${note}`), ...r.log],
+  }));
+
 export const closeRequest = (ref: string, because: Pair, by: PersonKey) =>
   onRequest(ref, (r) => ({
     ...r,
@@ -106,6 +126,7 @@ export const addRequest =
         activity: [form.activity, form.activity],
         client: [form.client, form.client],
         property: null,
+        listingAt: null,
         stage: 'new',
         lostBecause: null,
         ack: 'none',
@@ -146,7 +167,9 @@ export const schedule =
       ...r,
       stage: 'scheduled',
       property: visit.property,
-      // A general request becomes a request on a listing here, so the acknowledgment starts here.
+      // A general request becomes a request on a listing here, so the acknowledgment and the
+      // protection start here (proposed, D-41).
+      listingAt: r.listingAt ?? NOW,
       ack: r.ack === 'none' ? 'pending' : r.ack,
       followUpAt: visit.at,
       log: [line(visit.by, 'اتحددت معاينة', 'A viewing was set'), ...r.log],

@@ -8,7 +8,7 @@ import {
   type Viewing,
   type WorkRequest,
 } from './model';
-import { addDays, dayKey, daysFromToday, NOW } from './time';
+import { addDays, addMonths, dayKey, daysFromToday, NOW } from './time';
 
 /**
  * The rules that the demo shows. In the product the server decides and sends its answer, so the
@@ -45,13 +45,14 @@ export function whyNotMove(r: WorkRequest, to: OpenStage): MoveBlock | null {
 export const nextStage = (stage: Stage): OpenStage | undefined =>
   STAGES[STAGES.indexOf(stage as OpenStage) + 1];
 
-/** BR-13: a full year after the acknowledgment, and seven days without one. */
-export const protectionEnds = (r: WorkRequest) =>
-  r.ack === 'complete'
-    ? addDays(r.createdAt, 365)
-    : r.ack === 'pending'
-      ? addDays(r.createdAt, 7)
-      : null;
+/**
+ * BR-13 and BR-14: 12 months from the first interaction with the listing, whenever the
+ * acknowledgment was completed, and 7 days while it is pending.
+ */
+export function protectionEnds({ ack, listingAt }: WorkRequest): string | null {
+  if (listingAt === null || ack === 'none') return null;
+  return ack === 'complete' ? addMonths(listingAt, 12) : addDays(listingAt, 7);
+}
 
 /** The day has come and nobody recorded the attendance. Not a stored state (proposed). */
 export const needsAttendance = (v: Viewing) =>

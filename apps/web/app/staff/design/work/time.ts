@@ -21,6 +21,12 @@ export const daysFromToday = (iso: string) =>
 export const addDays = (iso: string, days: number) =>
   new Date(Date.parse(iso) + days * DAY).toISOString();
 
+export function addMonths(iso: string, months: number): string {
+  const date = new Date(iso);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return date.toISOString();
+}
+
 /** The day of a date field, at a working hour. */
 export const fromDateField = (value: string, time = '10:00') =>
   at(Math.round((Date.parse(`${value}T00:00:00Z`) - TODAY) / DAY), time);

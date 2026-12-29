@@ -72,6 +72,9 @@ export type Source = (typeof SOURCES)[number];
 /** `none`: the client asked for something in general, so there is nothing to acknowledge yet. */
 export type AckState = 'none' | 'pending' | 'complete';
 
+export const ACTIVITY_KINDS = ['call', 'whatsapp', 'visit', 'note'] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
 export interface LogLine {
   at: string;
   /** Null when the system or the client did it. */
@@ -91,6 +94,8 @@ export interface WorkRequest {
   budget: string;
   source: Source;
   property: string | null;
+  /** The client's first documented interaction with that listing. BR-13 counts from here. */
+  listingAt: string | null;
   stage: Stage;
   /** Only when closed without a deal. */
   lostBecause: Pair | null;

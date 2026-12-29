@@ -4,11 +4,18 @@ import { NAV } from '../app/components/staff-nav';
 import * as commands from '../app/staff/design/work/commands';
 import { DEALS } from '../app/staff/design/work/deals';
 import { fourNumbers, money, waiting, weekly } from '../app/staff/design/work/metrics';
-import { STAGES, type Work } from '../app/staff/design/work/model';
+import { type ActivityKind, STAGES, type Work } from '../app/staff/design/work/model';
+import { activityKind } from '../app/staff/design/work/names';
 import { PROPERTIES } from '../app/staff/design/work/properties';
 import { REQUESTS, VIEWINGS } from '../app/staff/design/work/requests';
-import { isOpen, whyNotConfirm, whyNotMove } from '../app/staff/design/work/rules';
-import { at, daysFromToday, NOW } from '../app/staff/design/work/time';
+import {
+  isLate,
+  isOpen,
+  protectionEnds,
+  whyNotConfirm,
+  whyNotMove,
+} from '../app/staff/design/work/rules';
+import { addDays, at, dayKey, daysFromToday, NOW } from '../app/staff/design/work/time';
 
 const work: Work = {
   properties: PROPERTIES,
@@ -120,6 +127,36 @@ describe('the rules the demo shows', () => {
     expect(whyNotConfirm(early!, 'noha')).toBe('stage');
   });
 
+  it('counts the protection from the first interaction with the listing', () => {
+    // A request with no listing has nothing to acknowledge and nothing to protect.
+    for (const r of REQUESTS) expect(r.ack === 'none').toBe(r.property === null);
+    const r = REQUESTS.find((x) => x.ack === 'pending')!;
+    expect(protectionEnds(r)).toBe(addDays(r.listingAt!, 7));
+    // Completed later, it still counts from the first request (BR-13).
+    const done = commands.completeAck(r.ref, ['ورق', 'Paper'], 'hoda')(work);
+    const ends = protectionEnds(done.requests.find((x) => x.ref === r.ref)!)!;
+    expect(dayKey(ends).slice(0, 4)).toBe(String(Number(dayKey(r.listingAt!).slice(0, 4)) + 1));
+    expect(dayKey(ends).slice(4)).toBe(dayKey(r.listingAt!).slice(4));
+  });
+
+  it('logs a call without moving the request', () => {
+    const late = REQUESTS.find(isLate)!;
+    const log = (kind: ActivityKind) =>
+      commands
+        .recordActivity(late.ref, {
+          kind,
+          kindName: activityKind(kind),
+          note: 'x',
+          followUp: at(2),
+          by: 'hoda',
+        })(work)
+        .requests.find((r) => r.ref === late.ref)!;
+    expect(isLate(log('call'))).toBe(false);
+    expect(log('call').stage).toBe(late.stage);
+    expect(log('call').lastContactAt).toBe(NOW);
+    expect(log('note').lastContactAt).toBe(late.lastContactAt);
+  });
+
   it('moves the records together', () => {
     const visit = VIEWINGS.find(
       (v) => v.state === 'scheduled' && requestOf(v.request).ack === 'complete',
@@ -136,7 +173,11 @@ describe('the rules the demo shows', () => {
       person: 'tarek',
       by: 'hoda',
     })(work);
-    expect(set.requests.find((r) => r.ref === general.ref)!.ack).toBe('pending');
+    // D-41: the seven days of BR-13 start here, however old the general request is.
+    const linked = set.requests.find((r) => r.ref === general.ref)!;
+    expect(linked.ack).toBe('pending');
+    expect(daysFromToday(general.createdAt)).toBeLessThan(0);
+    expect(daysFromToday(protectionEnds(linked)!)).toBe(7);
     const sold = commands.confirmDeal(DEALS.find((d) => d.ref.endsWith('18'))!.ref, 'noha')(work);
     const deal = sold.deals.find((d) => d.ref.endsWith('18'))!;
     expect(deal.stage).toBe('completed');

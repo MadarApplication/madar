@@ -91,6 +91,7 @@ function build(seed: Seed, n: number): WorkRequest {
     budget: String(seed.pounds * 100),
     source: seed.source,
     property: seed.property === null ? null : propertyRef(seed.property),
+    listingAt: seed.property === null ? null : at(-seed.created, `09:${minute(n)}`),
     stage: seed.stage,
     lostBecause: seed.lost ?? null,
     assignee: seed.assignee,

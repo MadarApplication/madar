@@ -30,6 +30,7 @@ import {
   ArrowRightLeft,
   CircleSlash,
   Ellipsis,
+  PhoneCall,
   Plus,
   ShieldCheck,
   UserRoundCheck,
@@ -466,6 +467,12 @@ function RequestCard({
               {n.say(`انقله لـ«${n.stage(next)}»`, `Move to “${n.stage(next)}”`)}
             </MenuItem>
           )}
+          <MenuItem
+            icon={PhoneCall}
+            onSelect={() => onCommand({ kind: 'activity', request: r.ref })}
+          >
+            {n.say('سجّل مكالمة أو ملاحظة', 'Log a call or a note')}
+          </MenuItem>
           {r.ack === 'pending' && (
             <MenuItem
               icon={ShieldCheck}

@@ -115,6 +115,25 @@ test('a request moves one stage with a note, and the focus stays on it', async (
   await expect(cardMenu(page, 'موزع مياه')).toBeFocused();
 });
 
+test('a call is logged with the next follow-up, and the stage stays', async ({ page }) => {
+  await openReady(page, `${STAFF}/design/inbox`);
+  const card = lane(page, 'تم التواصل').locator('article').filter({ hasText: 'موزع مياه' });
+  await expect(card).toContainText('متأخرة 3 أيام');
+  await cardMenu(page, 'موزع مياه').press('Enter');
+  await page.getByRole('menuitem', { name: 'سجّل مكالمة أو ملاحظة' }).press('Enter');
+  const window = page.getByRole('dialog', { name: 'تسجيل مكالمة أو ملاحظة' });
+  await expectAccessible(page);
+  await window.getByRole('button', { name: 'سجّل' }).click();
+  await expect(window.getByText('اكتب اللي حصل')).toBeVisible();
+  await window.getByLabel('حصل إيه؟').fill('هيرد بعد ما يشوف شريكه');
+  await window.getByRole('button', { name: 'سجّل' }).click();
+  await expect(window).toBeHidden();
+  await expect(card).toContainText('بعد يومين');
+  await expect(cardMenu(page, 'موزع مياه')).toBeFocused();
+  await card.getByRole('button', { name: 'موزع مياه', exact: true }).click();
+  await expect(page.getByText('مكالمة: هيرد بعد ما يشوف شريكه')).toBeVisible();
+});
+
 test('a blocked move says which rule stops it', async ({ page }) => {
   await openReady(page, `${STAFF}/design/inbox`);
   // Nobody is in charge yet.

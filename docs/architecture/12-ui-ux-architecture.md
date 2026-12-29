@@ -90,7 +90,7 @@ Net and gross amounts are always labelled. Zero data shows "لسه مفيش بي
 
 **Field entry (collector).** One question group per step, camera first, location from the phone, large targets. The draft is kept on the device and shows clearly whether it has reached the server. Contact data in the draft is cleared after sending.
 
-**Request.** The table and the board are two views of the same requests, and the address keeps which one. Opening a request keeps the list beside it. The next step is one button, and when it is blocked the same place says why and offers what unblocks it. Example: "attendance" with a pending acknowledgment offers to complete it (BR-17).
+**Request.** The table and the board are two views of the same requests, and the address keeps which one. Opening a request keeps the list beside it. The next step is one button, and when it is blocked the same place says why and offers what unblocks it. Example: "attendance" with a pending acknowledgment offers to complete it (BR-17). A call, a WhatsApp message, a visit or a note is logged from the same place, with the next follow-up, and does not change the stage.
 
 **Viewings.** What waits comes first: past viewings without attendance, and today's viewings whose acknowledgment is still pending (BR-17). Then the week with a count on each day, and the chosen day, or the whole week at once. A viewing opens beside them.
 

@@ -25,8 +25,9 @@ interface OverlayProps {
   footer?: ReactNode;
 }
 
+/** In the layer of the windows, so that a second window also darkens the one under it. */
 const SHADE =
-  'fixed inset-0 z-(--z-index-drawer) bg-frame/50 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in';
+  'fixed inset-0 z-(--z-index-dialog) bg-frame/50 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in';
 
 const Body = ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => (
   <>

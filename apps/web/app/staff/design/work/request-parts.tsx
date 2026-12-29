@@ -16,6 +16,7 @@ import {
   CalendarPlus,
   CircleSlash,
   Lock,
+  PhoneCall,
   ShieldCheck,
   UserRoundCheck,
 } from 'lucide-react';
@@ -133,6 +134,17 @@ export function RequestRecord({
                   />
                 </li>
               )}
+              <li>
+                <ActionRow
+                  icon={PhoneCall}
+                  title={n.say('سجّل مكالمة أو ملاحظة', 'Log a call or a note')}
+                  text={n.say(
+                    'وحدد المتابعة الجاية، والمرحلة زي ما هي',
+                    'With the next follow-up. The stage stays',
+                  )}
+                  onClick={() => onCommand({ kind: 'activity', request: r.ref })}
+                />
+              </li>
               {r.ack === 'pending' && (
                 <li>
                   <ActionRow

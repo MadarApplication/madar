@@ -84,7 +84,7 @@ No letter-spacing on Arabic, because it breaks joined letters. No italics, no ca
 |---|---|
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64 |
 | Radius | 6 controls, 8 panels, 10 sheet and dialogs, 12 top corners on phones |
-| Layers | Sticky, drawer, dialog, message, tooltip, in that order |
+| Layers | Sticky, windows, message, tooltip, in that order. A window opened over another darkens it |
 | Targets | 36 px with a mouse, 44 px on phones |
 | Widths | Sidebar 248, collapsed 64, side panel 360, form drawer 440, dialog 480 |
 | Screens | Full layout from 1180 px. From 860 px the sidebar is icons and a record opens from the bottom. Below 860 px a phone layout |

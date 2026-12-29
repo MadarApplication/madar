@@ -26,8 +26,15 @@ import { z } from 'zod';
 import { useFieldText } from '../../../i18n/words';
 import { MANAGER, SALES } from './cast';
 import * as commands from './commands';
-import type { OpenStage, PersonKey, Viewing, WorkRequest } from './model';
-import { AREA_KEYS, TYPE_KEYS, useNames } from './names';
+import {
+  ACTIVITY_KINDS,
+  type ActivityKind,
+  type OpenStage,
+  type PersonKey,
+  type Viewing,
+  type WorkRequest,
+} from './model';
+import { activityKind, AREA_KEYS, TYPE_KEYS, useNames } from './names';
 import { MEETING_POINTS } from './requests';
 import { useWork } from './store';
 import { addDays, dayKey, daysFromToday, fromDateField, NOW } from './time';
@@ -36,6 +43,8 @@ import { addDays, dayKey, daysFromToday, fromDateField, NOW } from './time';
 export type Command =
   | { kind: 'new' }
   | { kind: 'move'; request: string; to: OpenStage }
+  /** A call or a note, with the next follow-up. The stage stays. */
+  | { kind: 'activity'; request: string }
   | { kind: 'assign'; requests: string[] }
   | { kind: 'ack'; request: string }
   | { kind: 'close'; request: string }
@@ -77,6 +86,8 @@ export function CommandWindows({
       return <NewRequestWindow key={key} command={shown} {...props} />;
     case 'move':
       return <MoveWindow key={key} command={shown} {...props} />;
+    case 'activity':
+      return <ActivityWindow key={key} command={shown} {...props} />;
     case 'assign':
       return <AssignWindow key={key} command={shown} {...props} />;
     case 'ack':
@@ -158,17 +169,53 @@ function useVisit(ref: string) {
   };
 }
 
+/** What happened and when to come back to it. Every step of a request asks for both. */
+function useNote(label: string) {
+  const n = useNames();
+  const [note, setNote] = useState('');
+  const [followUp, setFollowUp] = useState(dayKey(addDays(NOW, 2)));
+  const [tried, setTried] = useState(false);
+  const noNote = note.trim().length === 0;
+  const past = !followUp || daysFromToday(fromDateField(followUp)) < 0;
+  return {
+    /** The two answers, or null after marking what is missing. */
+    read: () => {
+      setTried(true);
+      return noNote || past ? null : { note: note.trim(), followUp: fromDateField(followUp) };
+    },
+    fields: (
+      <>
+        <TextAreaField
+          label={label}
+          hint={n.say('بتتسجل في سجل الطلب باسمك.', 'Kept in the request’s log, with your name.')}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          error={tried && noNote ? n.say('اكتب اللي حصل', 'Write what happened') : undefined}
+        />
+        <TextField
+          type="date"
+          label={n.say('المتابعة الجاية', 'Next follow-up')}
+          min={dayKey(NOW)}
+          value={followUp}
+          onChange={(e) => setFollowUp(e.target.value)}
+          error={
+            tried && past ? n.say('اختار يوم من النهارده', 'Choose today or later') : undefined
+          }
+        />
+      </>
+    ),
+  };
+}
+
 function MoveWindow({ command, open, onClose, me }: WindowProps<'move'>) {
   const n = useNames();
   const { run } = useWork();
   const toast = useToast();
   const request = useRequest(command.request);
-  const [note, setNote] = useState('');
-  const [followUp, setFollowUp] = useState(dayKey(addDays(NOW, 2)));
-  const [tried, setTried] = useState(false);
+  const { fields, read } = useNote(
+    command.to === 'contacted' ? n.say('قال إيه؟', 'What did they say?') : n.say('ملاحظة', 'Note'),
+  );
   if (!request) return null;
-  const noNote = note.trim().length === 0;
-  const past = !followUp || daysFromToday(fromDateField(followUp)) < 0;
   return (
     <FormDialog
       open={open}
@@ -177,15 +224,9 @@ function MoveWindow({ command, open, onClose, me }: WindowProps<'move'>) {
       description={n.p(request.activity)}
       action={n.say('انقل الطلب', 'Move the request')}
       onSubmit={() => {
-        setTried(true);
-        if (noNote || past) return;
-        run(
-          commands.moveTo(request.ref, command.to, {
-            note: note.trim(),
-            followUp: fromDateField(followUp),
-            by: me,
-          }),
-        );
+        const answers = read();
+        if (!answers) return;
+        run(commands.moveTo(request.ref, command.to, { ...answers, by: me }));
         onClose();
         toast(
           n.say(
@@ -195,25 +236,45 @@ function MoveWindow({ command, open, onClose, me }: WindowProps<'move'>) {
         );
       }}
     >
-      <TextAreaField
-        label={
-          command.to === 'contacted'
-            ? n.say('قال إيه؟', 'What did they say?')
-            : n.say('ملاحظة', 'Note')
-        }
-        hint={n.say('بتتسجل في سجل الطلب باسمك.', 'Kept in the request’s log, with your name.')}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        error={tried && noNote ? n.say('اكتب اللي حصل', 'Write what happened') : undefined}
+      {fields}
+    </FormDialog>
+  );
+}
+
+function ActivityWindow({ command, open, onClose, me }: WindowProps<'activity'>) {
+  const n = useNames();
+  const { run } = useWork();
+  const toast = useToast();
+  const request = useRequest(command.request);
+  const [kind, setKind] = useState<ActivityKind>('call');
+  const { fields, read } = useNote(n.say('حصل إيه؟', 'What happened?'));
+  if (!request) return null;
+  return (
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={n.say('تسجيل مكالمة أو ملاحظة', 'Log a call or a note')}
+      description={n.p(request.activity)}
+      action={n.say('سجّل', 'Save')}
+      onSubmit={() => {
+        const answers = read();
+        if (!answers) return;
+        const kindName = activityKind(kind);
+        run(commands.recordActivity(request.ref, { ...answers, kind, kindName, by: me }));
+        onClose();
+        const due = n.due(answers.followUp);
+        toast(
+          n.say(`اتسجلت. المتابعة الجاية: ${due}`, `Saved. Next follow-up: ${due.toLowerCase()}`),
+        );
+      }}
+    >
+      <SelectField
+        label={n.say('النوع', 'Kind')}
+        value={kind}
+        onChange={(e) => setKind(e.target.value as ActivityKind)}
+        options={ACTIVITY_KINDS.map((k) => ({ value: k, label: n.p(activityKind(k)) }))}
       />
-      <TextField
-        type="date"
-        label={n.say('المتابعة الجاية', 'Next follow-up')}
-        min={dayKey(NOW)}
-        value={followUp}
-        onChange={(e) => setFollowUp(e.target.value)}
-        error={tried && past ? n.say('اختار يوم من النهارده', 'Choose today or later') : undefined}
-      />
+      {fields}
     </FormDialog>
   );
 }
@@ -596,11 +657,12 @@ function ScheduleForm({
       </EmptyState>
     );
   }
+  // The acknowledgment and the protection belong to one listing, so its request keeps it.
+  const own = request.property;
   const fits = work.properties.filter(
     (p) =>
       p.listing === 'published' &&
-      p.area === request.area &&
-      (p.type === request.type || p.ref === request.property),
+      (own ? p.ref === own : p.area === request.area && p.type === request.type),
   );
   const points = MEETING_POINTS[request.area];
   return (
@@ -624,7 +686,7 @@ function ScheduleForm({
         })(e)
       }
       footer={
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" disabled={fits.length === 0}>
           {n.say('حدد المعاينة', 'Set the viewing')}
         </Button>
       }
@@ -649,23 +711,42 @@ function ScheduleForm({
       )}
       <SelectField
         label={n.say('العقار', 'Property')}
-        hint={n.say(
-          'المنشور في نفس المنطقة ونفس النوع.',
-          'Published ones of the same type and area.',
-        )}
+        hint={
+          own
+            ? n.say(
+                'الطلب والإقرار على العقار ده. عقار تاني يبقى طلب جديد.',
+                'The request and its ACK are for this one. Another property is a new request.',
+              )
+            : n.say(
+                'المنشور في نفس المنطقة ونفس النوع.',
+                'Published ones of the same type and area.',
+              )
+        }
         options={[
-          { value: '', label: n.say('اختار', 'Choose') },
+          ...(own ? [] : [{ value: '', label: n.say('اختار', 'Choose') }]),
           ...fits.map((p) => ({ value: p.ref, label: `${n.p(p.name)}${n.join}${n.size(p.size)}` })),
         ]}
         error={errors.property?.message}
         {...form.register('property')}
       />
       {fits.length === 0 && (
-        <Notice tone="neutral" title={n.say('مفيش عقار منشور مناسب', 'Nothing published fits')}>
-          {n.say(
-            'سيب الطلب في «مؤهل» لحد ما عقار مناسب يتنشر.',
-            'Leave the request in “Qualified” until one is published.',
-          )}
+        <Notice
+          tone="neutral"
+          title={
+            own
+              ? n.say('العقار مش منشور دلوقتي', 'The property is not published now')
+              : n.say('مفيش عقار منشور مناسب', 'Nothing published fits')
+          }
+        >
+          {own
+            ? n.say(
+                'المعاينة بتتحدد لما العقار يرجع للموقع.',
+                'A viewing can be set when it is back on the site.',
+              )
+            : n.say(
+                'سيب الطلب في «مؤهل» لحد ما عقار مناسب يتنشر.',
+                'Leave the request in “Qualified” until one is published.',
+              )}
         </Notice>
       )}
       <div className="grid grid-cols-2 items-start gap-4">
