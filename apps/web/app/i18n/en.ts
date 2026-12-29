@@ -795,6 +795,7 @@ export const en: Words = {
     confirmed: 'Recorded as still available.',
     openPublic: 'Open its page',
     photo: (n: number) => `Listing photo ${n}`,
+    wholePhoto: (n: number) => `Photo ${n}, whole`,
     addPhoto: (n: number) => `Add photo ${n} to the listing`,
     removePhoto: (n: number) => `Remove listing photo ${n}`,
     photoAdded: 'The photo was added to the listing.',

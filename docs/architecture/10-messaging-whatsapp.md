@@ -146,3 +146,7 @@ Pauses between attempts: 30 seconds, 2, 8 and 32 minutes. **A login code is neve
 4. Approved texts from the lawyer.
 
 Secrets go into `apps/api/.dev.vars` on the development machine, which is never committed, and later into Cloudflare Secrets. Never into a chat, an issue or this repository. Outside production a real provider starts only with `MESSAGE_ALLOW_LIST`, and nobody else can be reached.
+
+## Added in 2.6
+
+`property.ready_to_publish` is a notice inside the workspace only, to those who hold `listing.publish` for the area, when a property becomes verified. It sends no message.

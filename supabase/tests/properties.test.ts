@@ -812,7 +812,10 @@ describe('listings', () => {
     await expect(
       call(noha, 'register_listing_photo', begun.id, 'b'.repeat(64), 10, 4, 3),
     ).rejects.toThrow(/permission denied/);
+    const seen = (await one(id)).version;
     await call(SERVER, 'register_listing_photo', begun.id, 'b'.repeat(64), 10, 4, 3);
+    // A photo that arrived after the publisher looked is not published unseen.
+    expect((await call(noha, 'publish_listing', listing, seen, true)).code).toBe('STALE_VERSION');
     const shown = () => call(VISITOR, 'public_media', begun.id);
     expect(await shown()).toBe(false);
     await publish(noha, id);

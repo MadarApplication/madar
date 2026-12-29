@@ -32,15 +32,23 @@ export interface Wanted {
  */
 export function Finder({
   doors,
-  sector: start = 'industrial',
+  sector: start,
   wanted = {},
 }: {
   doors: Record<Sector, Door>;
   sector?: Sector | undefined;
   wanted?: Wanted;
 }) {
-  const [sector, setSector] = useState<Sector>(start);
-  const door = doors[sector];
+  const [sector, setSector] = useState(start);
+  // Before a door is chosen: everything of both, and no question that belongs to one of them.
+  const door = sector
+    ? doors[sector]
+    : {
+        types: SECTORS.flatMap((s) => doors[s].types),
+        areas: [
+          ...new Map(SECTORS.flatMap((s) => doors[s].areas).map((a) => [a.value, a])).values(),
+        ],
+      };
   const size = sector === 'industrial';
   return (
     <form aria-label="بحث عن عقار" action="/listings" method="get">
@@ -96,13 +104,15 @@ export function Finder({
           defaultValue={wanted.area ?? ''}
           options={[{ value: '', label: 'كل المناطق' }, ...door.areas]}
         />
-        <TextField
-          label={size ? 'أقل مساحة (م²)' : 'أقل عرض واجهة (م)'}
-          name={size ? 'minArea' : 'minFrontage'}
-          inputMode="decimal"
-          autoComplete="off"
-          defaultValue={(size ? wanted.minArea : wanted.minFrontage) ?? ''}
-        />
+        {sector && (
+          <TextField
+            label={size ? 'أقل مساحة (م²)' : 'أقل عرض واجهة (م)'}
+            name={size ? 'minArea' : 'minFrontage'}
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={(size ? wanted.minArea : wanted.minFrontage) ?? ''}
+          />
+        )}
         <Button
           type="submit"
           variant="primary"

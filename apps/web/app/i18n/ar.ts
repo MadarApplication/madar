@@ -717,6 +717,7 @@ export const ar = {
     confirmed: 'اتسجل إنه لسه متاح.',
     openPublic: 'افتح صفحته',
     photo: (n: number) => `صورة العرض ${n}`,
+    wholePhoto: (n: number) => `صورة ${n} بالكامل`,
     addPhoto: (n: number) => `ضيف صورة ${n} للعرض`,
     removePhoto: (n: number) => `شيل صورة العرض ${n}`,
     photoAdded: 'الصورة اتضافت للعرض.',

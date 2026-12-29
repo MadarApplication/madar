@@ -894,6 +894,7 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   await staff.getByRole('button', { name: 'انشر', exact: true }).click();
   const confirmation = staff.getByRole('dialog');
   await expect(confirmation.getByRole('button', { name: 'انشر', exact: true })).toBeDisabled();
+  await expect(confirmation.getByRole('img', { name: 'صورة 1 بالكامل' })).toBeVisible();
   await confirmation.getByRole('checkbox').check();
   await shot(staff, 'staff-publish');
   await confirmation.getByRole('button', { name: 'انشر', exact: true }).click();

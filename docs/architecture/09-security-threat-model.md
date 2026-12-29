@@ -63,3 +63,12 @@ Privacy text version and purpose are stored before any number is kept (BR-64). S
 ## 6. Verification
 
 RLS tests per role, an endpoint × role matrix, a response leak scanner, concurrency tests and an independent security review before R1.
+
+## Public site, built in 2.6
+
+| Threat | Control | Left open |
+|---|---|---|
+| A private fact reaches a visitor | Every public answer is made by one function that lists the public fields; tests search pages and the sitemap for seeded private values | Free value «permitted activity» typed by staff |
+| A photo shows the place | Hidden data is stripped by the server; the publisher sees every photo whole and confirms | Only a person can see a sign or a plot number |
+| A withdrawn photo stays reachable | Served by the API, which asks the database each time | Browsers may keep what they already loaded |
+| Heavy automated reading | None in the application | Edge rate limit with deployment |

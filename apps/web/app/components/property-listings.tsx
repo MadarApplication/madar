@@ -225,9 +225,20 @@ function One({ property: p, listing: l, can }: { property: Property; listing: Li
 
 /** The public card and facts, made by the same code as the public page. It is in Arabic (D-31). */
 function Preview({ listing: l }: { listing: Listing }) {
+  const { listings: words } = useWords();
   return (
     <div dir="rtl" lang="ar" className="flex flex-col gap-3">
       <ListingCard listing={l.preview} photoBase={STAFF_PHOTOS} />
+      {l.preview.photos.map((photo, i) => (
+        <img
+          key={photo.id}
+          src={`${STAFF_PHOTOS}/${photo.id}`}
+          alt={words.wholePhoto(i + 1)}
+          width={photo.width}
+          height={photo.height}
+          className="h-auto w-full rounded-control border border-line"
+        />
+      ))}
       <dl className="text-caption">
         {listingFacts(l.preview).map((f) => (
           <div key={f.label} className="flex justify-between gap-4 border-t border-line py-1.5">

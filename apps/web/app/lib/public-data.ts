@@ -1,4 +1,4 @@
-import { publicCounts, publicListingPage, referenceResponse } from '@madar/contracts';
+import { publicListingPage, referenceResponse } from '@madar/contracts';
 import { cache } from 'react';
 import type { Door, Sector } from '../components/public-finder';
 import { readPublic } from './server-api';
@@ -19,4 +19,3 @@ export const readDoors = cache(async (): Promise<Record<Sector, Door>> => {
 
 export const readListings = (query = '') =>
   readPublic(`/public/listings${query}`, publicListingPage);
-export const readCounts = () => readPublic('/public/counts', publicCounts);

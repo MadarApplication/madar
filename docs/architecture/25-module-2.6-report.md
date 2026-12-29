@@ -52,7 +52,7 @@ One migration, not applied to any hosted database: `app.listings`, `app.listing_
 | Web units, UI, contracts, messaging | 33, 122, 36 and 25 passed |
 | Browser, on a production build | 45 passed |
 | Types, lint, format, bundle | Clean; largest script 66 KB compressed |
-| Real Supabase and PostgreSQL 17 | In CI on the pull request |
+| Real Supabase, PostgreSQL 17, Storage and ClamAV | In CI: one listing journey from draft to reopened property (`apps/api/test-supabase/listings.test.ts`) |
 
 Three rules were broken on purpose, and each time one test failed: a photo visible while paused, publishing without the owner's agreement, and a reopened property staying public.
 
@@ -66,6 +66,8 @@ Screens: [home](module-2.6/home.png), [home on a phone](module-2.6/home-phone.pn
 - The disclosure of the commission (BR-47) is not on the listing page yet; it belongs to the viewing request.
 - No tags on shared links for campaign measurement, and no separate picture for links of listings without photos.
 - Search shows districts, not finer places (D-14 is open). No sorting; newest first.
+- The approved home also had «إزاي بنشتغل» and «هتدفع إيه». They describe viewing requests and the commission disclosure, which do not work yet, so they are left out until 2.7.
+- The sitemap holds at most 1,200 listings.
 - Public pages are not cached. Photo copies of removed or unused photos are not deleted from storage.
 - The staff home page does not list what is ready to publish; the notice does.
 

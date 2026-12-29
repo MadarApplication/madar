@@ -33,9 +33,9 @@ export const cardFacts = (l: PublicListing) => listingFacts(l).slice(0, 3);
 /** Stands in until there is a photo (D-25). */
 export function drawingOf(l: PublicListing): DrawnProperty {
   if (l.type === 'factory' || l.type === 'warehouse') {
-    return { kind: l.type, heightM: l.heightM ?? 6, gates: l.loadingDoors ?? 1 };
+    return { kind: l.type, heightM: l.heightM, gates: l.loadingDoors ?? 1 };
   }
-  return { kind: l.type === 'industrial-land' ? 'land' : 'shop', frontageM: l.frontageM ?? 6 };
+  return { kind: l.type === 'industrial-land' ? 'land' : 'shop', frontageM: l.frontageM };
 }
 
 export const photoUrl = (id: string, base = '/api/v1/public/photos') => `${base}/${id}`;

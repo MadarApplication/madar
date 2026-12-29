@@ -30,7 +30,7 @@ export default async function HomePage() {
         }}
       />
       <PublicHero>
-        <Finder doors={doors} />
+        <Finder doors={doors} sector="industrial" />
       </PublicHero>
       <section aria-labelledby="newest" className="mx-auto max-w-6xl px-5 pt-12 pb-16">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-1">
