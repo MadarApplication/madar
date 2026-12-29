@@ -280,12 +280,12 @@ it('finishes a scan that was interrupted (promised in 2.2)', async () => {
     new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(file))),
     (b) => b.toString(16).padStart(2, '0'),
   ).join('');
-  await api.db.staff('+201088888888', 'sales_manager');
+  const property = await api.db.property(await api.db.staff('+201088888888', 'sales_manager'));
   await api.db.admin(
     `insert into app.documents (id, property_id, kind, media_type, size_bytes, sha256, uploaded_by, uploaded_at)
-     select $1, gen_random_uuid(), 'licence', 'application/pdf', $2, $3, id, now() - interval '2 minutes'
+     select $1, $4, 'licence', 'application/pdf', $2, $3, id, now() - interval '2 minutes'
      from app.staff limit 1`,
-    [id, file.length, sha256],
+    [id, file.length, sha256, property],
   );
   await api.files.quarantine(id, new Response(new Uint8Array(file)).body as Bytes);
   const scan = async () => {

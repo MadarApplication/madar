@@ -4,7 +4,15 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'node', include: ['test/**/*.test.ts'] } },
+      // Every file builds a database from all migrations, which takes long on a busy computer.
+      {
+        test: {
+          name: 'node',
+          include: ['test/**/*.test.ts'],
+          hookTimeout: 60_000,
+          testTimeout: 30_000,
+        },
+      },
       {
         plugins: [
           cloudflareTest({

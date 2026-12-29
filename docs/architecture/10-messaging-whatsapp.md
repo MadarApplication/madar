@@ -28,7 +28,7 @@ flowchart LR
 - `delivered` and `read` come only from webhooks. Events can arrive out of order, so a state never moves backwards. Proof of delivery outweighs an earlier failure, and a late `sent` never hides one.
 - `sending` is written before the provider is called. `unknown` means that no clear answer came, for example after a crash. The message is **not sent again**, because the person could get it twice. A later webhook can still settle it.
 - `skipped` has a reason: stopped, no consent, budget, or erased.
-- Failed and unknown messages raise an alert in `outbox`. Nobody sees these alerts before the notifications of 2.4.
+- Failed and unknown messages raise an alert in `outbox`. Top management sees them as notifications since 2.4 (D-48).
 
 ## 3. The code + disclosure problem (C-51)
 

@@ -4,6 +4,8 @@ import {
   normalizeEgyptianMobile,
   parsePiastres,
   PERMISSIONS,
+  readNumber,
+  readPounds,
   ROLE_PERMISSIONS,
   sixDigits,
 } from '../src';
@@ -54,4 +56,24 @@ it('reads a code typed with Arabic digits', () => {
 it('grants settlement decisions to nobody until D-03', () => {
   expect(PERMISSIONS).toContain('settlement.decide');
   expect(Object.values(ROLE_PERMISSIONS).some((g) => 'settlement.decide' in g)).toBe(false);
+});
+
+describe('what a person types as a number', () => {
+  it.each([
+    ['95000', '9500000'],
+    ['٩٥٬٠٠٠', '9500000'],
+    [' 1,250,000.5 ', '125000050'],
+    ['٠٫٠٥', '5'],
+    ['0', '0'],
+  ])('reads %j pounds as %s piastres', (typed, piastres) => {
+    expect(readPounds(typed)).toBe(piastres);
+  });
+  it.each(['', '-5', '1.234', '1.2.3', '5e3', '95 ألف', '99999999999999'])(
+    'refuses %j as an amount',
+    (typed) => expect(readPounds(typed)).toBeNull(),
+  );
+  it('reads a measure, or says that it is not one', () => {
+    expect(readNumber('١٬٢٠٠٫٥')).toBe(1200.5);
+    for (const typed of ['', '-1', '1e3', '12م', 'NaN']) expect(readNumber(typed)).toBeNaN();
+  });
 });

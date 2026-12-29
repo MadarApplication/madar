@@ -1,0 +1,680 @@
+import { MEASURES, PROPERTY_SOURCES, SPEC_CODES } from '@madar/contracts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { type Caller, TestDatabase } from './harness';
+
+interface Result {
+  ok: boolean;
+  code?: string;
+  id: string;
+  [key: string]: unknown;
+}
+interface Seen extends Result {
+  version: number;
+  state: string;
+  round: number;
+  components: { id: string; name: string; areaM2: number }[];
+  scopes: {
+    id: string;
+    whole: boolean;
+    operation: string;
+    price: string;
+    componentIds: string[];
+  }[];
+  can: Record<string, unknown>;
+  owner: { name: string; phone: string } | null;
+}
+const SERVER: Caller = { role: 'service_role' };
+const as = (sub: string): Caller => ({ role: 'authenticated', sub, aal: 'aal2' });
+
+let db: TestDatabase;
+let area: Record<string, string>;
+/** Amr collects in 10th of Ramadan, Mona sells there, Dina reviews first, Noha and Ramy second. */
+let amr: Caller, mona: Caller, dina: Caller, noha: Caller, ramy: Caller, boss: Caller, far: Caller;
+let subs: Record<string, string>;
+let phones = 100;
+
+beforeAll(async () => {
+  db = await TestDatabase.create();
+  const rows = await db.admin<{ code: string; id: string }>(`select code, id from app.areas`);
+  area = Object.fromEntries(rows.map((a) => [a.code, a.id]));
+  subs = {
+    amr: await db.staff('+201000000001', 'data_collector'),
+    mona: await db.staff('+201000000002', 'sales'),
+    dina: await db.staff('+201000000003', 'system_reviewer'),
+    noha: await db.staff('+201000000004', 'sales_manager'),
+    ramy: await db.staff('+201000000005', 'sales_manager'),
+    boss: await db.staff('+201000000006', 'executive'),
+    far: await db.staff('+201000000007', 'data_collector'),
+  };
+  for (const who of ['amr', 'mona']) await db.areas(subs[who]!, '10th-of-ramadan');
+  await db.areas(subs.far!, 'nasr-city');
+  [amr, mona, dina, noha, ramy, boss, far] = [
+    'amr',
+    'mona',
+    'dina',
+    'noha',
+    'ramy',
+    'boss',
+    'far',
+  ].map((who) => as(subs[who]!)) as [Caller, Caller, Caller, Caller, Caller, Caller, Caller];
+});
+
+async function call<T = Result>(caller: Caller, fn: string, ...args: unknown[]): Promise<T> {
+  const list = args.map((_, i) => `$${i + 1}`).join(', ');
+  const values = args.map((v) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : v));
+  return (await db.as<{ r: T }>(caller, `select api.${fn}(${list}) as r`, values))[0]!.r;
+}
+const read = (id: string, caller = noha) => call<Seen>(caller, 'get_property', id);
+const facts = (change: object = {}) => ({
+  type: 'warehouse',
+  areaId: area['10th-of-ramadan'],
+  name: 'DEMO Warehouse',
+  landM2: 500,
+  specs: { fire_system: true },
+  address: 'DEMO address',
+  plot: `DEMO-${++phones}`,
+  ownerName: 'DEMO Owner',
+  ownerPhone: `+201100000${phones}`,
+  ownerInformed: true,
+  represented: false,
+  location: null,
+  ...change,
+});
+const whole = { area_m2: 400, height_m: 8.5, power_kva: 200, loading_doors: 2, frontage_m: null };
+const input = (change: object = {}) => ({
+  ...facts(),
+  source: 'sales',
+  measures: whole,
+  offers: [{ operation: 'rent', price: '9500000' }],
+  ...change,
+});
+const create = (caller: Caller, change: object = {}, key = crypto.randomUUID()) =>
+  call(caller, 'create_property', key, input(change));
+async function added(caller: Caller, change: object = {}) {
+  const r = await create(caller, change);
+  expect(r).toMatchObject({ ok: true });
+  return r.id;
+}
+async function paper(caller: Caller, id: string, kind = 'ownership', verdict = 'clean') {
+  const begun = await call(caller, 'begin_document_upload', 'property', id, kind);
+  if (!begun.ok) return begun;
+  const sha = 'a'.repeat(64);
+  const type = kind === 'photo' ? 'image/jpeg' : 'application/pdf';
+  const kept = await call(SERVER, 'register_document', begun.id, type, 10, sha);
+  if (kept.ok) {
+    const finding = verdict === 'clean' ? null : 'DEMO';
+    await call(
+      SERVER,
+      'record_document_scan',
+      begun.id,
+      sha,
+      verdict,
+      finding,
+      'DEMO',
+      '2026-12-29',
+    );
+  }
+  return kept;
+}
+const submit = async (caller: Caller, id: string) =>
+  call(caller, 'submit_property', id, (await read(id)).version);
+const CHECKED = { ownership: true, owner: true, licence: 'not_needed' };
+async function review(
+  caller: Caller,
+  id: string,
+  change: { checklist?: object; papers?: string[] } = {},
+) {
+  const seen = (await read(id)) as Seen & {
+    documents: { id: string; kind: string; state: string }[];
+  };
+  const papers = seen.documents.filter((d) => d.kind !== 'photo' && d.state === 'available');
+  const ids = change.papers ?? papers.map((d) => d.id);
+  const checklist = change.checklist ?? CHECKED;
+  return call(caller, 'review_property', id, seen.version, 'approve', checklist, ids, null);
+}
+const sendBack = async (caller: Caller, id: string, notes = 'DEMO notes') =>
+  call(caller, 'review_property', id, (await read(id)).version, 'return', {}, [], notes);
+/** Added by Mona and sent to the first review with its paper. */
+async function submitted(change: object = {}) {
+  const id = await added(mona, change);
+  await paper(mona, id);
+  expect(await submit(mona, id)).toMatchObject({ ok: true });
+  return id;
+}
+const notices = async (who: string, id: string) =>
+  (
+    await db.admin<{ kind: string }>(
+      `select n.kind from app.notifications n join app.staff s on s.id = n.staff_id
+       join app.accounts a on a.id = s.account_id
+       where a.auth_user_id = $1 and n.record_id = $2 order by n.id`,
+      [subs[who], id],
+    )
+  ).map((n) => n.kind);
+
+describe('lists shared with the contract', () => {
+  it('are the same in the tables', async () => {
+    const [row] = await db.admin<{ measures: string[]; specs: string[] }>(
+      `select (select array_agg(distinct m) from app.property_types, unnest(measures) m) as measures,
+              (select array_agg(distinct s) from app.property_types, unnest(specs) s) as specs`,
+    );
+    expect(row!.measures.sort()).toEqual([...MEASURES].sort());
+    expect(row!.specs.sort()).toEqual([...SPEC_CODES].sort());
+    const id = await added(mona);
+    for (const source of PROPERTY_SOURCES)
+      await db.admin(
+        `update app.properties set source = $2::text, source_staff_id =
+           case when $2::text in ('collector', 'sales') then added_by end where id = $1`,
+        [id, source],
+      );
+  });
+});
+
+describe('adding a property', () => {
+  it('AT-26: always has a component, also when nobody divided it', async () => {
+    const seen = await read(await added(mona));
+    expect(seen).toMatchObject({
+      state: 'draft',
+      round: 1,
+      missing: [],
+      refNo: expect.stringMatching(/^P-/) as string,
+    });
+    expect(seen.components).toMatchObject([{ kind: 'whole', areaM2: 400, heightM: 8.5 }]);
+    expect(seen.scopes).toMatchObject([
+      { whole: true, price: '9500000', componentIds: [seen.components[0]!.id] },
+    ]);
+    await expect(
+      db.admin(`update app.components set active = false where property_id = $1`, [seen.id]),
+    ).rejects.toThrow(/at least one component/);
+  });
+
+  it('adds one property when the same request arrives twice', async () => {
+    const key = crypto.randomUUID();
+    const body = input();
+    const first = await call(mona, 'create_property', key, body);
+    expect(await call(mona, 'create_property', key, body)).toEqual(first);
+    expect((await call(mona, 'create_property', key, { ...body, name: 'Other' })).code).toBe(
+      'KEY_REUSED',
+    );
+    // Another person’s key is theirs alone.
+    expect((await call(noha, 'create_property', key, input())).id).not.toBe(first.id);
+  });
+
+  it('AT-72, T19: lets a collector add in their own area only, as a draft', async () => {
+    const id = await added(amr, { source: 'collector' });
+    expect(await read(id, amr)).toMatchObject({ state: 'draft', source: { kind: 'collector' } });
+    expect((await create(far, { source: 'collector' })).code).toBe('FORBIDDEN');
+    expect((await read(id, far)).code).toBe('NOT_FOUND');
+    expect((await create(dina)).code).toBe('FORBIDDEN');
+  });
+
+  it('BR-74: gives the source to nobody who does not have that work', async () => {
+    // A collector is the source of what they collect, whatever the request says.
+    const id = await added(amr, { source: 'marketing' });
+    expect(await read(id)).toMatchObject({ source: { kind: 'collector', staff: 'DEMO Staff' } });
+    expect((await create(mona, { source: 'collector' })).code).toBe('INVALID_PROPERTY');
+    expect(await read(await added(mona, { source: 'referrer' }))).toMatchObject({
+      source: { kind: 'referrer', staff: null },
+    });
+  });
+
+  it.each([
+    ['a type that does not exist', { type: 'flat' }],
+    ['a detail of another type', { specs: { corner: true } }],
+    ['text where yes or no belongs', { specs: { fire_system: 'yes' } }],
+    ['an owner without a number', { ownerPhone: null }],
+    ['a commercial type in an industrial area', { type: 'shop', specs: {} }],
+  ])('refuses %s', async (_what, change) =>
+    expect((await create(mona, change)).code).toBe('INVALID_PROPERTY'),
+  );
+
+  it('BR-64: keeps no number of an owner who was not told', async () => {
+    const phone = '+201200000001';
+    const r = await create(mona, { ownerPhone: phone, ownerInformed: false });
+    expect(r.code).toBe('OWNER_NOT_INFORMED');
+    expect(await db.admin(`select 1 from app.contacts where phone_e164 = $1`, [phone])).toEqual([]);
+  });
+
+  it('never tells or changes the name behind a number we already know', async () => {
+    const phone = '+201200000002';
+    await db.admin(`insert into app.contacts (phone_e164, name) values ($1, 'DEMO Client')`, [
+      phone,
+    ]);
+    const id = await added(amr, {
+      source: 'collector',
+      ownerPhone: phone,
+      ownerName: 'DEMO Guess',
+    });
+    expect((await read(id, amr)).owner).toEqual({ name: 'DEMO Guess', phone });
+    const [contact] = await db.admin(`select name from app.contacts where phone_e164 = $1`, [
+      phone,
+    ]);
+    expect(contact).toEqual({ name: 'DEMO Client' });
+    expect((await create(mona, { ownerPhone: '+201000000003' })).code).toBe('OWNER_IS_STAFF');
+  });
+
+  it('AT-61: shows other properties on the same plot or with the same owner', async () => {
+    const first = await added(mona, { plot: 'قطعة ٩٩ / ب', ownerPhone: '+201200000003' });
+    const plot = await added(mona, { plot: 'قطعه 99-ب' });
+    const owner = await added(amr, { source: 'collector', ownerPhone: '+201200000003' });
+    expect(await read(plot)).toMatchObject({
+      lookAlikes: [{ id: first, samePlot: true, sameOwner: false }],
+    });
+    expect(await read(owner)).toMatchObject({
+      lookAlikes: [{ id: first, samePlot: false, sameOwner: true }],
+    });
+    // The collector who did not enter this owner is not told that two properties share one.
+    expect(await read(first, amr)).toMatchObject({ lookAlikes: [{ id: plot }] });
+  });
+});
+
+describe('who sees what', () => {
+  it('hides an owner from a collector who did not enter them, papers included', async () => {
+    const id = await added(mona);
+    await paper(mona, id);
+    await paper(mona, id, 'photo');
+    const seen = (await read(id, amr)) as Seen & { documents: { id: string; kind: string }[] };
+    expect(seen).toMatchObject({ owner: null, ownerHidden: true });
+    expect(seen.documents.map((d) => d.kind)).toEqual(['photo']);
+    const [ownership] = await db.admin<{ id: string }>(
+      `select id from app.documents where property_id = $1 and kind = 'ownership'`,
+      [id],
+    );
+    expect((await call(amr, 'open_document', ownership!.id)).code).toBe('FORBIDDEN');
+    expect((await call(amr, 'open_document', seen.documents[0]!.id)).ok).toBe(true);
+    expect((await call(far, 'open_document', seen.documents[0]!.id)).code).toBe('NOT_FOUND');
+  });
+
+  it('AT-30: keeps address, plot and owner out of every list', async () => {
+    const id = await added(mona, {
+      address: 'SECRET street',
+      plot: 'SECRET 7',
+      ownerName: 'SECRET man',
+    });
+    const { properties } = await call<{ properties: { id: string }[] }>(
+      noha,
+      'list_properties',
+      null,
+      null,
+      null,
+      null,
+      false,
+      'added',
+      true,
+      1,
+      100,
+    );
+    expect(properties.some((p) => p.id === id)).toBe(true);
+    expect(JSON.stringify(properties)).not.toMatch(/SECRET|\+20/);
+  });
+
+  it('lists by area, words, state and what waits for the caller', async () => {
+    const id = await submitted({ name: 'DEMO 100%_sure' });
+    const list = async (
+      caller: Caller,
+      search: string | null,
+      states: string[] | null = null,
+      waiting = false,
+    ) =>
+      call<{ properties: { id: string }[]; total: number; code?: string }>(
+        caller,
+        'list_properties',
+        search,
+        null,
+        null,
+        states,
+        waiting,
+        'name',
+        false,
+        1,
+        100,
+      );
+    expect((await list(noha, '100%_s')).properties.map((p) => p.id)).toEqual([id]);
+    expect((await list(noha, '1__%')).total).toBe(0);
+    expect((await list(far, null)).total).toBe(0);
+    expect((await list(noha, '100%', ['verified'])).total).toBe(0);
+    expect((await list(dina, '100%', null, true)).total).toBe(1);
+    expect((await list(mona, '100%', null, true)).total).toBe(0);
+    expect((await list(noha, '100%', null, true)).total).toBe(0);
+    const page = await call<{ properties: unknown[]; total: number }>(
+      noha,
+      'list_properties',
+      null,
+      null,
+      null,
+      null,
+      false,
+      'size',
+      true,
+      2,
+      1,
+    );
+    expect(page.properties).toHaveLength(1);
+    expect(page.total).toBeGreaterThan(2);
+  });
+
+  it('is closed to roles without properties and to direct reading', async () => {
+    const coordinator = as(await db.staff('+201000000020', 'coordinator'));
+    const id = await added(mona);
+    expect((await read(id, coordinator)).code).toBe('FORBIDDEN');
+    expect((await call(coordinator, 'list_properties')).code).toBe('FORBIDDEN');
+    // An executive reads, because they decide about sources, and changes nothing.
+    expect(await read(id, boss)).toMatchObject({
+      ok: true,
+      can: { edit: false, offer: false, price: false },
+    });
+    for (const table of ['properties', 'property_private', 'property_reviews', 'notifications'])
+      await expect(db.as(noha, `select * from app.${table}`)).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('changing a property', () => {
+  const update = async (caller: Caller, id: string, change: object, version?: number) =>
+    call(caller, 'update_property', id, version ?? (await read(id)).version, facts(change));
+
+  it('names the changed fields in the log and never their content', async () => {
+    const id = await added(mona, { plot: 'DEMO 1' });
+    expect((await update(mona, id, { address: 'SECRET street' })).ok).toBe(true);
+    const [entry] = await db.admin<{ detail: { fields: string[] } }>(
+      `select detail from app.audit_log where record_id = $1 and action = 'property.update'`,
+      [id],
+    );
+    expect(entry!.detail.fields).toEqual(expect.arrayContaining(['address', 'plot', 'owner']));
+    expect(JSON.stringify(entry)).not.toContain('SECRET');
+  });
+
+  it('refuses a stale edit and an area that the person does not cover', async () => {
+    const id = await added(mona);
+    expect((await update(mona, id, {}, 99)).code).toBe('STALE_VERSION');
+    expect((await update(mona, id, { areaId: area['fifth-settlement'] })).code).toBe('FORBIDDEN');
+  });
+
+  it('BR-72: lets a collector change the price of any property in the area, and nothing else', async () => {
+    const id = await added(mona);
+    const { scopes, version } = await read(id);
+    expect((await call(amr, 'set_scope_price', id, scopes[0]!.id, '7000000')).ok).toBe(true);
+    expect((await read(id)).scopes[0]!.price).toBe('7000000');
+    // The price is not a reviewed fact, so nobody else’s edit becomes stale.
+    expect((await read(id)).version).toBe(version);
+    expect((await update(amr, id, {})).code).toBe('FORBIDDEN');
+    expect((await call(amr, 'add_scope', id, 'sale', null, null, null)).code).toBe('FORBIDDEN');
+    expect((await submit(amr, id)).code).toBe('FORBIDDEN');
+    expect((await call(far, 'set_scope_price', id, scopes[0]!.id, '1')).code).toBe('NOT_FOUND');
+  });
+});
+
+describe('parts and offers', () => {
+  const parts = async (id: string, list: object[]) =>
+    call(mona, 'set_property_parts', id, (await read(id)).version, list, []);
+  const part = (name: string, id: string | null = null) => ({
+    ...whole,
+    id,
+    name,
+    kind: 'building',
+  });
+
+  it('AT-27: sells only the whole property, whatever happens to its parts', async () => {
+    const id = await added(mona, { offers: [{ operation: 'sale', price: '100' }] });
+    const old = (await read(id)).components[0]!.id;
+    expect((await parts(id, [part('A', old), part('B')])).ok).toBe(true);
+    const seen = await read(id);
+    expect(seen.scopes[0]!.componentIds.sort()).toEqual(seen.components.map((c) => c.id).sort());
+    const [a, b] = seen.components.map((c) => c.id);
+    expect((await call(mona, 'add_scope', id, 'sale', 'Half', [a], '50')).code).toBe(
+      'SALE_SCOPE_PARTIAL',
+    );
+    expect((await call(mona, 'add_scope', id, 'rent', 'Half', [b], '50')).ok).toBe(true);
+    expect((await call(mona, 'add_scope', id, 'sale', null, null, '50')).code).toBe('SCOPE_EXISTS');
+    await expect(
+      db.admin(
+        `insert into app.scopes (property_id, operation, whole, name) values ($1, 'sale', false, 'x')`,
+        [id],
+      ),
+    ).rejects.toThrow(/sale_is_whole/);
+    await expect(
+      db.admin(`delete from app.scope_components where scope_id = $1 and component_id = $2`, [
+        seen.scopes[0]!.id,
+        b,
+      ]),
+    ).rejects.toThrow(/does not match its components/);
+    // B is offered by itself, so it cannot disappear.
+    expect((await parts(id, [part('A', a)])).code).toBe('COMPONENT_IN_USE');
+    expect((await parts(id, [part('A', a), part('A', b)])).code).toBe('INVALID_PROPERTY');
+  });
+
+  it('takes no part of another property', async () => {
+    const [one, two] = [await added(mona), await added(mona)];
+    const foreign = (await read(two)).components[0]!.id;
+    expect((await parts(one, [part('A', foreign)])).code).toBe('INVALID_PROPERTY');
+    expect((await call(mona, 'add_scope', one, 'rent', 'X', [foreign], '5')).code).toBe(
+      'INVALID_PROPERTY',
+    );
+    const scope = (await read(one)).scopes[0]!.id;
+    await expect(
+      db.admin(`insert into app.scope_components values ($1, $2, $3)`, [scope, foreign, one]),
+    ).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe('two reviews (BR-29, BR-73)', () => {
+  it('T24: verifies after two different people, and tells the right ones', async () => {
+    const id = await submitted();
+    expect(await notices('dina', id)).toEqual(['property.first_review']);
+    expect((await review(noha, id)).code).toBe('FORBIDDEN');
+    expect((await review(dina, id)).ok).toBe(true);
+    expect(await notices('noha', id)).toEqual(['property.second_review']);
+    expect((await review(noha, id)).ok).toBe(true);
+    expect(await read(id)).toMatchObject({ state: 'verified' });
+    expect(await notices('mona', id)).toEqual(['property.verified']);
+    const rows = await db.admin<{ step: number; papers: number }>(
+      `select step, cardinality(document_ids) as papers from app.property_reviews where property_id = $1 order by step`,
+      [id],
+    );
+    expect(rows).toEqual([
+      { step: 1, papers: 1 },
+      { step: 2, papers: 1 },
+    ]);
+    for (const sql of [
+      `update app.property_reviews set notes = 'x'`,
+      `delete from app.property_reviews`,
+    ])
+      await expect(db.admin(sql)).rejects.toThrow(/insert-only/);
+  });
+
+  it('AT-29, AT-73: stops the adder, an editor and the first reviewer, whatever their roles', async () => {
+    const both = await db.staff('+201000000030', 'system_reviewer', 'sales_manager');
+    const own = await added(as(both));
+    await paper(as(both), own);
+    await submit(as(both), own);
+    expect((await review(as(both), own)).code).toBe('REVIEWER_IS_ADDER');
+
+    const id = await submitted();
+    expect((await review(as(both), id)).ok).toBe(true);
+    expect((await review(as(both), id)).code).toBe('SAME_REVIEWER');
+    expect(await read(id, as(both))).toMatchObject({
+      can: { review: true, reviewBlocked: 'SAME_REVIEWER' },
+    });
+
+    await sendBack(ramy, id);
+    await call(
+      noha,
+      'update_property',
+      id,
+      (await read(id)).version,
+      facts({ name: 'Changed by Noha' }),
+    );
+    await submit(mona, id);
+    await review(dina, id);
+    expect((await review(noha, id)).code).toBe('REVIEWER_IS_EDITOR');
+    expect((await review(ramy, id)).ok).toBe(true);
+  });
+
+  it('needs the ownership paper, scanned and seen', async () => {
+    const id = await added(mona);
+    await submit(mona, id);
+    expect((await review(dina, id)).code).toBe('OWNERSHIP_MISSING');
+    await paper(mona, id, 'ownership', 'infected');
+    expect((await review(dina, id)).code).toBe('OWNERSHIP_MISSING');
+    expect(await notices('mona', id)).toEqual(['document.blocked']);
+    await paper(mona, id);
+    // It arrived after the reviewer opened the page.
+    expect((await review(dina, id, { papers: [] })).code).toBe('STALE_VERSION');
+    expect((await review(dina, id)).ok).toBe(true);
+  });
+
+  it('checks the list against the papers', async () => {
+    const id = await submitted({ represented: true });
+    for (const checklist of [
+      {},
+      { ...CHECKED, owner: false },
+      { ...CHECKED, licence: 'checked' },
+      { ...CHECKED, authority: true },
+    ])
+      expect((await review(dina, id, { checklist })).code).toBe('CHECKLIST_INCOMPLETE');
+    await paper(mona, id, 'authority');
+    expect((await review(dina, id)).code).toBe('CHECKLIST_INCOMPLETE');
+    expect((await review(dina, id, { checklist: { ...CHECKED, authority: true } })).ok).toBe(true);
+  });
+
+  it('closes the facts and the papers once they are approved', async () => {
+    const id = await submitted();
+    const edit = async () => call(mona, 'update_property', id, (await read(id)).version, facts());
+    expect((await edit()).code).toBe('PROPERTY_LOCKED');
+    // An upload that began before the approval and ends after it.
+    const slow = await call(mona, 'begin_document_upload', 'property', id, 'ownership');
+    await review(dina, id);
+    const late = await call(
+      SERVER,
+      'register_document',
+      slow.id,
+      'application/pdf',
+      10,
+      'b'.repeat(64),
+    );
+    expect(late.code).toBe('PROPERTY_LOCKED');
+    expect((await paper(mona, id)).code).toBe('PROPERTY_LOCKED');
+    expect((await paper(mona, id, 'photo')).ok).toBe(true);
+    await review(noha, id);
+    expect((await edit()).code).toBe('PROPERTY_LOCKED');
+  });
+
+  it('starts both reviews again after a return and after reopening', async () => {
+    const id = await submitted();
+    await review(dina, id);
+    expect((await sendBack(noha, id, ' ')).code).toBe('INVALID_PROPERTY');
+    expect((await sendBack(noha, id)).ok).toBe(true);
+    expect(await read(id)).toMatchObject({ state: 'returned', round: 2 });
+    expect(await notices('mona', id)).toEqual(['property.returned']);
+    await submit(mona, id);
+    expect((await review(noha, id)).code).toBe('FORBIDDEN');
+    await review(dina, id);
+    await review(noha, id);
+
+    const reopen = async (caller: Caller) =>
+      call(caller, 'reopen_property', id, (await read(id)).version, 'DEMO new owner');
+    expect((await reopen(amr)).code).toBe('FORBIDDEN');
+    expect((await reopen(noha)).ok).toBe(true);
+    expect(await read(id)).toMatchObject({ state: 'draft', round: 3 });
+    expect((await reopen(noha)).code).toBe('PROPERTY_NOT_LOCKED');
+  });
+
+  it('lets a collector take back only what nobody has approved', async () => {
+    const id = await added(amr, { source: 'collector' });
+    await paper(amr, id);
+    const reopen = async () =>
+      call(amr, 'reopen_property', id, (await read(id)).version, 'DEMO typo');
+    await submit(amr, id);
+    expect((await reopen()).ok).toBe(true);
+    await submit(amr, id);
+    await review(dina, id);
+    expect((await reopen()).code).toBe('FORBIDDEN');
+  });
+
+  it('says what is missing before the reviews', async () => {
+    const id = await added(mona, { address: null, ownerName: null, ownerPhone: null, offers: [] });
+    expect(await read(id)).toMatchObject({ missing: ['address', 'owner', 'offer'] });
+    expect((await submit(mona, id)).code).toBe('PROPERTY_INCOMPLETE');
+  });
+});
+
+describe('AT-74: the source changes only by a request that someone else approves', () => {
+  it('keeps the old source on record', async () => {
+    const id = await added(mona);
+    const ask = (caller: Caller, source: string, staff: string | null = null) =>
+      call(caller, 'request_source_change', id, source, staff, 'DEMO reason');
+    expect((await ask(noha, 'collector')).code).toBe('INVALID_PROPERTY');
+    const request = await ask(noha, 'referrer');
+    expect(request.ok).toBe(true);
+    expect((await ask(mona, 'owner')).code).toBe('SOURCE_CHANGE_OPEN');
+    expect((await call(noha, 'decide_source_change', request.id, true)).code).toBe(
+      'TWO_PERSON_RULE',
+    );
+    expect((await call(mona, 'decide_source_change', request.id, true)).code).toBe('FORBIDDEN');
+    expect(await read(id)).toMatchObject({ source: { kind: 'sales' } });
+    expect((await call(boss, 'decide_source_change', request.id, true)).ok).toBe(true);
+    expect(await read(id)).toMatchObject({
+      source: { kind: 'referrer', staff: null },
+      sourceRequest: null,
+    });
+    expect((await call(boss, 'decide_source_change', request.id, false)).code).toBe(
+      'SOURCE_CHANGE_CLOSED',
+    );
+    const changes = `select old_source, new_source from app.property_source_changes where property_id = $1`;
+    expect(await db.admin(changes, [id])).toEqual([
+      { old_source: 'sales', new_source: 'referrer' },
+    ]);
+    expect(await notices('boss', id)).toEqual(['source.requested']);
+    expect(await notices('noha', id)).toEqual(['source.approved']);
+  });
+
+  it('is not approved by the person who would gain from it', async () => {
+    const id = await added(mona, { source: 'owner' });
+    const [r] = await db.admin<{ id: string }>(
+      `select s.id from app.staff s join app.accounts a on a.id = s.account_id where a.auth_user_id = $1`,
+      [subs.ramy],
+    );
+    const request = await call(mona, 'request_source_change', id, 'sales', r!.id, 'DEMO reason');
+    expect((await call(ramy, 'decide_source_change', request.id, true)).code).toBe(
+      'TWO_PERSON_RULE',
+    );
+    expect((await call(noha, 'decide_source_change', request.id, false)).ok).toBe(true);
+    expect(await read(id)).toMatchObject({ source: { kind: 'owner' } });
+  });
+});
+
+describe('notifications', () => {
+  interface Page {
+    entries: { id: number; kind: string; read: boolean; recordName: string | null }[];
+    unread: number;
+  }
+  it('belong to one person, and stay unread when they came later', async () => {
+    const [first, second] = [await submitted(), await submitted()];
+    const page = await call<Page>(dina, 'list_notifications', null, 2);
+    expect(page.entries).toHaveLength(2);
+    expect(page.entries[0]).toMatchObject({
+      kind: 'property.first_review',
+      recordName: 'DEMO Warehouse',
+    });
+    expect(page.unread).toBeGreaterThanOrEqual(2);
+    expect(await call(dina, 'read_notifications', page.entries[1]!.id)).toMatchObject({
+      unread: 1,
+    });
+    expect(
+      (await call<Page>(noha, 'list_notifications')).entries.some(
+        (n) => n.id === page.entries[0]!.id,
+      ),
+    ).toBe(false);
+    expect([first, second]).toHaveLength(2);
+    // No name of a person or a property is stored with a notice.
+    const stored = await db.admin(`select detail from app.notifications where detail <> '{}'`);
+    expect(JSON.stringify(stored)).not.toContain('DEMO W');
+  });
+
+  it('show the alerts of the messages to top management, once each', async () => {
+    await db.admin(`select app.emit('alert.message_cap_near', '{"reserve":"public"}', 'day')`);
+    await db.admin(`select app.emit('alert.message_cap_near', '{"reserve":"public"}', 'day')`);
+    const { entries } = await call<Page>(boss, 'list_notifications');
+    expect(entries.filter((n) => n.kind === 'alert.message_cap_near')).toHaveLength(1);
+    const waiting = `select 1 from app.outbox where topic like 'alert.%' and sent_at is null`;
+    expect(await db.admin(waiting)).toEqual([]);
+  });
+});

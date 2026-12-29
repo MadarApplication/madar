@@ -27,5 +27,5 @@ export * from './domain/property-drawing';
 export * from './domain/request-map';
 export * from './domain/two-person-gate';
 export { cn } from './lib/cn';
-export { useIsWide } from './lib/focus';
+export { useIsWide, useLeaveWarning } from './lib/focus';
 export { type Lang, LangProvider, useLang } from './lib/lang';

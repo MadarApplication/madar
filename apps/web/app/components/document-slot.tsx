@@ -28,11 +28,17 @@ export function DocumentSlot({
   recordId,
   kind,
   document,
+  title,
+  readOnly = false,
   onChange,
 }: Pick<UploadQuery, 'recordType' | 'recordId'> & {
   kind: DocumentKind;
   /** The newest version. */
   document: DocumentView | null;
+  /** Where one kind has several files. */
+  title?: string;
+  /** It can be opened, and nothing can be uploaded. */
+  readOnly?: boolean;
   onChange: (document: DocumentView) => void;
 }) {
   const [step, setStep] = useState<Step>(null);
@@ -85,6 +91,8 @@ export function DocumentSlot({
     <DocumentCard
       kind={kind}
       document={document}
+      {...(title && { title })}
+      readOnly={readOnly}
       step={step}
       opening={opening}
       onFile={(file) => void send(file)}
@@ -107,6 +115,8 @@ const TONES: Record<DocumentView['state'], Tone> = {
 export function DocumentCard({
   kind,
   document,
+  title,
+  readOnly = false,
   step,
   opening = false,
   onFile = NOTHING,
@@ -116,6 +126,8 @@ export function DocumentCard({
 }: {
   kind: DocumentKind;
   document: DocumentView | null;
+  title?: string;
+  readOnly?: boolean;
   step: Step;
   opening?: boolean;
   onFile?: (file: File) => void;
@@ -125,7 +137,7 @@ export function DocumentCard({
 }) {
   const { documents: words, join } = useWords();
   const failureText = useFailureText();
-  const name = words.kinds[kind];
+  const name = title ?? words.kinds[kind];
   const state = document?.state;
   const busy = step?.kind === 'sending' || step?.kind === 'checking';
 
@@ -141,8 +153,10 @@ export function DocumentCard({
     <FilePicker
       label={label}
       look={look}
-      accept={Object.keys(DOCUMENT_TYPES)}
-      {...(look === 'area' && { hint: words.rules(DOCUMENT_MAX_BYTES / 1024 ** 2) })}
+      accept={Object.keys(DOCUMENT_TYPES).filter((t) => kind !== 'photo' || t.startsWith('image/'))}
+      {...(look === 'area' && {
+        hint: words[kind === 'photo' ? 'photoRules' : 'rules'](DOCUMENT_MAX_BYTES / 1024 ** 2),
+      })}
       onFile={onFile}
     />
   );
@@ -180,7 +194,7 @@ export function DocumentCard({
               <Download aria-hidden />
               {words.open}
             </Button>
-            {picker(words.replace, 'button')}
+            {!readOnly && picker(words.replace, 'button')}
           </>
         ) : state === 'scanning' ? (
           <Button size="sm" onClick={onCheck}>
@@ -197,8 +211,8 @@ export function DocumentCard({
           {(state === 'infected' || state === 'locked') && (
             <p className="text-caption">{words[`${state}Text`]}</p>
           )}
-          {!state && picker(words.upload(name), 'area')}
-          {(state === 'infected' || state === 'locked') && picker(words.clean, 'area')}
+          {!state && !readOnly && picker(words.upload(name), 'area')}
+          {(state === 'infected' || state === 'locked') && !readOnly && picker(words.clean, 'area')}
         </>
       )}
     </FileRow>

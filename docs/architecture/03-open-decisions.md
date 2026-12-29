@@ -16,6 +16,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 29 December 2026, as recommended:** D-44 and D-45, found in module 2.3. Neither is built yet: D-44 comes before launch and D-45 with 2.7.
 
+**Waiting for you since 29 December 2026:** D-46 to D-49, found and built in module 2.4, with six smaller details in [24](24-module-2.4-report.md) §3.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
@@ -53,6 +55,10 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-43** ✅ | How messages leave Madar. Your decision: **WhatsApp for codes and email through Resend. No SMS.** | Consequences: a person without WhatsApp cannot log in or confirm alone, and staff help them (BR-16). While WhatsApp is down nobody new can log in, staff included; open sessions keep working. | — |
 | **D-44** ✅ | What is email for? An email does not prove who holds a phone, and the phone is the identity of an account (BR-03). The specification collects no email address. | A second way to receive a login code, only at an address that was confirmed earlier on the same account, and never for a first login. Start with staff, so that a WhatsApp outage does not lock the team out. | Launch |
 | **D-45** ✅ | Someone answered "إيقاف". How do they start again, and which messages count as asked for? **Built:** after "stop" only messages that the person asked for a moment ago are sent, such as a login code. Nothing can undo a stop yet. | Only the person can undo it, by writing "ابدأ" or by a switch in their account. Staff cannot. | 2.7 |
+| **D-46** | Where does the owner's asking price live? The specification has a price on the listing only, but a collector updates prices before any listing exists (BR-72). **Built this way.** | On the offer (scope), with the day it was asked. The listing of 2.6 starts from it and keeps its own published price. | 2.6 |
+| **D-47** | Two kinds of file that the specification needs but does not name. **Built this way.** | The paper of someone who acts for the owner (BR-29 asks to check it), and photos. A photo stays private here; its public copy comes in 2.6. | 2.6 |
+| **D-48** | Who sees the alerts of the system, such as failed messages or the daily budget? **Built this way.** | Top management, who manage the team. | Launch |
+| **D-49** | Which details does each type of property ask for? **Built** from the prototype's form. It has no mall unit, so that set is ours: frontage, permitted activity and floor. | As built. Correct the lists in your own words if the field needs more. | 2.6 |
 
 ### Minimum people, not roles
 

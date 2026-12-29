@@ -57,14 +57,29 @@ describe('the audit log', () => {
 
   it('has words for every action that the database writes', () => {
     // Permissions, tables and alerts look the same, but are never written to the log.
-    const permissions = /has_permission\('[^']+'\)|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
+    const permissions =
+      /(?:has_permission|allowed_in|staff_with)\('[^']+'|(?:then|else) 'property\.review_\w+'|'property\.source_approve'|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
     const actions = sql
       .replace(permissions, '')
       .matchAll(/'((?!app\.|request\.|alert\.|queue\.)[a-z_]+\.[a-z_]+)'/g);
-    const names = [...new Set([...actions].map((m) => m[1]!))];
+    // Notices have words of their own, except where one shares its name with an action.
+    const notices = Object.keys(ar.notifications.kinds);
+    const names = [...new Set([...actions].map((m) => m[1]!))].filter((n) => !notices.includes(n));
     expect(names).toContain('staff.create');
     expect(names).toContain('document.open');
     expect(unnamed(names, 'actions')).toEqual([]);
+  });
+  it('has words for every notice that the database sends', () => {
+    const sent = [...sql.matchAll(/app\.notify\(([^;]*);/g)].flatMap((m) =>
+      [...m[1]!.matchAll(/'((?:property|source|document)\.[a-z_]+)'/g)].map((n) => n[1]!),
+    );
+    const alerts = [...sql.matchAll(/app\.emit\('(alert\.[a-z_]+)'/g)].map((m) => m[1]!);
+    const kinds = [...sent, ...alerts].filter((k) => !/^property\.review_|source_approve/.test(k));
+    expect(kinds).toContain('property.verified');
+    expect(kinds).toContain('alert.message_failed');
+    expect(kinds.filter((k) => !ar.notifications.kinds[k] || !en.notifications.kinds[k])).toEqual(
+      [],
+    );
   });
   it('has words for every reason of a refusal', () => {
     const refusals = [...sql.matchAll(/app\.refuse\(([^;]*);/g)].map((m) => m[1]!);

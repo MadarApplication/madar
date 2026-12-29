@@ -45,12 +45,18 @@ export const NAV: NavGroup[] = [
   {
     title: 'estate',
     items: [
-      { label: 'properties', icon: Building2, needs: ['property.update'] },
-      { label: 'collect', icon: MapPinPlus, needs: ['property.create'] },
+      {
+        label: 'properties',
+        icon: Building2,
+        needs: ['property.update', 'property.source_approve'],
+        href: '/properties',
+      },
+      { label: 'collect', icon: MapPinPlus, needs: ['property.create'], href: '/collect' },
       {
         label: 'reviews',
         icon: ClipboardCheck,
-        needs: ['property.review_first', 'property.review_second'],
+        needs: ['property.review_first', 'property.review_second', 'property.source_approve'],
+        href: '/reviews',
       },
     ],
   },

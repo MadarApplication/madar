@@ -42,7 +42,9 @@
 
 ## 3. The staff shell
 
-**Menu.** Grouped by work: **الشغل اليومي** (home, inbox, viewings, sales), **العقارات** (properties, field entry, reviews), **الصفقات والفلوس** (deals, finance, protection), **الإدارة** (staff, audit). Items come from the permissions in `GET /me`, and an empty group disappears. A collector sees field entry only. A section that is not built yet is plain text with a note, never a dead link.
+**Menu.** Grouped by work: **الشغل اليومي** (home, inbox, viewings, sales), **العقارات** (properties, field entry, reviews), **الصفقات والفلوس** (deals, finance, protection), **الإدارة** (staff, audit). Items come from the permissions in `GET /me`, and an empty group disappears. A collector sees field entry and the properties of their area. A section that is not built yet is plain text with a note, never a dead link.
+
+**A property opens on a page of its own**, unlike the staff record: it holds papers, photos, offers, parts and the history of its reviews. Its next step stands at the top, or the name of who it waits for.
 
 | Screen | Menu | A record |
 |---|---|---|
@@ -50,9 +52,9 @@
 | 860 to 1179 px | Icons, can be opened | From the bottom |
 | Below 860 px | A bar at the bottom with the built pages, and "القائمة" for the rest | From the bottom |
 
-**Top strip:** the collapse button and the path to the page. **Account menu:** name, roles, language, log out.
+**Top strip:** the collapse button, the path to the page and the bell with the number of unread notifications. **Account menu:** name, roles, language, log out.
 
-**Not there yet, on purpose:** search by reference or phone, notifications (2.4, D-37) and the dark theme switch (D-32). A control appears when it can really do something.
+**Not there yet, on purpose:** search across records by reference or phone, and the dark theme switch (D-32). A control appears when it can really do something.
 
 Moving between pages does not load the site again. The state of a list lives in the address, so "back" brings a filtered list as it was.
 

@@ -4,6 +4,7 @@ import {
   DOCUMENT_MAX_BYTES,
   DOCUMENT_TYPES,
   documentLink,
+  type DocumentKind,
   type DocumentType,
   documentView,
   uploadQuery,
@@ -23,10 +24,10 @@ const read = (c: Context<AppContext>, id: string) =>
   runAsUser<View>(c, 'get_document', { p_document: id });
 
 /** Refuses before it stores, and stores before it registers, so a document always has its file. */
-async function receive(c: Context<AppContext>, id: string, body: Bytes) {
+async function receive(c: Context<AppContext>, id: string, body: Bytes, kind: DocumentKind) {
   const { files } = c.var.services;
   const { type, file } = await detectType(body);
-  if (!type) {
+  if (!type || (kind === 'photo' && type === 'application/pdf')) {
     await file.cancel();
     throw new ApiError('FILE_TYPE_REJECTED');
   }
@@ -87,7 +88,7 @@ export const documentRoutes = createRouter()
       });
       const { body } = c.req.raw;
       if (!body) throw new ApiError('FILE_TYPE_REJECTED');
-      await receive(c, id, body as Bytes);
+      await receive(c, id, body as Bytes, kind);
       return reply(c, documentView, await read(c, id));
     },
   )

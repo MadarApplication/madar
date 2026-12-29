@@ -4,6 +4,7 @@ import {
   contentKind,
   issuePolicyRequest,
   policy,
+  type propertyType,
   referenceResponse,
 } from '@madar/contracts';
 import { ApiError } from '../../lib/api-error';
@@ -23,6 +24,8 @@ interface PropertyTypeRow {
   name_ar: string;
   segment: 'industrial' | 'commercial';
   position: number;
+  measures: z.input<typeof propertyType>['measures'];
+  specs: z.input<typeof propertyType>['specs'];
 }
 type Content = z.input<typeof content>;
 const issued = z.object({ versionNo: z.number().int() });
@@ -41,14 +44,17 @@ export const referenceRoutes = createRouter()
     async (c) => {
       const [areas, types, privacy] = await Promise.all([
         c.var.db.readPublic<AreaRow>('areas', 'id, code, name_ar, industrial, commercial'),
-        c.var.db.readPublic<PropertyTypeRow>('property_types', 'code, name_ar, segment, position'),
+        c.var.db.readPublic<PropertyTypeRow>(
+          'property_types',
+          'code, name_ar, segment, position, measures, specs',
+        ),
         c.var.db.asVisitor<Content | null>('content', { p_kind: 'privacy' }),
       ]);
       return reply(c, referenceResponse, {
         areas: areas.map(({ name_ar, ...area }) => ({ ...area, nameAr: name_ar })),
         propertyTypes: types
           .sort((a, b) => a.position - b.position)
-          .map(({ code, name_ar, segment }) => ({ code, nameAr: name_ar, segment })),
+          .map(({ name_ar, position: _position, ...type }) => ({ ...type, nameAr: name_ar })),
         privacyVersionId: privacy?.id ?? null,
       });
     },

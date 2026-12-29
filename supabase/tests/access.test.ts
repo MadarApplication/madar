@@ -27,22 +27,37 @@ describe('exposed surface', () => {
     const of = (role: string) => rows.filter((r) => r.role === role).map((r) => r.name);
     expect(of('anon')).toEqual(['api.content']);
     expect(of('authenticated')).toEqual([
+      'api.add_scope',
       'api.begin_document_upload',
       'api.begin_second_factor',
       'api.change_staff_phone',
       'api.complete_second_factor',
       'api.content',
+      'api.create_property',
       'api.create_staff',
       'api.current_policy',
       'api.deactivate_staff',
+      'api.decide_source_change',
       'api.get_document',
+      'api.get_property',
       'api.issue_policy_version',
       'api.list_audit',
+      'api.list_notifications',
+      'api.list_properties',
       'api.list_staff',
       'api.me',
       'api.open_document',
+      'api.read_notifications',
+      'api.remove_scope',
+      'api.reopen_property',
       'api.reopen_staff',
+      'api.request_source_change',
       'api.reset_staff_authenticator',
+      'api.review_property',
+      'api.set_property_parts',
+      'api.set_scope_price',
+      'api.submit_property',
+      'api.update_property',
       'api.update_staff',
       'authz.actor_id',
       'authz.has_permission',
@@ -57,6 +72,16 @@ describe('exposed surface', () => {
     const loose = await db.admin(
       `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('app', 'api', 'authz') and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
+    );
+    expect(loose).toEqual([]);
+  });
+
+  // The tests run on a newer PostgreSQL than Supabase does. There, a deferred trigger runs at commit
+  // with the rights of whoever is signed in, who may not touch `app` at all.
+  it('gives every deferred trigger the rights of its owner', async () => {
+    const loose = await db.admin(
+      `select t.tgname from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+       where t.tginitdeferred and not p.prosecdef`,
     );
     expect(loose).toEqual([]);
   });

@@ -120,7 +120,7 @@ erDiagram
 | `staff_areas` | — | M | unique (`staff_id`, `area_id`) |
 | `staff_handovers` | — | I | From, to, record, time (BR-62). Arrives in 2.7 with the first thing to hand over |
 | `areas` | — | M | Name, segment flags, active. In R1 the list changes by migration; the settings screen is R3 (C-16) |
-| `property_types` | — | M | Code, name, segment, order, active. The spec schema arrives in 2.4 |
+| `property_types` | — | M | Code, name, segment, order, active. Since 2.4 also which measures and details the type asks for |
 | `lead_sources` | — | M | Code, label, active. Arrives in 2.7; the values come from the inbox section of the spec |
 | `policy_versions` | — | I | `version_no` unique, values, `effective_at`, issued by |
 | `content_versions` | — | I | Kind (ack, owner consent, privacy, terms), text, language, version |
@@ -129,13 +129,15 @@ erDiagram
 ### Property and supply
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|
-| `properties` | P | S | Type, segment, area, `verification_state`, `source`, `source_staff_id`, `source_at`, `added_by` |
+| `properties` | P | S | Type (which gives the segment), area, name for the team, details of the type, `state`, review `round`, `version`, `source`, `source_staff_id`, `source_at`, `added_by` |
 | `property_private` | — | E | `property_id` primary key, address, plot, owner contact, location point |
-| `property_source_changes` | — | I | Old, new, reason, requested by, approved by; CHECK the two differ |
+| `property_source_changes` | — | I | Old and new source of an approved request |
+| `property_source_requests` | — | S | New source, reason, requested by, decided by; CHECK the two differ, one open request per property |
+| `property_editors` | — | S | Who changed the details since the last verification. They may not review |
 | `property_reviews` | — | I | `round`, `step` 1 or 2, reviewer, checklist, decision; unique (`property_id`, `round`, `step`) and unique (`property_id`, `round`, `reviewer_id`) for approvals |
 | `components` | C | S | Name, kind, area m², height, power kVA. *Proposed (D-25): number of loading doors, frontage in metres; both are in the prototype's specification form* |
 | `facilities` | F | M | Name, capacity, usage right |
-| `scopes` | SC | S | Name, operation sale or rent |
+| `scopes` | SC | S | Operation sale or rent, whole or named parts, asking price and the day it was asked (D-46) |
 | `scope_components` | — | M | Primary key (`scope_id`, `component_id`); both must belong to one property |
 | `listings` | L | S | Scope, price, `status` (BR-58), `public_slug` unique, public specs, `availability_confirmed_at` |
 | `listing_status_events` | — | I | From, to, cause, actor |
@@ -206,7 +208,7 @@ erDiagram
 | `message_stops` | — | E | Phones and addresses that asked us to stop |
 | `outbox` | — | S | Topic, payload with IDs only, sent at |
 | `idempotency_keys` | — | S | (actor, key) unique, request hash, response |
-| `notifications` | — | M | In-app notices |
+| `notifications` | — | M | In-app notices: kind, record and read time. Ids only, never a text |
 | `utm_touches` | — | I | First and last touch, linked to request or lead |
 | `job_runs` | — | I | Job, started, finished, rows affected |
 
@@ -321,7 +323,7 @@ Each one: derive actor → check permission and `aal2` → lock → validate →
 | `submit_viewing_request` | Contact + property | Never on code failure |
 | `verify_otp` | Challenge row `FOR UPDATE` | Wrong, expired, attempts used |
 | `record_attendance` | Viewing | `ACK_PENDING`, wrong code |
-| `review_property` | Property | `SAME_REVIEWER`, `REVIEWER_IS_ADDER` |
+| `review_property` | Property | `SAME_REVIEWER`, `REVIEWER_IS_ADDER`, `REVIEWER_IS_EDITOR`, `STALE_VERSION` |
 | `create_deal` | Property, components in ID order | `COMPONENT_LOCKED`, `SALE_SCOPE_PARTIAL` |
 | `change_deal_stage`, `confirm_completion`, `cancel_deal` | Deal | `INVALID_TRANSITION`, `TWO_PERSON_RULE`, `HAS_ENTITLEMENT` |
 | `add_contract_version` | Deal, its lines | `VALUE_NOT_REVIEWED` |

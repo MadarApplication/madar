@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MEASURES, SPEC_CODES } from './properties';
 
 export const area = z.object({
   id: z.uuid(),
@@ -8,7 +9,15 @@ export const area = z.object({
   commercial: z.boolean(),
 });
 export const segment = z.enum(['industrial', 'commercial']);
-export const propertyType = z.object({ code: z.string(), nameAr: z.string(), segment });
+export const propertyType = z.object({
+  code: z.string(),
+  nameAr: z.string(),
+  segment,
+  /** What each part of such a property is asked for, besides its area. */
+  measures: z.array(z.enum(MEASURES)),
+  specs: z.array(z.enum(SPEC_CODES)),
+});
+export type PropertyType = z.infer<typeof propertyType>;
 export const referenceResponse = z.object({
   areas: z.array(area),
   propertyTypes: z.array(propertyType),

@@ -97,6 +97,35 @@ export class TestDatabase {
     return row!.sub;
   }
 
+  /** Adds a draft with its default component, as `api.create_property` leaves it. Returns its id. */
+  async property(
+    addedBy: string,
+    { id = crypto.randomUUID(), area = '10th-of-ramadan', state = 'draft' } = {},
+  ): Promise<string> {
+    await this.admin(
+      `with p as (
+         insert into app.properties (id, type_id, area_id, name, source, added_by, state)
+         select $1, t.id, a.id, 'DEMO Property', 'owner', s.id, $4
+         from app.property_types t, app.areas a, app.staff s join app.accounts x on x.id = s.account_id
+         where t.code = 'warehouse' and a.code = $2 and x.auth_user_id = $3 returning id),
+       c as (insert into app.components (property_id, position, name, kind, area_m2)
+         select id, 1, 'DEMO', 'whole', 100 from p)
+       insert into app.property_private (property_id) select id from p`,
+      [id, area, addedBy, state],
+    );
+    return id;
+  }
+
+  /** Gives a person their areas, by the codes of the areas. */
+  async areas(sub: string, ...codes: string[]) {
+    await this.admin(
+      `insert into app.staff_areas (staff_id, area_id)
+       select s.id, a.id from app.staff s join app.accounts x on x.id = s.account_id, app.areas a
+       where x.auth_user_id = $1 and a.code = any ($2::text[])`,
+      [sub, codes],
+    );
+  }
+
   async privacyText(): Promise<string> {
     const [row] = await this.admin<{ id: string }>(
       `insert into app.content_versions (kind, version_no, body_ar) values ('privacy', 1, 'DEMO') returning id`,

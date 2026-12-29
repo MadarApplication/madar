@@ -1,5 +1,5 @@
 'use client';
-import { staffList, type StaffRole } from '@madar/contracts';
+import { propertyPage, type PropertyRow, staffList, type StaffRole } from '@madar/contracts';
 import {
   ActionLink,
   ActionList,
@@ -17,10 +17,11 @@ import {
   useLang,
 } from '@madar/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Clock, ShieldAlert, UserSearch } from 'lucide-react';
+import { ClipboardCheck, Clock, PencilLine, ShieldAlert, UserSearch } from 'lucide-react';
 import Link from 'next/link';
 import { useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
+import { HOLDS_PROPERTIES, usePropertyNames } from './property-view';
 import { useMe } from './staff-shell';
 import { emptyRoles, firstName, localPhone, useAreas, usePlaces, useRoleNames } from './staff-view';
 
@@ -40,7 +41,7 @@ export function StaffHome() {
       />
       <Columns>
         <Panel title={words.home.waiting} flush>
-          {'staff.manage' in me.permissions ? (
+          {'staff.manage' in me.permissions || HOLDS_PROPERTIES.some((p) => p in me.permissions) ? (
             <WaitingForYou />
           ) : (
             <EmptyState title={words.home.nothing}>{words.home.nothingYet}</EmptyState>
@@ -75,17 +76,30 @@ function WaitingForYou() {
   const words = useWords();
   const roleNames = useRoleNames();
   const failureText = useFailureText();
-  const query = useQuery({ queryKey: ['staff'], queryFn: () => api('GET', '/staff', staffList) });
-  if (query.error instanceof ApiFailure) {
+  const { permissions } = useMe();
+  const manages = 'staff.manage' in permissions;
+  const holds = HOLDS_PROPERTIES.some((p) => p in permissions);
+  const staff = useQuery({
+    queryKey: ['staff'],
+    queryFn: () => api('GET', '/staff', staffList),
+    enabled: manages,
+  });
+  const properties = useQuery({
+    queryKey: ['properties', 'waiting'],
+    queryFn: () => api('GET', `/properties?waiting=1&order=asc&size=${SHOWN}`, propertyPage),
+    enabled: holds,
+  });
+  const failed = [staff, properties].find((q) => q.error instanceof ApiFailure);
+  if (failed?.error instanceof ApiFailure) {
     return (
       <ErrorState
-        message={failureText(query.error)}
-        requestId={query.error.requestId}
-        onRetry={() => void query.refetch()}
+        message={failureText(failed.error)}
+        requestId={failed.error.requestId}
+        onRetry={() => void failed.refetch()}
       />
     );
   }
-  if (!query.data) {
+  if ((manages && !staff.data) || (holds && !properties.data)) {
     return (
       <Loading className="flex flex-col gap-3 px-4.5 pt-1 pb-4.5">
         <Skeleton className="h-11" />
@@ -94,11 +108,12 @@ function WaitingForYou() {
     );
   }
 
-  const active = query.data.staff.filter((s) => s.active);
+  const reviews = properties.data ?? { properties: [], total: 0 };
+  const active = (staff.data?.staff ?? []).filter((s) => s.active);
   const waiting = active.filter((s) => !s.hasLoggedIn);
   const alone = active.filter((s) => s.roles.includes('executive')).length === 1;
-  const vacant = emptyRoles(active);
-  if (!alone && waiting.length === 0 && vacant.length === 0) {
+  const vacant = manages ? emptyRoles(active) : [];
+  if (reviews.total === 0 && !alone && waiting.length === 0 && vacant.length === 0) {
     return <EmptyState title={words.home.nothing} />;
   }
   return (
@@ -112,6 +127,22 @@ function WaitingForYou() {
             danger
             title={words.home.addExecutive}
             text={words.home.addExecutiveWhy}
+          />
+        </li>
+      )}
+      {reviews.properties.map((p) => (
+        <li key={p.id}>
+          <WaitingProperty property={p} />
+        </li>
+      ))}
+      {reviews.total > reviews.properties.length && (
+        <li>
+          <ActionLink
+            as={Link}
+            href="/reviews"
+            icon={ClipboardCheck}
+            title={words.home.moreProperties(reviews.total - reviews.properties.length)}
+            text={words.home.moreWhy}
           />
         </li>
       )}
@@ -150,5 +181,29 @@ function WaitingForYou() {
         </li>
       )}
     </ActionList>
+  );
+}
+
+/** Why it waits for this person: a review that is due, notes to answer, or a source to decide. */
+function WaitingProperty({ property: p }: { property: PropertyRow }) {
+  const { home, properties, join } = useWords();
+  const { permissions } = useMe();
+  const names = usePropertyNames();
+  const reviews =
+    (p.state === 'first_review' && 'property.review_first' in permissions) ||
+    (p.state === 'second_review' && 'property.review_second' in permissions);
+  const fixes = p.state === 'returned' && 'property.update' in permissions;
+  return (
+    <ActionLink
+      as={Link}
+      href={`/properties/${p.id}`}
+      icon={fixes ? PencilLine : ClipboardCheck}
+      title={(reviews ? home.review : fixes ? home.fix : home.source)(p.name)}
+      text={
+        reviews || fixes
+          ? [properties.states[p.state], names.type(p.type), names.area(p)].join(join)
+          : home.sourceWhy
+      }
+    />
   );
 }

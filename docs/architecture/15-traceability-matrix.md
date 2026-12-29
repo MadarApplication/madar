@@ -81,7 +81,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-71 | `agreements`<br>`agreement_events` | agreements: expiry job | `POST /agreements/{id}/revoke` | agreement.manage | ST-CONSENT | AT-71 | R1 |
 | BR-72 | `staff_roles`<br>`staff_areas`<br>`properties` | identity; properties | `POST /properties`<br>`PATCH /properties/{id}` | property.create, property.update; area scope | ST-COLLECT | AT-72, T19, T23 | R1 |
 | BR-73 | `properties`<br>`property_reviews` | properties: review_property | `POST /properties/{id}/submit`<br>`POST /properties/{id}/reviews` | property.create; property.review_first, property.review_second; not the adder | ST-REVIEW | AT-73, T19, T24 | R1 |
-| BR-74 | `properties`<br>`property_source_changes` | properties | `POST /properties/{id}/source-changes`<br>`POST /source-changes/{id}/approve` | property.update; property.source_approve (different people) | ST-PROPERTIES | AT-74 | R1 |
+| BR-74 | `properties`<br>`property_source_changes` | properties | `POST /properties/{id}/source-changes`<br>`POST /source-changes/{id}/decide` | property.update; property.source_approve (different people) | ST-PROPERTIES | AT-74 | R1 |
 | BR-75 | `external_leads` | properties | `GET /external-leads`<br>`POST /external-leads` | property.create | ST-COLLECT | AT-75 | R1 |
 | BR-76 | `availability_checks`<br>`staff_areas` | listings: availability job | `POST /availability-checks/{id}/complete` | property.update | ST-COLLECT | AT-76 | R3 |
 

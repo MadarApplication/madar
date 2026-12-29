@@ -17,7 +17,9 @@ let db: TestDatabase;
 let sales: Caller;
 beforeAll(async () => {
   db = await TestDatabase.create();
-  sales = as(await db.staff('+201000000101', 'sales'));
+  const sub = await db.staff('+201000000101', 'sales');
+  sales = as(sub);
+  await db.property(sub, { id: PROPERTY });
 });
 beforeEach(() => gate(null));
 
@@ -26,7 +28,7 @@ const as = (sub: string, aal: 'aal1' | 'aal2' = 'aal2'): Caller => ({
   sub,
   aal,
 });
-/** What modules 2.4 and 3.1 will do with real rules. */
+/** This file is about files. The real rules of a property are in properties.test.ts. */
 const gate = (answer: string | null) =>
   db.admin(
     `create or replace function app.document_gate(p_property uuid, p_deal uuid, p_kind text, p_write boolean)
@@ -38,8 +40,8 @@ async function call(caller: Caller, fn: string, ...args: unknown[]): Promise<Res
 }
 const begin = (caller = sales, record: unknown = PROPERTY, replaces: string | null = null) =>
   call(caller, 'begin_document_upload', 'property', record, 'ownership', replaces);
-const register = (id: string, sha = SHA) =>
-  call(SERVER, 'register_document', id, 'application/pdf', 1000, sha);
+const register = (id: string, sha = SHA, type = 'application/pdf') =>
+  call(SERVER, 'register_document', id, type, 1000, sha);
 const scan = (id: string, verdict: string, sha = SHA) =>
   call(
     SERVER,
@@ -82,20 +84,22 @@ describe('limits (D-28)', () => {
       await expect(call(SERVER, 'register_document', id, type, size, SHA)).rejects.toThrow(/check/);
     for (const kind of DOCUMENT_KINDS) {
       const r = await call(sales, 'begin_document_upload', 'deal', PROPERTY, kind);
-      expect((await register(r.id!)).ok).toBe(true);
+      const type = kind === 'photo' ? 'image/jpeg' : 'application/pdf';
+      expect((await register(r.id!, SHA, type)).ok).toBe(true);
     }
   });
 });
 
 describe('who may use documents', () => {
-  it('finds nothing until properties and deals exist', async () => {
+  it('finds nothing without a property, and no deal before module 3.1', async () => {
     const id = await upload();
     const fresh = await TestDatabase.create();
     const [row] = await fresh.admin(
-      `select app.document_gate($1, null, 'ownership', false) as answer`,
+      `select app.document_gate($1, null, 'ownership', false) as property,
+              app.document_gate(null, $1, 'contract', false) as deal`,
       [PROPERTY],
     );
-    expect(row!.answer).toBe('NOT_FOUND');
+    expect(row).toEqual({ property: 'NOT_FOUND', deal: 'NOT_FOUND' });
     await gate('NOT_FOUND');
     for (const role of ['executive', 'sales_manager', 'system_reviewer', 'finance']) {
       const person = as(await db.staff(`+2010000002${role.length}`, role));

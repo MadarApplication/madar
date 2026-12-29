@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import type { CreateProperty, referenceResponse } from '@madar/contracts';
+import type { z } from 'zod';
 import { totp } from '@madar/database/testing';
 import type { OutgoingMessage } from '@madar/messaging';
 import { createApp } from '../src/app';
@@ -70,4 +73,44 @@ export async function addAuthenticator(b: Browser) {
   const { factorId, secret } = setup.data;
   const raised = await b.call('POST', '/staff/session/totp', { code: totp(secret), factorId });
   if (raised.status !== 200) throw new Error(`The second step failed\n${logs.join('\n')}`);
+}
+
+/** Runs as the database owner. */
+export const sql = (text: string) =>
+  execFileSync('docker', ['exec', '-i', 'supabase_db_madar', 'psql', '-qU', 'postgres'], {
+    input: `\\set ON_ERROR_STOP on\n${text}`,
+  });
+
+export const addStaffMember = (phone: string, role: string) =>
+  sql(`
+    with c as (insert into app.contacts (phone_e164, name) values ('${phone}', 'DEMO') returning id),
+      a as (insert into app.accounts (contact_id, kind) select id, 'staff' from c returning id),
+      s as (insert into app.staff (account_id) select id from a returning id)
+    insert into app.staff_roles (staff_id, role) select id, '${role}' from s;`);
+
+/** A complete draft: everything the reviews need except its papers. */
+export async function addProperty(b: Browser, key: string = crypto.randomUUID()) {
+  const { areas } = (await b.call<z.infer<typeof referenceResponse>>('GET', '/reference')).data;
+  const property: CreateProperty = {
+    type: 'warehouse',
+    areaId: areas.find((a) => a.code === '10th-of-ramadan')!.id,
+    name: 'DEMO Warehouse',
+    landM2: 500.5,
+    specs: { fire_system: true },
+    address: 'DEMO address',
+    plot: 'قطعة ٩٩',
+    ownerName: 'DEMO Owner',
+    ownerPhone: '01100000001',
+    ownerInformed: true,
+    represented: false,
+    location: { lat: 30.3, lng: 31.7 },
+    source: 'sales',
+    measures: { areaM2: 400, heightM: 8.5, powerKva: 200, loadingDoors: 2, frontageM: null },
+    offers: [{ operation: 'rent', price: '9500000' }],
+  };
+  const added = await b.call<{ id: string }>('POST', '/properties', property, {
+    'idempotency-key': key,
+  });
+  if (added.status !== 200) throw new Error(`No property: ${added.code}\n${logs.join('\n')}`);
+  return added;
 }

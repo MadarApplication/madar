@@ -23,14 +23,15 @@ let boss: Browser;
 
 const scanner = (options = {}) => clamdScanner(() => tcp(clamd.port), options);
 
-/** What module 2.4 will decide: the reader knows the property, and the writer may edit it. */
-const openGate = () =>
-  api.db.admin(
-    `create or replace function app.document_gate(p_property uuid, p_deal uuid, p_kind text, p_write boolean)
-     returns text language sql stable set search_path = '' as $$
-       select case when p_property is distinct from '${PROPERTY}' then 'NOT_FOUND'
-         when p_write and not authz.has_permission('property.update') then 'FORBIDDEN' end $$`,
-  );
+/** The login of a person who has already signed in. */
+const subOf = async (phone: string) =>
+  (
+    await api.db.admin<{ sub: string }>(
+      `select a.auth_user_id as sub from app.accounts a join app.contacts c on c.id = a.contact_id
+       where c.phone_e164 = $1`,
+      [phone],
+    )
+  )[0]!.sub;
 
 beforeAll(async () => {
   clamd = await startFakeClamd();
@@ -39,7 +40,9 @@ beforeAll(async () => {
   await addStaff(api, '+201000000002', 'sales');
   boss = await signInStaff(api, '+201000000001');
   sales = await signInStaff(api, '+201000000002');
-  await openGate();
+  const sub = await subOf('+201000000002');
+  await api.db.areas(sub, '10th-of-ramadan');
+  await api.db.property(sub, { id: PROPERTY });
 });
 afterAll(() => clamd.server.close());
 beforeEach(() => {
@@ -104,6 +107,12 @@ describe('from upload to opening', () => {
 });
 
 describe('AT-67: dangerous files (BR-67)', () => {
+  it('takes only an image as a photo', async () => {
+    const sent = await upload(sales, pdf(), { kind: 'photo' });
+    expect(sent).toMatchObject({ status: 415, code: 'FILE_TYPE_REJECTED' });
+    expect((await upload(sales, jpeg(), { kind: 'photo' })).status).toBe(200);
+  });
+
   it.each([
     ['a Word file', officeFile()],
     ['plain text that is a virus', Buffer.from(eicar())],
@@ -212,15 +221,25 @@ describe('who may use documents', () => {
       const phone = `+20100000005${i}`;
       await addStaff(api, phone, role);
       const person = await signInStaff(api, phone);
-      const sent = (await upload(person, pdf())).code ?? 'ok';
-      if (sent !== ('property.update' in ROLE_PERMISSIONS[role] ? 'ok' : 'FORBIDDEN'))
-        wrong.push(`${role} upload: ${sent}`);
-      const read = (await openFile(id, person)).code ?? 'ok';
-      if (read !== 'ok') wrong.push(`${role} open: ${read}`);
-      const elsewhere = await upload(person, pdf(), { recordId: crypto.randomUUID() });
-      if (elsewhere.status !== 404) wrong.push(`${role} elsewhere: ${elsewhere.status}`);
-      const unknown = await openFile(crypto.randomUUID(), person);
-      if (unknown.status !== 404) wrong.push(`${role} unknown: ${unknown.status}`);
+      await api.db.areas(await subOf(phone), '10th-of-ramadan');
+      const can = ROLE_PERMISSIONS[role];
+      const reads = 'property.update' in can || 'property.source_approve' in can;
+      // The papers name an owner that this collector did not enter.
+      const collects = role === 'data_collector';
+      const expected = {
+        upload: !reads ? 'NOT_FOUND' : 'property.update' in can && !collects ? 'ok' : 'FORBIDDEN',
+        open: !reads ? 'NOT_FOUND' : collects ? 'FORBIDDEN' : 'ok',
+        elsewhere: 'NOT_FOUND',
+        unknown: 'NOT_FOUND',
+      };
+      const answers = {
+        upload: (await upload(person, pdf())).code ?? 'ok',
+        open: (await openFile(id, person)).code ?? 'ok',
+        elsewhere: (await upload(person, pdf(), { recordId: crypto.randomUUID() })).code,
+        unknown: (await openFile(crypto.randomUUID(), person)).code,
+      };
+      if (JSON.stringify(answers) !== JSON.stringify(expected))
+        wrong.push(`${role}: ${JSON.stringify(answers)}`);
     }
     expect(wrong).toEqual([]);
   });

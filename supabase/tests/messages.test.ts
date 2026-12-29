@@ -121,7 +121,7 @@ describe('message types', () => {
 });
 
 describe('sending', () => {
-  it('hands each message to the queue once, by id only, and leaves the alerts alone', async () => {
+  it('hands each message to the queue once, by id only, and never an alert', async () => {
     const id = await queue();
     await db.admin(`select app.emit('alert.message_cap_near', '{}', 'a')`);
     const taken = await service<{ id: number; messageId: string }[]>(`api.claim_outbox()`);
@@ -134,9 +134,7 @@ describe('sending', () => {
     await service(`api.mark_outbox_sent($1)`, [JSON.stringify([taken[0]!.id])]);
     await db.admin(`update app.outbox set claimed_at = now() - interval '3 minutes'`);
     expect(await service(`api.claim_outbox()`)).toEqual([]);
-    expect(await db.admin(`select topic from app.outbox where sent_at is null`)).toEqual([
-      { topic: 'alert.message_cap_near' },
-    ]);
+    expect(await db.admin(`select topic from app.outbox where sent_at is null`)).toEqual([]);
   });
 
   it('is allowed once, however often the queue repeats the id', async () => {

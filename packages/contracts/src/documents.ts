@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
-/** The papers named in the specification. */
-export const DOCUMENT_KINDS = ['ownership', 'licence', 'contract', 'payment_proof'] as const;
+/** The first four are named in the specification. The last two came with properties (D-47). */
+export const DOCUMENT_KINDS = [
+  'ownership',
+  'licence',
+  'contract',
+  'payment_proof',
+  'authority',
+  'photo',
+] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /** What a document can belong to. */

@@ -41,6 +41,7 @@ import { useFailureText, useWords } from '../i18n/words';
 import { api, type ApiFailure } from '../lib/api';
 import { usePreference } from '../lib/preference';
 import { Brand, OrbitMark } from './brand';
+import { NotificationBell } from './notifications';
 import { type NavGroup, visibleNav } from './staff-nav';
 import { localPhone, useRoleNames } from './staff-view';
 
@@ -68,6 +69,7 @@ const useOnline = () =>
 
 export function StaffShell({ children }: { children: ReactNode }) {
   const online = useOnline();
+  const words = useWords();
   const failureText = useFailureText();
   // Not the path: the router may report the internal one, where every staff page starts with /staff.
   const segment = useSelectedLayoutSegment();
@@ -95,7 +97,12 @@ export function StaffShell({ children }: { children: ReactNode }) {
   if (!query.data || mustLogIn) return <ShellSkeleton />;
   return (
     <MeContext.Provider value={query.data}>
-      <Frame me={query.data} current={`/${segment ?? ''}`}>
+      <Frame
+        me={query.data}
+        current={`/${segment ?? ''}`}
+        {...(segment === 'notifications' && { crumbs: [{ label: words.nav.notifications }] })}
+        tools={<NotificationBell />}
+      >
         {!online && <OfflineBanner />}
         {children}
       </Frame>
