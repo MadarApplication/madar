@@ -36,6 +36,7 @@
 | — | Module 2.1 report | [18](18-module-2.1-report.md) |
 | — | UI audit and design direction, approved on 28 December 2026 with D-29 to D-37 | [19](19-ui-audit-and-direction.md) |
 | — | UI-1 report, approved on 29 December 2026 | [20](20-ui-1-report.md) |
+| — | UI-2 report, waiting for review | [21](21-ui-2-report.md) |
 
 ## Sources read
 

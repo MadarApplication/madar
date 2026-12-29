@@ -64,7 +64,7 @@ Moving between pages does not load the site again. The state of a list lives in 
 | Coordinator | Unassigned and pending ACKs, with the days left before protection lapses | Viewings to schedule |
 | Reviewer | Oldest properties waiting | Returned items |
 | Finance | Lines awaiting approval | Due but uncollected |
-| Manager | Four weekly numbers per area and person | Money, conversion |
+| Manager | What waits for their decision: second reviews, completions to confirm, unassigned and late requests | Four weekly numbers per area and person, the request map, money |
 | Collector | Add a property | Own items and consent state |
 
 ## 5. Metric definitions
@@ -90,6 +90,10 @@ Net and gross amounts are always labelled. Zero data shows "لسه مفيش بي
 
 **Field entry (collector).** One question group per step, camera first, location from the phone, large targets. The draft is kept on the device and shows clearly whether it has reached the server. Contact data in the draft is cleared after sending.
 
+**Request.** The table and the board are two views of the same requests, and the address keeps which one. Opening a request keeps the list beside it. The next step is one button, and when it is blocked the same place says why and offers what unblocks it. Example: "attendance" with a pending acknowledgment offers to complete it (BR-17).
+
+**Viewings.** What waits comes first: past viewings without attendance, and today's viewings whose acknowledgment is still pending (BR-17). Then the week with a count on each day, and the chosen day, or the whole week at once. A viewing opens beside them.
+
 **Deal page.** The record header has the evidence ring, the stage, the contract value and one next step. Then: agreement, contract versions, commission lines, receipts, costs, history. Only the next valid action is a primary button. When the person may not take it, the same place names the missing condition and who can supply it.
 
 **Approval.** The contract is open beside the form. The two BR-40 confirmations start empty and are never pre-ticked. The dialog names the approver and the version.
@@ -106,4 +110,5 @@ Every data screen uses the shared components for: loading (in the shape of the r
 - The server sorts, filters and pages. The one exception is the staff list, which the API sends whole because it is as long as the team.
 - Column choice is remembered in the browser it was made in. The first column names the record and cannot be hidden. Saving it with the account would need an API change, so it is left until someone asks for it.
 - On a phone each row is a block with its labels, and sorting moves to a menu.
+- When a record is open beside a table, only the columns that still fit are shown.
 - Selection exists only for assigning requests. **Money and approvals never get bulk actions.**

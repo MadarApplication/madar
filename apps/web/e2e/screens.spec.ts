@@ -269,8 +269,11 @@ test('the home shows the same figures as a picture and as a table', async ({ pag
   await expect(page.getByRole('button', { name: 'أكّد الاكتمال' })).toBeVisible();
 });
 
-test('each door of the public home has its own questions', async ({ page }) => {
+test('each door of the public home has its own questions @layout', async ({ page }) => {
+  const problems = watchConsole(page);
   await openReady(page, `${STAFF}/design/home`);
+  await expectNoSidewaysScroll(page);
+  await expectAccessible(page);
   const search = page.getByRole('form', { name: 'بحث عن عقار' });
   const type = search.getByLabel('النوع');
   await expect(type.getByRole('option')).toHaveText(['كل الأنواع', 'مصنع', 'مخزن', 'أرض صناعية']);
@@ -293,4 +296,5 @@ test('each door of the public home has its own questions', async ({ page }) => {
   await page.getByRole('button', { name: 'رشّح عقار' }).click();
   await expect(page.getByRole('dialog', { name: /رشّح عقار/ })).toBeVisible();
   await expectAccessible(page);
+  expect(problems).toEqual([]);
 });
