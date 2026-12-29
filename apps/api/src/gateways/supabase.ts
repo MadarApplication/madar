@@ -48,7 +48,10 @@ export function supabaseFiles(env: Env): FileStore {
   const status = (error: Error) => Number((error as { statusCode?: string }).statusCode);
   return {
     async quarantine(id, file, type) {
-      const { error } = await quarantine.upload(id, file, { contentType: type, upsert: false });
+      // The library would otherwise allow an hour in any cache. A signed link ignores this and sends
+      // its own end instead, but every other way to the file obeys it. The copy inherits it.
+      const options = { contentType: type, cacheControl: '0', upsert: false };
+      const { error } = await quarantine.upload(id, file, options);
       if (error) throw failed('Storing the file', error);
     },
     async readQuarantined(id) {

@@ -310,6 +310,7 @@ export const en: Words = {
     unknownPerson: 'Unknown person',
     sameRecord: 'Everything about this record',
     oneRecord: 'One record',
+    retry: 'Try again',
     noMatch: 'No entries match these filters',
     noMatchHint: 'Remove a filter, or choose a longer period.',
     period: 'Period',

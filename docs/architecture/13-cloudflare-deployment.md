@@ -60,7 +60,7 @@ All are validated with Zod at start. HMAC keys carry a key ID so that they can b
 
 ## 5. Pipeline
 
-*Built in Phase 1 (`.github/workflows/ci.yml`, not yet run because there is no remote repository): everything below except the steps on real Supabase. Those exist as `pnpm --filter @madar/api test:supabase` and join CI before module 2.1. Nothing deploys.*
+*Built in `.github/workflows/ci.yml` and run on every pull request. The steps on a real Supabase (`pnpm --filter @madar/api test:supabase`) joined in 2.1, with a real Storage and ClamAV since 2.2. Nothing deploys.*
 
 Pull request: install from lockfile → lint, types, format → unit → local Supabase, migrations from zero, database and RLS tests → API tests in workerd → build (vinext and `next build`) → bundle size and secret scan → Playwright and axe.
 

@@ -20,6 +20,7 @@ import {
   FileSize,
   KeyValues,
   Ltr,
+  Notice,
   PageBody,
   PageHeader,
   Panel,
@@ -216,6 +217,7 @@ function Log() {
           }
         >
           <Panel flush>
+            {single.error && <Trouble error={single.error} onRetry={() => void single.refetch()} />}
             {log.error instanceof ApiFailure && !entries ? (
               <ErrorState
                 message={failureText(log.error)}
@@ -245,10 +247,29 @@ function Log() {
                 }
               />
             )}
+            {/* Without this the log would look as if it ended here. */}
+            {log.isFetchNextPageError && log.error && (
+              <Trouble error={log.error} onRetry={() => void log.fetchNextPage()} />
+            )}
           </Panel>
         </WithPanel>
       </div>
     </PageBody>
+  );
+}
+
+/** Something is missing from what is already on the screen. */
+function Trouble({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const failureText = useFailureText();
+  const { audit } = useWords();
+  return (
+    <div className="p-3.5">
+      <Notice tone="danger" title={failureText(error)}>
+        <Button size="sm" className="mt-2" onClick={onRetry}>
+          {audit.retry}
+        </Button>
+      </Notice>
+    </div>
   );
 }
 

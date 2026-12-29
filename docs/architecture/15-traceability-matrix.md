@@ -74,7 +74,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-64 | `privacy_consents`<br>`content_versions` | identity | `POST /otp/send`<br>`POST /requests` | public | PUB-VIEWING<br>PUB-LEGAL | AT-64 | R1 |
 | BR-65 | `referrals`<br>`contacts` | properties: anonymise job | `POST /referrals/{id}/outcome` | lead.write | ST-INBOX | AT-65 | R1 |
 | BR-66 | `otp_sends`<br>`messages` | identity; messaging | `POST /otp/send` | public, rate limited | PUB-LOGIN | AT-66, S8 | R1 |
-| BR-67 | `documents`<br>`document_scans` | documents | `POST /documents/uploads`<br>`POST /documents/{id}/finalize` | self + target record permission | ST-PROPERTIES<br>ST-DEALS | AT-67, S10 | R1 |
+| BR-67 | `documents`<br>`document_uploads`<br>`document_scans` | documents | `POST /documents/uploads`<br>`POST /documents/{id}/finalize`<br>`GET /documents/{id}`<br>`GET /documents/{id}/url` | self + target record permission | ST-PROPERTIES<br>ST-DEALS | AT-67, S10 | R1 |
 | BR-68 | `staff`<br>`accounts` | identity | `POST /staff/session/totp` | staff, aal2 | ST-LOGIN | AT-68 | R1 |
 | BR-69 | `agreements`<br>`agreement_events`<br>`owner_consents`<br>`otp_challenges` | agreements | `POST /properties/{id}/owner-consent/send`<br>`POST /properties/{id}/owner-consent/verify` | consent.request | ST-CONSENT | AT-69, T20, T21 | R1 |
 | BR-70 | `owner_consents`<br>`agreements` | agreements | `POST /properties/{id}/owner-consent/record` | consent.request | ST-CONSENT | AT-70, T22 | R1 |

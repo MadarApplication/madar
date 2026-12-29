@@ -74,11 +74,14 @@ Customers appear in the log by account number and not by name.
 
 **Problems found and fixed on the way:**
 
-- CI showed that Supabase ignores the cache setting of a file when it is opened through a link. It sends the end of the link instead, which is what we need. The setting was removed and the test now proves the real behaviour.
+- CI showed that Supabase ignores the cache setting of a file when it is opened through a link. It sends the end of the link instead, which is what we need, and the test now checks that. The setting stays for every other way to the file.
 - A scan that found a virus was shown in the log as "done", in green. It now shows what was found.
 - An upload error was announced twice to a screen reader.
+- A review before finishing found that older entries of the log could fail to load without a word, so the log looked as if it ended there. It now says so and offers to try again.
 
 **Not run on this computer:** the tests against a real Supabase and ClamAV, because it had less than 2 GB of free memory. They run in CI. The browser tests use an imitation of both.
+
+**On this computer** `pnpm lint` and `pnpm format:check` also read another working copy under `.claude/worktrees` and report its files. Without that folder both are clean, as in CI.
 
 ## 7. Known limits
 

@@ -273,6 +273,7 @@ export const ar = {
     unknownPerson: 'شخص غير معروف',
     sameRecord: 'كل أحداث السجل ده',
     oneRecord: 'سجل واحد',
+    retry: 'جرّب تاني',
     noMatch: 'مفيش أحداث بالفلاتر دي',
     noMatchHint: 'شيل فلتر أو وسّع الفترة.',
     period: 'الفترة',

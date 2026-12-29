@@ -548,6 +548,36 @@ test('a paper opens only after its scan, and the audit log tells who did what', 
   await expect(page.getByRole('dialog')).toContainText('خارج الصلاحيات');
   await expect(page.getByRole('button', { name: 'النتيجة: اترفض' })).toBeVisible();
 
+  // A page that fails to arrive must not look like the end of the log. The pages are made small
+  // here, because fifty entries would take long to produce.
+  let broken = true;
+  await page.route('**/api/v1/audit?*', async (route) => {
+    const url = new URL(route.request().url());
+    url.searchParams.set('limit', '3');
+    if (broken && url.searchParams.has('before')) {
+      const error = { code: 'UNAVAILABLE', message: '-', fields: {}, requestId: 'demo' };
+      return route.fulfill({ status: 503, json: { ok: false, error } });
+    }
+    return route.continue({ url: url.href });
+  });
+  await page.goto(`${STAFF}/audit`);
+  await expect(log.getByRole('row')).toHaveCount(4);
+  await page.getByRole('button', { name: 'عرض الأقدم' }).click();
+  await expect(page.locator('main').getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  await expect(log.getByRole('row')).toHaveCount(4);
+  broken = false;
+  await page.getByRole('button', { name: 'جرّب تاني' }).click();
+  await expect(log.getByRole('row')).toHaveCount(7);
+  await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
+  // The same for one entry named by the address, further down than the first page.
+  broken = true;
+  await page.goto(`${STAFF}/audit?entry=1`);
+  await expect(page.locator('main').getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  broken = false;
+  await page.getByRole('button', { name: 'جرّب تاني' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.unroute('**/api/v1/audit?*');
+
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/audit', '/design/documents']) {
     await page.goto(STAFF + path);
@@ -556,6 +586,6 @@ test('a paper opens only after its scan, and the audit log tells who did what', 
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
   }
-  // The browser itself logs the refusal of the file that only looked like a PDF.
-  expect(problems.filter((p) => !/415/.test(p))).toEqual([]);
+  // The browser itself logs the refusal of the false PDF, and the failures made above.
+  expect(problems.filter((p) => !/415|503/.test(p))).toEqual([]);
 });
