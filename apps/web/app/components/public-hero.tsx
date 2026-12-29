@@ -1,24 +1,27 @@
 import { StreetDrawing } from '@madar/ui';
 import type { ReactNode } from 'react';
 
-/** The street stands on the navy ground, and whatever the visitor does first sits in that ground. */
+/**
+ * The slogan, the title and "nothing residential" are the words of the specification (§1.1, D-42).
+ * Whatever the visitor does first sits in the navy ground under the street.
+ */
 export function PublicHero({ children }: { children: ReactNode }) {
   return (
     <section>
-      <div className="mx-auto max-w-6xl px-5 pt-12 md:pt-16">
-        <h1 className="max-w-4xl text-hero font-semibold text-balance">
-          {/* Fixed line breaks: three lines on phones, two on wide screens, whatever font has loaded. */}
-          <span className="block">من المصنع للمحل،</span>{' '}
-          <span className="max-md:block">كل عقار متراجع</span>{' '}
-          <span className="max-md:block">قبل ما تشوفه</span>
+      <div className="mx-auto max-w-6xl px-5 pt-8 md:pt-9">
+        <p className="pb-3 text-lead font-semibold text-accent-text">من المصنع للمحل</p>
+        <h1 className="text-hero font-semibold">
+          {/* Fixed line breaks, so that a late font moves nothing. */}
+          <span className="block">عقارات الشغل الموثقة:</span>{' '}
+          <span className="block">مصانع، مخازن، محلات</span>
         </h1>
-        <p className="max-w-xl pt-4 text-lead text-muted">
-          مصانع ومخازن وأراضي صناعية ومحلات، للبيع والإيجار. البحث والمعاينة ببلاش.
+        <p className="max-w-xl pt-3 text-lead text-muted">
+          مفيش سكني. كل عقار متراجع قبل ما تشوفه، والبحث والمعاينة ببلاش.
         </p>
       </div>
-      <StreetDrawing className="mt-6 h-52 w-full md:h-72" />
+      <StreetDrawing className="mt-2 h-48 w-full md:h-72" />
       <div className="on-frame bg-frame text-on-frame">
-        <div className="mx-auto max-w-6xl px-5 py-6">{children}</div>
+        <div className="mx-auto max-w-6xl px-5 pb-7">{children}</div>
       </div>
     </section>
   );
