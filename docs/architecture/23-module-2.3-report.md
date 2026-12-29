@@ -60,7 +60,18 @@ One new migration, applied to local and CI databases only.
 
 ## 6. Tests
 
-RESULTS
+Run on the development machine on the final code:
+
+| Suite | Result |
+|---|---|
+| Message adapters and webhooks | 25 passed |
+| Database, on the real migrations | 93 passed |
+| API and background worker | 77 passed |
+| Contracts, web units, shared components | 23, 32 and 122 passed |
+| Browser | 43 passed |
+| Types, lint, format, build, script size (largest 66 KB) | Clean |
+
+The races between workers need a real PostgreSQL and run in CI only (`test-supabase/messages.test.ts`).
 
 Five rules were broken on purpose, one at a time. Four were caught at once. The shared budget was not: the test covered one direction only. It was strengthened, and now all five are caught.
 
