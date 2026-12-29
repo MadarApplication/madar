@@ -208,6 +208,15 @@ begin
     'hash', encode(sha256(convert_to(v_body, 'UTF8')), 'hex'));
 end $$;
 
+-- What the public page says a deal costs. Only the figures a client pays, from the policy in force.
+create function api.public_terms() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('saleRate', p.values ->> 'sale_rate', 'rentMonths', p.values ->> 'rent_months',
+    'vatRate', p.values ->> 'vat_rate', 'vatMode', p.values ->> 'vat_mode')
+  from app.current_policy() p where p.version_no is not null
+$$;
+grant execute on function api.public_terms() to anon, authenticated;
+
 create function api.listing_disclosure(p_slug text) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select app.disclosure(l.id) from app.listings l where l.slug = p_slug

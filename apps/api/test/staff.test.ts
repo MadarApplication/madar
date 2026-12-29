@@ -197,6 +197,7 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /listings/{id}/confirm': 'property.update',
   // Public forms, checked in requests.test.ts.
   'GET /public/listings/{slug}/disclosure': 'public',
+  'GET /public/terms': 'public',
   'POST /public/listings/{slug}/viewing-requests': 'public',
   'POST /public/requests': 'public',
   'GET /leads': 'lead.read',

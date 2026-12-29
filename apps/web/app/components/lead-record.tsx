@@ -170,7 +170,7 @@ function Client({ lead: l }: { lead: Lead }) {
           { label: words.assignee, value: l.assignee ?? words.nobody },
           {
             label: words.followUp,
-            value: l.nextFollowUp ? <DateText value={l.nextFollowUp} /> : words.none,
+            value: l.nextFollowUp ? <DateText value={l.nextFollowUp} /> : words.nothingSet,
           },
         ]}
       />
@@ -204,14 +204,14 @@ function Wanted({ lead: l }: { lead: Lead }) {
               label: words.size,
               value: [r.minArea, r.maxArea].some(Boolean)
                 ? `${r.minArea ?? '…'} – ${r.maxArea ?? '…'}`
-                : words.none,
+                : words.nothingSet,
             },
             {
               label: words.budget,
-              value: r.budget ? <Money piastres={r.budget} /> : words.none,
+              value: r.budget ? <Money piastres={r.budget} /> : words.nothingSet,
             },
-            { label: words.activity, value: r.activity ?? words.none },
-            { label: words.start, value: r.start ?? words.none },
+            { label: words.activity, value: r.activity ?? words.nothingSet },
+            { label: words.start, value: r.start ?? words.nothingSet },
           ]}
         />
       )}
@@ -373,7 +373,12 @@ function Actions({ lead: l }: { lead: Lead }) {
               label={words.assignTo}
               name="staffId"
               defaultValue={l.assigneeId ?? ''}
-              options={people.data.people.map((p) => ({ value: p.id, label: p.name }))}
+              required
+              options={[
+                // Nobody is preselected for a request that no one has yet.
+                ...(l.assigneeId ? [] : [{ value: '', label: words.choose }]),
+                ...people.data.people.map((p) => ({ value: p.id, label: p.name })),
+              ]}
             />
           </SmallForm>
         )}

@@ -1,9 +1,15 @@
-import { publicListingView, type PublicListing } from '@madar/contracts';
-import { DateText, Money, PropertyDrawing, StatusTag } from '@madar/ui';
+import {
+  content,
+  disclosureResponse,
+  publicListingView,
+  type PublicListing,
+} from '@madar/contracts';
+import { Button, DateText, Money, PropertyDrawing, StatusTag } from '@madar/ui';
 import { MapPin, ShieldCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { ViewingForm } from '../../../components/public-request-forms';
 import { ListingCard } from '../../../components/public-listing-card';
 import {
   drawingOf,
@@ -11,7 +17,7 @@ import {
   listingTitle,
   photoUrl,
 } from '../../../components/public-listing-text';
-import { askPublic } from '../../../lib/server-api';
+import { askPublic, readPublic } from '../../../lib/server-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +57,16 @@ export default async function ListingPage({ params }: Params) {
   if (!found) notFound();
   if (!found.available) return <Withdrawn similar={found.similar} />;
   const l = found.listing;
+  const [terms, privacy] = await Promise.all([
+    readPublic(`/public/listings/${encodeURIComponent(l.slug)}/disclosure`, disclosureResponse),
+    readPublic('/content/privacy/current', content),
+  ]);
+  const similar = `/request?${new URLSearchParams({
+    segment: l.segment,
+    operation: l.operation,
+    type: l.type,
+    area: l.area,
+  })}`;
   const record = {
     '@context': 'https://schema.org',
     '@type': 'RealEstateListing',
@@ -123,10 +139,15 @@ export default async function ListingPage({ params }: Params) {
             )}
             <p className="flex gap-2 pt-4">
               <ShieldCheck aria-hidden className="mt-1 size-5 shrink-0 text-accent-text" />
-              <span>
-                البحث والمعاينة ببلاش. العقار اتراجع من اتنين من فريق مدار. طلب المعاينة من الموقع
-                هيتفتح قريب.
-              </span>
+              <span>البحث والمعاينة ببلاش. العقار اتراجع من اتنين من فريق مدار.</span>
+            </p>
+            <p className="flex flex-wrap gap-2 pt-4">
+              <Button asChild variant="primary">
+                <a href="#viewing">اطلب معاينة</a>
+              </Button>
+              <Button asChild>
+                <a href={similar}>عايز حاجة شبهه</a>
+              </Button>
             </p>
           </div>
           <section
@@ -148,6 +169,30 @@ export default async function ListingPage({ params }: Params) {
               ))}
             </dl>
           </section>
+          <section
+            id="viewing"
+            aria-labelledby="viewing-title"
+            className="scroll-mt-4 rounded-panel border border-line bg-surface p-5"
+          >
+            <h2 id="viewing-title" className="pb-3 text-section font-semibold">
+              اطلب معاينة
+            </h2>
+            {terms?.disclosure && privacy ? (
+              <ViewingForm
+                slug={l.slug}
+                disclosure={terms.disclosure}
+                privacyVersionId={privacy.id}
+              />
+            ) : (
+              <p>
+                طلب المعاينة للعقار ده مش متاح من الموقع دلوقتي.{' '}
+                <a href={similar} className="font-semibold text-accent-text underline">
+                  سيب طلبك
+                </a>{' '}
+                وهنكلمك.
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </article>
@@ -167,7 +212,10 @@ function Withdrawn({ similar }: { similar: PublicListing[] }) {
           <ListingCard key={l.slug} listing={l} />
         ))}
       </div>
-      <p className="pt-6">
+      <p className="flex flex-wrap gap-x-6 pt-6">
+        <a href="/request" className="font-semibold text-accent-text underline">
+          سيب طلبك
+        </a>
         <a href="/listings" className="font-semibold text-accent-text underline">
           كل العقارات المعروضة
         </a>

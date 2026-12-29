@@ -758,6 +758,7 @@ export const ar = {
     mine: 'طلباتي',
     none: 'مفيش طلبات',
     noneHint: 'أي طلب جديد هيظهر هنا.',
+    nothingSet: 'مش متحدد',
     client: 'العميل',
     phone: 'الموبايل',
     about: 'الطلب',

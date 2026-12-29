@@ -16,6 +16,7 @@ import {
   leadQuery,
   LEADS_PAGE_SIZE,
   manualLead,
+  publicTerms,
   qualifyRequest,
   submitted,
   viewingRequest,
@@ -50,6 +51,21 @@ async function send(c: Context<AppContext>, fn: string, data: Record<string, unk
 }
 
 export const requestRoutes = createRouter()
+  .openapi(
+    createRoute({
+      method: 'get',
+      path: '/public/terms',
+      summary: 'What a deal costs, for the public pages',
+      responses: responses(publicTerms, 'Null before a policy is issued'),
+    }),
+    async (c) => {
+      const terms = await c.var.db.asVisitor<z.input<typeof publicTerms>['terms']>(
+        'public_terms',
+        {},
+      );
+      return reply(c, publicTerms, { terms });
+    },
+  )
   .openapi(
     createRoute({
       method: 'get',

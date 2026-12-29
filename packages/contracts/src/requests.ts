@@ -76,6 +76,18 @@ export const disclosure = z.object({
 export type Disclosure = z.infer<typeof disclosure>;
 export const disclosureResponse = z.object({ disclosure: disclosure.nullable() });
 
+/** What a deal costs, as the policy in force says it (BR-53). VAT is null until it is decided (D-04). */
+export const publicTerms = z.object({
+  terms: z
+    .object({
+      saleRate: z.string(),
+      rentMonths: z.string(),
+      vatRate: z.string().nullable(),
+      vatMode: z.string().nullable(),
+    })
+    .nullable(),
+});
+
 const sender = {
   name,
   phone: egyptianMobile,

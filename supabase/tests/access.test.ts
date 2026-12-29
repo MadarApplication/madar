@@ -32,6 +32,7 @@ describe('exposed surface', () => {
       'api.public_listing',
       'api.public_listings',
       'api.public_media',
+      'api.public_terms',
     ]);
     expect(of('authenticated').sort()).toEqual(
       [
@@ -51,6 +52,7 @@ describe('exposed surface', () => {
         'api.lead_assignees',
         'api.list_leads',
         'api.listing_disclosure',
+        'api.public_terms',
         'api.log_lead_activity',
         'api.qualify_lead',
         'api.read_lead',

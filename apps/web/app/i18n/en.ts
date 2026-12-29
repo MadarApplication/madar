@@ -840,6 +840,7 @@ export const en: Words = {
     mine: 'Mine',
     none: 'No requests',
     noneHint: 'A new request shows here.',
+    nothingSet: 'Not set',
     client: 'Client',
     phone: 'Mobile',
     about: 'Request',

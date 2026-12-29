@@ -56,12 +56,17 @@ export default async function ListingsPage({
             <EmptyState
               title="مفيش عقار بالمواصفات دي دلوقتي"
               action={
-                <Button asChild>
-                  <a href="/listings">شوف كل العقارات</a>
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button asChild variant="primary">
+                    <a href={`/request?${query}`}>سيب طلبك</a>
+                  </Button>
+                  <Button asChild>
+                    <a href="/listings">شوف كل العقارات</a>
+                  </Button>
+                </div>
               }
             >
-              جرّب تشيل شرط من البحث.
+              جرّب تشيل شرط من البحث، أو قول لنا بتدور على إيه.
             </EmptyState>
           </div>
         ) : (

@@ -12,6 +12,7 @@ export function DisclosurePanel({
   dueWhen,
   vat,
   example,
+  exampleOf = 'عقد',
 }: {
   rate: string;
   payer: string;
@@ -19,6 +20,8 @@ export function DisclosurePanel({
   dueWhen: string;
   vat: string;
   example: { pricePiastres: string; commissionPiastres: string };
+  /** What the example's price is: a contract, or a month's rent. */
+  exampleOf?: string;
 }) {
   const rows: [string, ReactNode][] = [
     ['العمولة', rate],
@@ -42,8 +45,8 @@ export function DisclosurePanel({
         ))}
       </dl>
       <p className="rounded-control bg-sunken px-3 py-2">
-        مثال: عقد بـ <Money piastres={example.pricePiastres} className="font-semibold" />، عمولتك{' '}
-        <Money piastres={example.commissionPiastres} className="font-semibold" />.
+        مثال: {exampleOf} بـ <Money piastres={example.pricePiastres} className="font-semibold" />،
+        عمولتك <Money piastres={example.commissionPiastres} className="font-semibold" />.
       </p>
     </section>
   );
