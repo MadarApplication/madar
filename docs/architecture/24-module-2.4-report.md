@@ -78,7 +78,7 @@ Run on the development machine on the final code:
 | Suite | Result |
 |---|---|
 | Database, on the real migrations | 131 passed |
-| API and background worker | 87 passed |
+| API and background worker | 88 passed |
 | Contracts, web units, shared components, messaging | 36, 33, 122 and 25 passed |
 | Browser | 44 passed |
 | Types, lint, format, build, script size (largest 66 KB) | Clean |
@@ -86,6 +86,10 @@ Run on the development machine on the final code:
 The tests on a real Supabase (`apps/api/test-supabase`) cannot run on this machine. They run in CI, and the branch is merged only if they pass.
 
 **A review found one hole, now closed.** If the ownership paper was replaced while the approval window was open, the ticks stayed and the new paper was sent as seen. The window now starts again when a paper changes.
+
+**CI also showed a fault from Phase 1.** A request id with ten digits in a row was taken for a phone number and replaced in the log, so that an error could not be traced by it. Fixed and tested.
+
+Database setup now needs more than the default ten seconds on a busy computer, so the test time limits were raised.
 
 **CI caught one fault that this machine could not show.** Adding a property failed on the real Supabase: the local test database is PostgreSQL 19 and Supabase runs 17, where the deferred check of the parts runs with the rights of the signed-in user. The check now runs with its owner's rights, and a local test refuses any deferred trigger without them.
 
