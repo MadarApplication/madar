@@ -49,7 +49,7 @@ One migration, not applied to any hosted database: `app.listings`, `app.listing_
 |---|---|
 | Database (PGlite) | 141 passed |
 | API | 91 passed |
-| Web units, UI, contracts, messaging | 33, 122, 36 and 25 passed |
+| Web units, UI, contracts, messaging | 34, 122, 36 and 25 passed |
 | Browser, on a production build | 45 passed |
 | Types, lint, format, bundle | Clean; largest script 66 KB compressed |
 | Real Supabase, PostgreSQL 17, Storage and ClamAV | In CI: one listing journey from draft to reopened property (`apps/api/test-supabase/listings.test.ts`) |
