@@ -14,7 +14,7 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Decided by you on 29 December 2026:** D-43, no SMS at all. It replaces the parts of the specification that name SMS (§1.2, §1.3, BR-16, BR-48, BR-66, BR-69 and the messages table) and closes D-20.
 
-**Waiting for your answer:** D-44 and D-45, found in module 2.3. Both follow from D-43. Nothing that depends on them is built.
+**Approved on 29 December 2026, as recommended:** D-44 and D-45, found in module 2.3. Neither is built yet: D-44 comes before launch and D-45 with 2.7.
 
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
@@ -51,8 +51,8 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-28** ✅ | Uploaded files (BR-67, found in 2.2): which types, what maximum size, and what about a file with a password or a virus? **Built this way.** | PDF, JPEG and PNG, up to **20 MB** each. No Word or Excel: they can carry programs, and a signed contract is a scan. A PDF that needs a password to open is refused, because nothing can check what is inside. A file with a virus is never opened by anyone and is kept locked, because deleting a document is forbidden; the person uploads a clean copy. | 2.4 |
 | **D-23** ✅ | Dark theme in R1? | No. Tokens support it; the staff dashboard may follow. | Phase 1 |
 | **D-43** ✅ | How messages leave Madar. Your decision: **WhatsApp for codes and email through Resend. No SMS.** | Consequences: a person without WhatsApp cannot log in or confirm alone, and staff help them (BR-16). While WhatsApp is down nobody new can log in, staff included; open sessions keep working. | — |
-| **D-44** | What is email for? An email does not prove who holds a phone, and the phone is the identity of an account (BR-03). The specification collects no email address. | A second way to receive a login code, only at an address that was confirmed earlier on the same account, and never for a first login. Start with staff, so that a WhatsApp outage does not lock the team out. | Launch |
-| **D-45** | Someone answered "إيقاف". How do they start again, and which messages count as asked for? **Built:** after "stop" only messages that the person asked for a moment ago are sent, such as a login code. Nothing can undo a stop yet. | Only the person can undo it, by writing "ابدأ" or by a switch in their account. Staff cannot. | 2.7 |
+| **D-44** ✅ | What is email for? An email does not prove who holds a phone, and the phone is the identity of an account (BR-03). The specification collects no email address. | A second way to receive a login code, only at an address that was confirmed earlier on the same account, and never for a first login. Start with staff, so that a WhatsApp outage does not lock the team out. | Launch |
+| **D-45** ✅ | Someone answered "إيقاف". How do they start again, and which messages count as asked for? **Built:** after "stop" only messages that the person asked for a moment ago are sent, such as a login code. Nothing can undo a stop yet. | Only the person can undo it, by writing "ابدأ" or by a switch in their account. Staff cannot. | 2.7 |
 
 ### Minimum people, not roles
 

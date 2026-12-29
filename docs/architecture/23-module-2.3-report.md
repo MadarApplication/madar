@@ -1,6 +1,6 @@
 # 23 — Module 2.3 Report: Messaging Core
 
-Built on 29 December 2026 on the branch `feat/2.3-messaging`, on the development machine only. **Waiting for the owner's approval, and for an answer on D-44 and D-45** in [03](03-open-decisions.md).
+Built on 29 December 2026 on the branch `feat/2.3-messaging`, on the development machine only. **Waiting for the owner's approval.** D-44 and D-45 were approved the same day, in [03](03-open-decisions.md).
 
 **No real message has been sent.** There is no Meta or Resend account in the project yet. Both are imitated from their documentation, and nothing was created in Cloudflare or Supabase.
 
@@ -100,7 +100,7 @@ The clock, the outbox, the queue and the consumer were also run together in Clou
 
 ## 9. Remaining tasks
 
-1. Your answers on D-44 (what email is for) and D-45 (how someone starts again after "إيقاف").
+1. Build what was approved: login codes by email as a second way (D-44, before launch) and starting again after "إيقاف" (D-45, with 2.7).
 2. Meta: verify the business, provide a number used for nothing else, and submit the template `madar_login_code` with the settings in [10](10-messaging-whatsapp.md) §8.
 3. A first real code to your own number, with your permission, after this module is approved.
 4. The lawyer's view on the "موافق" reply (L-02), before 2.5.

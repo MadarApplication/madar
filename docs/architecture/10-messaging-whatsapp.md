@@ -61,7 +61,7 @@ Only the login code exists so far. Each module adds its own rows to `app.message
 
 | Event | To | Channel | Category | Rel. |
 |---|---|---|---|---|
-| Login code | User | WhatsApp. Email later, if D-44 is approved | Authentication | R1 |
+| Login code | User | WhatsApp. Email as a second way before launch (D-44) | Authentication | R1 |
 | ACK disclosure | Seeker | WhatsApp | Utility, unverified | R1 |
 | Owner consent | Owner | WhatsApp, see §3 | Utility, unverified | R1 |
 | New inbox record | Area staff | In-app + WhatsApp | Utility | R1 |
@@ -95,7 +95,7 @@ The master prompt also mentions deal and payment updates. The spec defines no su
 
 ## 6. Opt-in, limits and cost
 
-Consent text version, time and source are stored, and a message that the person did not ask for needs one. "إيقاف" stops everything except messages the user has just requested. Undoing it is open: D-45. Limits: 3 codes per phone per hour, plus device and IP limits (values to be set as policy), and a daily cost cap with an alert at 80%.
+Consent text version, time and source are stored, and a message that the person did not ask for needs one. "إيقاف" stops everything except messages the user has just requested. Only the person can undo it (D-45, comes with 2.7). Limits: 3 codes per phone per hour, plus device and IP limits (values to be set as policy), and a daily cost cap with an alert at 80%.
 
 BR-66 requires the cap and the alert. Stopping at the cap is our proposal, because an alert alone does not limit the loss. The cap is split so that an attack on public forms cannot stop the business (C-53, **proposed**, pending D-10):
 
