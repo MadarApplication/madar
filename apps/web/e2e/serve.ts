@@ -1,12 +1,23 @@
 /** Starts the local backend and the built site, and keeps the API's log for the tests to read. */
 import { spawn } from 'node:child_process';
-import { createWriteStream, mkdirSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DEMO, startLocalBackend } from './local-backend.ts';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 mkdirSync(`${web}test-results`, { recursive: true });
 const log = createWriteStream(`${web}test-results/server.log`);
+
+// The preview logs in with made-up numbers, which belong to strangers. Nothing here may be real.
+const settings = `${web}dist/madar_api/.dev.vars`;
+if (
+  existsSync(settings) &&
+  /^\s*\w+_PROVIDER\s*=\s*(?!["']?log\b)/m.test(readFileSync(settings, 'utf8'))
+) {
+  throw new Error(
+    'Set the message providers back to `log` in apps/api/.dev.vars, then build again',
+  );
+}
 
 await startLocalBackend(54321);
 process.stdout.write(

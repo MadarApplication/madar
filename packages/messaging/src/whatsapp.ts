@@ -78,6 +78,7 @@ const messageItem = z.object({
     .string()
     .regex(/^[1-9]\d{7,14}$/)
     .optional(),
+  from_user_id: z.string().max(200).optional(),
   timestamp: time,
   context: z.object({ id: z.string().optional() }).optional(),
   text: z.object({ body: z.string() }).optional(),
@@ -152,6 +153,7 @@ export function whatsappWebhooks(config: {
             kind: 'reply',
             providerId: m.id,
             from: m.from ? `+${m.from}` : null,
+            fromId: m.from_user_id ?? null,
             quotedId: m.context?.id ?? null,
             button: m.button?.payload ?? reply?.id ?? null,
             text: (m.text?.body ?? m.button?.text ?? reply?.title)?.slice(0, 1000) ?? null,

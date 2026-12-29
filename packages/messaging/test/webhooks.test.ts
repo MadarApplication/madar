@@ -69,13 +69,19 @@ describe('Meta', () => {
             context: { id: 'wamid.1' },
             button: { payload: 'agree', text: 'موافق' },
           },
-          { id: 'wamid.3', timestamp: '1750030073', type: 'text', text: { body: 'إيقاف' } },
+          {
+            id: 'wamid.3',
+            from_user_id: 'EG.1',
+            timestamp: '1750030073',
+            type: 'text',
+            text: { body: 'إيقاف' },
+          },
         ],
       }),
     );
     expect(events).toMatchObject([
       { kind: 'reply', from: '+201000000000', quotedId: 'wamid.1', button: 'agree' },
-      { kind: 'reply', from: null, quotedId: null, button: null, text: 'إيقاف' },
+      { kind: 'reply', from: null, fromId: 'EG.1', quotedId: null, button: null, text: 'إيقاف' },
     ]);
   });
 

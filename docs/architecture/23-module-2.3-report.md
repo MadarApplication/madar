@@ -65,17 +65,17 @@ Run on the development machine on the final code:
 | Suite | Result |
 |---|---|
 | Message adapters and webhooks | 25 passed |
-| Database, on the real migrations | 93 passed |
-| API and background worker | 77 passed |
+| Database, on the real migrations | 96 passed |
+| API and background worker | 78 passed |
 | Contracts, web units, shared components | 23, 32 and 122 passed |
 | Browser | 43 passed |
 | Types, lint, format, build, script size (largest 66 KB) | Clean |
 
 The races between workers need a real PostgreSQL and run in CI only (`test-supabase/messages.test.ts`).
 
-Five rules were broken on purpose, one at a time. Four were caught at once. The shared budget was not: the test covered one direction only. It was strengthened, and now all five are caught.
+Five rules were broken on purpose, one at a time. Four were caught at once by the tests of this module. The shared budget was not: the test covered one direction only. It was strengthened, and now all five are caught.
 
-The clock, the outbox, the queue and the consumer were also run together in Cloudflare's local emulator.
+The clock, the outbox, the queue and the consumer were also run together in Cloudflare's local emulator. A message with a made-up code reached the imitated WhatsApp channel and ended as `accepted`.
 
 ## 7. Known limitations
 
@@ -87,11 +87,13 @@ The clock, the outbox, the queue and the consumer were also run together in Clou
 - A queued message can wait up to a minute.
 - `GET /messages` moves to 2.7, because a message is shown on its request.
 - The meaning of "موافق" is not read yet. The answer is stored with the message it belongs to, for 2.7.
+- **For 2.5:** a message must store which version of its text was sent (BR-48). And an owner whose number was typed in by staff has no stored consent, so their first message would be skipped until that rule is decided.
 - The price per message (0.30 EGP) is a placeholder.
 
 ## 8. Security concerns
 
 - Secrets stay in `.dev.vars` or Cloudflare Secrets, and the background worker does not get the login key.
+- Outside production, real messages reach only the phones and emails on a list, and the preview refuses to start with a real provider. Its made-up numbers belong to strangers.
 - Turnstile is still missing and is **required before public launch**: every login code costs money.
 - Replies and recipients are personal data without a retention period yet (L-03).
 - Meta sees the phone numbers and Resend will see email addresses. Both are outside Egypt, which belongs to L-01.
@@ -99,7 +101,7 @@ The clock, the outbox, the queue and the consumer were also run together in Clou
 ## 9. Remaining tasks
 
 1. Your answers on D-44 (what email is for) and D-45 (how someone starts again after "إيقاف").
-2. Meta: verify the business, provide a number used for nothing else, and submit the template `madar_login_code`.
+2. Meta: verify the business, provide a number used for nothing else, and submit the template `madar_login_code` with the settings in [10](10-messaging-whatsapp.md) §8.
 3. A first real code to your own number, with your permission, after this module is approved.
 4. The lawyer's view on the "موافق" reply (L-02), before 2.5.
 

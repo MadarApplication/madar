@@ -91,7 +91,7 @@ The master prompt also mentions deal and payment updates. The spec defines no su
 4. Duplicates hit the unique constraint and are ignored.
 5. Unknown types are ignored, not failed. Only their type is kept.
 6. A report can come before the answer to our own call is saved. It waits up to a day for its message, found by our own ID that Meta and Resend send back.
-7. Meta may leave the phone out ([business-scoped user IDs](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids)). Then an "إيقاف" cannot be matched, and an alert asks a person to find out.
+7. Meta may leave the phone out ([business-scoped user IDs](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids)). An "إيقاف" is then matched through the message it answers. If it answers none, an alert asks a person to find out, with Meta's own ID of the sender.
 
 ## 6. Opt-in, limits and cost
 
@@ -141,8 +141,8 @@ Pauses between attempts: 30 seconds, 2, 8 and 32 minutes. **A login code is neve
 ## 8. Needed from the owner
 
 1. Meta business account and verification, and a phone number used for nothing else.
-2. The authentication template `madar_login_code` in Arabic with a "copy code" button, approved by Meta.
+2. The authentication template `madar_login_code` in Arabic with a "copy code" button, approved by Meta. Set `code_expiration_minutes` to 5 and `message_send_ttl_seconds` to 300: [the default is 10 minutes](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/time-to-live), so a code could arrive after it stopped working.
 3. A domain verified at Resend, before the first real email.
 4. Approved texts from the lawyer.
 
-Secrets go into `apps/api/.dev.vars` on the development machine, which is never committed, and later into Cloudflare Secrets. Never into a chat, an issue or this repository.
+Secrets go into `apps/api/.dev.vars` on the development machine, which is never committed, and later into Cloudflare Secrets. Never into a chat, an issue or this repository. Outside production a real provider starts only with `MESSAGE_ALLOW_LIST`, and nobody else can be reached.

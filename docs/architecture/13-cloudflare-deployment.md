@@ -51,6 +51,7 @@ Per-pull-request previews use the staging API and are not indexed by search engi
 | `SUPABASE_SECRET_KEY` | Secret | API code module, worker |
 | `OTP_HMAC_KEY`, `REQUEST_TOKEN_KEY` | Secret | API |
 | `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | Variable. `log` prints messages and is refused outside development | API, worker |
+| `MESSAGE_ALLOW_LIST` | Secret. Required for a real provider outside production, refused in production | API, worker |
 | `META_ACCESS_TOKEN` | Secret | API, worker |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | Secret | API |
 | `META_PHONE_NUMBER_ID`, `WHATSAPP_COST_PIASTRES`, `EMAIL_FROM` | Variable | API, worker |

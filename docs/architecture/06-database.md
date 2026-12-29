@@ -199,10 +199,10 @@ erDiagram
 | `otp_challenges` | — | S | Purpose, phone, code HMAC, expiry, attempts, context, state |
 | `otp_sends` | — | I | Phone, device, IP hash; drives the limits. The cost is on the message |
 | `message_types` | — | S | Who gets it, on which channels, for how long it is worth sending, and the exact list of values. A constraint forbids client details to owners and brokers, and the exact address to everyone |
-| `messages` | — | E | Type, channel, recipient, contact, values, record, reserve, cost, state, attempts, provider ID, reason. Login codes too, without the code |
+| `messages` | — | E | Type, channel, recipient, contact, values, record, reserve, cost, state, attempts, provider ID, reason. Login codes too, without the code. **Still missing:** the version of the template, needed by BR-48 before 2.5 |
 | `message_events` | — | I | Message, state, reason, time. No personal data |
 | `webhook_events` | — | S | Provider and event key unique, received, processed. **The content is removed once processed** and the key after 30 days (proposed). It was planned as insert-only, but it holds phones and texts |
-| `message_replies` | — | E | Sender, the message that was answered, button, text, time. No meaning is read into it before 2.7 |
+| `message_replies` | — | E | Sender, Meta's ID of the sender, the message that was answered, button, text, time. No meaning is read into it before 2.7 |
 | `message_stops` | — | E | Phones and addresses that asked us to stop |
 | `outbox` | — | S | Topic, payload with IDs only, sent at |
 | `idempotency_keys` | — | S | (actor, key) unique, request hash, response |

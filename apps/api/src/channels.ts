@@ -12,19 +12,34 @@ import type { Env, WorkerEnv } from './env';
 
 export type Channels = Record<ChannelId, MessageChannel>;
 
+/** Anyone else is refused before a request is made. */
+export function onlyTo(allowed: readonly string[], channel: MessageChannel): MessageChannel {
+  return {
+    id: channel.id,
+    send: (message) =>
+      allowed.includes(message.to)
+        ? channel.send(message)
+        : Promise.resolve({ status: 'failed', retryable: false, reason: 'not_on_allow_list' }),
+  };
+}
+
 /** `readEnv` has checked that each chosen provider has all its settings. */
 export function channelsOf(env: WorkerEnv, print: (line: string) => void): Channels {
+  const guard = (channel: MessageChannel) =>
+    env.APP_ENV === 'production' ? channel : onlyTo(env.MESSAGE_ALLOW_LIST ?? [], channel);
   return {
     whatsapp:
       env.WHATSAPP_PROVIDER === 'meta'
-        ? whatsappChannel({
-            phoneNumberId: env.META_PHONE_NUMBER_ID!,
-            accessToken: env.META_ACCESS_TOKEN!,
-          })
+        ? guard(
+            whatsappChannel({
+              phoneNumberId: env.META_PHONE_NUMBER_ID!,
+              accessToken: env.META_ACCESS_TOKEN!,
+            }),
+          )
         : new LogChannel('whatsapp', print),
     email:
       env.EMAIL_PROVIDER === 'resend'
-        ? resendChannel({ apiKey: env.RESEND_API_KEY!, from: env.EMAIL_FROM! })
+        ? guard(resendChannel({ apiKey: env.RESEND_API_KEY!, from: env.EMAIL_FROM! }))
         : new LogChannel('email', print),
   };
 }

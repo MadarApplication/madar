@@ -4,6 +4,10 @@ SUPABASE_SECRET_KEY=
 # At least 32 random characters.
 OTP_HMAC_KEY=
 
+# Needed with either of the two below: the only phones and emails that real messages may reach.
+# Your own, for example +201012345678,me@example.com. `pnpm preview` refuses to start with them.
+# MESSAGE_ALLOW_LIST=
+
 # Only to try real WhatsApp messages from this machine: remove the # of all five lines.
 # WHATSAPP_PROVIDER=meta
 # META_PHONE_NUMBER_ID=

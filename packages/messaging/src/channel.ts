@@ -52,6 +52,8 @@ export type WebhookEvent =
       providerId: string;
       /** Meta may leave the number out. */
       from: string | null;
+      /** Meta's own id of the person, which it always sends. */
+      fromId: string | null;
       quotedId: string | null;
       button: string | null;
       text: string | null;

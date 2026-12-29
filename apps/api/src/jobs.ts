@@ -1,12 +1,6 @@
 import type { Services } from './context';
 import { scanWaiting } from './modules/documents/scan';
-import {
-  deliver,
-  dispatch,
-  finishSend,
-  type QueuedMessage,
-  type Tools,
-} from './modules/messages/service';
+import { deliver, dispatch, type QueuedMessage, type Tools } from './modules/messages/service';
 
 export type JobTools = Tools & Pick<Services, 'files' | 'scanner'>;
 
@@ -21,8 +15,7 @@ export async function consume(
     const { messageId } = message.body;
     try {
       if (batch.queue === FAILED_QUEUE) {
-        const reason = 'queue_gave_up';
-        await finishSend(tools.db, messageId, { status: 'failed', retryable: false, reason });
+        await tools.db.asService('give_up_message', { p_message: messageId });
       } else {
         const wait = await deliver(tools, messageId);
         if (wait !== null) {

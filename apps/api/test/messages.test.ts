@@ -23,6 +23,7 @@ beforeAll(async () => {
     META_ACCESS_TOKEN: 'x',
     META_APP_SECRET: APP_SECRET,
     META_VERIFY_TOKEN: VERIFY,
+    MESSAGE_ALLOW_LIST: PHONE,
   });
   api.webhooks.meta = whatsappWebhooks({ appSecret: APP_SECRET, phoneNumberId: '777' });
   api.webhooks.resend = resendWebhooks({ secret: SVIX });

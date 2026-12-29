@@ -85,6 +85,8 @@ create table app.message_replies (
   id uuid primary key default gen_random_uuid(),
   provider_id text not null unique,
   sender text,
+  -- Meta's own id of the person. The only trace of them when it hides the number.
+  sender_id text,
   message_id uuid references app.messages (id),
   button text,
   body text,
@@ -339,6 +341,15 @@ begin
   return jsonb_build_object('retry', v_retry, 'attempts', m.attempts);
 end $$;
 
+-- For the queue of messages that were tried too often. One that is already `sending` may have
+-- reached the provider, so only the sweep and the provider's report decide about it.
+create function api.give_up_message(p_message uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from app.messages where id = p_message and state = 'queued' for update;
+  if found then perform app.move_message(p_message, 'failed', 'queue_gave_up'); end if;
+end $$;
+
 -- ---------------------------------------------------------------- webhooks
 
 -- The server checked the signature. Storing is all that happens before the provider gets its answer.
@@ -354,45 +365,54 @@ language plpgsql security definer set search_path = '' as $$
 declare
   e app.webhook_events;
   v_message uuid;
+  v_quoted app.messages;
+  v_sender text;
   v_done int := 0;
 begin
   for e in select * from app.webhook_events w where w.processed_at is null
     order by coalesce(w.tried_at, w.received_at) limit p_limit for update skip locked loop
-    if e.data ->> 'kind' = 'status' then
-      select m.id into v_message from app.messages m
-        where m.channel = case e.provider when 'meta' then 'whatsapp' else 'email' end
-          and (m.id = (e.data ->> 'messageId')::uuid or m.provider_id = e.data ->> 'providerId')
-        order by m.id = (e.data ->> 'messageId')::uuid desc nulls last limit 1;
-      -- It can arrive before the provider's answer to our own call is saved.
-      if v_message is null and e.received_at > now() - interval '1 day' then
-        update app.webhook_events set tried_at = now() where id = e.id;
-        continue;
-      end if;
-      if v_message is not null then
-        update app.messages set provider_id = coalesce(provider_id, e.data ->> 'providerId')
-          where id = v_message;
-        perform app.move_message(v_message, e.data ->> 'state', e.data ->> 'reason',
-          (e.data ->> 'at')::timestamptz);
-      end if;
-    elsif e.data ->> 'kind' = 'reply' then
-      insert into app.message_replies (provider_id, sender, message_id, button, body, at)
-        values (e.data ->> 'providerId', e.data ->> 'from',
-          (select m.id from app.messages m
-            where m.channel = 'whatsapp' and m.provider_id = e.data ->> 'quotedId'),
-          e.data ->> 'button', e.data ->> 'text', (e.data ->> 'at')::timestamptz)
-        on conflict (provider_id) do nothing;
-      if translate(lower(btrim(coalesce(e.data ->> 'text', ''), E' .!\n')), 'إأآ', 'ااا') in ('ايقاف', 'stop') then
-        if e.data ->> 'from' is null then
-          -- Meta may leave the number out. A person must then find out who asked.
-          perform app.emit('alert.message_stop_unmatched',
-            jsonb_build_object('replyTo', e.data ->> 'quotedId'), 'stop:' || e.event_key);
-        else
-          insert into app.message_stops (recipient) values (e.data ->> 'from') on conflict do nothing;
+    -- One event that fails must not hold up all the others.
+    begin
+      if e.data ->> 'kind' = 'status' then
+        select m.id into v_message from app.messages m
+          where m.channel = case e.provider when 'meta' then 'whatsapp' else 'email' end
+            and (m.id = (e.data ->> 'messageId')::uuid or m.provider_id = e.data ->> 'providerId')
+          order by m.id = (e.data ->> 'messageId')::uuid desc nulls last limit 1;
+        -- It can arrive before the provider's answer to our own call is saved.
+        if v_message is null and e.received_at > now() - interval '1 day' then
+          update app.webhook_events set tried_at = now() where id = e.id;
+          continue;
+        end if;
+        if v_message is not null then
+          update app.messages set provider_id = coalesce(provider_id, e.data ->> 'providerId')
+            where id = v_message;
+          perform app.move_message(v_message, e.data ->> 'state', e.data ->> 'reason',
+            (e.data ->> 'at')::timestamptz);
+        end if;
+      elsif e.data ->> 'kind' = 'reply' then
+        select * into v_quoted from app.messages m
+          where m.channel = 'whatsapp' and m.provider_id = e.data ->> 'quotedId';
+        insert into app.message_replies (provider_id, sender, sender_id, message_id, button, body, at)
+          values (e.data ->> 'providerId', e.data ->> 'from', e.data ->> 'fromId', v_quoted.id,
+            e.data ->> 'button', e.data ->> 'text', (e.data ->> 'at')::timestamptz)
+          on conflict (provider_id) do nothing;
+        if translate(lower(btrim(coalesce(e.data ->> 'text', ''), E' .!\n')), 'إأآ', 'ااا') in ('ايقاف', 'stop') then
+          -- Meta may leave the number out. The message they answered still tells whose it is.
+          v_sender := coalesce(e.data ->> 'from', v_quoted.recipient);
+          if v_sender is not null then
+            insert into app.message_stops (recipient) values (v_sender) on conflict do nothing;
+          else
+            perform app.emit('alert.message_stop_unmatched',
+              jsonb_build_object('reply', e.event_key), 'stop:' || e.event_key);
+          end if;
         end if;
       end if;
-    end if;
-    update app.webhook_events set processed_at = now(), data = null where id = e.id;
-    v_done := v_done + 1;
+      update app.webhook_events set processed_at = now(), data = null where id = e.id;
+      v_done := v_done + 1;
+    exception when others then
+      raise warning 'webhook event % failed: %', e.id, sqlerrm;
+      update app.webhook_events set tried_at = now() where id = e.id;
+    end;
   end loop;
   return v_done;
 end $$;
@@ -435,6 +455,6 @@ $$;
 
 grant execute on function
   api.claim_outbox(int), api.mark_outbox_sent(jsonb), api.begin_message_send(uuid, jsonb),
-  api.finish_message_send(uuid, text, text, text), api.receive_webhook(text, jsonb),
+  api.finish_message_send(uuid, text, text, text), api.give_up_message(uuid), api.receive_webhook(text, jsonb),
   api.process_webhook_events(int), api.sweep_messages(), api.documents_to_scan()
 to service_role;

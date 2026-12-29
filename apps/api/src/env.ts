@@ -19,6 +19,15 @@ const shared = {
   /** The sender, for example `Madar <no-reply@example.com>`. Its domain is verified at Resend. */
   EMAIL_FROM: z.string().min(3).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
+  /**
+   * Phones and addresses, separated by commas, that a real provider may reach outside production.
+   * The preview and the tests use made-up numbers, and those belong to strangers.
+   */
+  MESSAGE_ALLOW_LIST: z
+    .string()
+    .transform((list) => list.split(',').map((entry) => entry.trim()))
+    .pipe(z.array(z.string().regex(/^(\+[1-9]\d{7,14}|[^@\s]+@[^@\s]+)$/)).min(1))
+    .optional(),
   /** Host and port of ClamAV. Without a scanner every new file stays closed. */
   SCANNER_ADDRESS: z
     .string()
@@ -38,6 +47,10 @@ function checkShared(env: Shared, fail: Fail) {
   if (env.WHATSAPP_PROVIDER === 'meta')
     requireAll(env, ['META_PHONE_NUMBER_ID', 'META_ACCESS_TOKEN'], fail);
   if (env.EMAIL_PROVIDER === 'resend') requireAll(env, ['EMAIL_FROM', 'RESEND_API_KEY'], fail);
+  const real = env.WHATSAPP_PROVIDER !== 'log' || env.EMAIL_PROVIDER !== 'log';
+  if (env.APP_ENV === 'production') {
+    if (env.MESSAGE_ALLOW_LIST) fail('MESSAGE_ALLOW_LIST', 'is not for production');
+  } else if (real) requireAll(env, ['MESSAGE_ALLOW_LIST'], fail);
   if (env.APP_ENV !== 'development') {
     if (env.WHATSAPP_PROVIDER === 'log') fail('WHATSAPP_PROVIDER', 'log is for development only');
     if (env.EMAIL_PROVIDER === 'log') fail('EMAIL_PROVIDER', 'log is for development only');

@@ -170,6 +170,14 @@ describe('sending', () => {
     expect((await message(id)).state).toBe('delivered');
   });
 
+  it('gives up only on a message that never left', async () => {
+    const [waiting, leaving] = [await queue(), await queue()];
+    await begin(leaving);
+    for (const id of [waiting, leaving]) await service(`api.give_up_message($1)`, [id]);
+    expect((await message(waiting)).state).toBe('failed');
+    expect((await message(leaving)).state).toBe('sending');
+  });
+
   it.each<[string, string, () => Promise<unknown>]>([
     ['expired', 'too_late', () => db.admin(`update app.messages set expires_at = now()`)],
     ['skipped', 'stopped', () => db.admin(`insert into app.message_stops values ($1)`, [PHONE])],
@@ -302,6 +310,28 @@ describe('webhooks', () => {
   it.each(['إيقاف', ' ايقاف. ', 'STOP'])('stops after "%s"', async (text) => {
     await receive({ kind: 'reply', key: 'r', providerId: 'r', from: PHONE, text });
     expect((await begin(await queue())).send).toBe(false);
+  });
+
+  it('knows who wants to stop from the message they answered, when Meta hides the number', async () => {
+    await sent();
+    const stop = { kind: 'reply', key: 'r', providerId: 'r', fromId: 'EG.1', text: 'إيقاف' };
+    await receive({ ...stop, quotedId: 'p1' });
+    expect(await db.admin(`select recipient from app.message_stops`)).toEqual([
+      { recipient: PHONE },
+    ]);
+    expect(await db.admin(`select sender, sender_id from app.message_replies`)).toEqual([
+      { sender: null, sender_id: 'EG.1' },
+    ]);
+  });
+
+  it('goes on after an event that cannot be processed', async () => {
+    const id = await sent();
+    const bad = { key: 'bad', providerId: 'p1', state: 'sent', at: 'not a time' };
+    expect(await receive(bad, status('delivered'))).toBe(1);
+    expect((await message(id)).state).toBe('delivered');
+    expect(
+      await db.admin(`select event_key from app.webhook_events where processed_at is null`),
+    ).toEqual([{ event_key: 'bad' }]);
   });
 
   it('asks a person when Meta hides who wants to stop', async () => {
