@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { toLatinDigits } from './digits';
+import { FIELD_MESSAGES } from './messages';
 
 /** Returns +201XXXXXXXXX, or null when the text is not an Egyptian mobile number. */
 export function normalizeEgyptianMobile(input: string): string | null {
@@ -18,6 +19,6 @@ export const egyptianMobile = z
   .transform((value, ctx) => {
     const phone = normalizeEgyptianMobile(value);
     if (phone) return phone;
-    ctx.addIssue({ code: 'custom', message: 'اكتب رقم موبايل مصري صحيح، زي 01012345678' });
+    ctx.addIssue({ code: 'custom', message: FIELD_MESSAGES.PHONE_INVALID });
     return z.NEVER;
   });

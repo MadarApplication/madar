@@ -28,19 +28,22 @@ export function DisclosurePanel({
     ['الضريبة', vat],
   ];
   return (
-    <section aria-label="عمولة مدار" className="border-y-2 border-action py-4">
-      <p className="text-h3 font-bold">البحث والمعاينة ببلاش. العمولة بس لو الصفقة تمت.</p>
-      <dl className="divide-y divide-line pt-2">
+    <section
+      aria-label="عمولة مدار"
+      className="rounded-panel border border-accent bg-surface p-4.5"
+    >
+      <p className="text-section font-semibold">البحث والمعاينة ببلاش. العمولة بس لو الصفقة تمت.</p>
+      <dl className="divide-y divide-line py-2">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6 py-2">
             <dt className="shrink-0 text-muted">{label}</dt>
-            <dd className="text-end font-semibold">{value}</dd>
+            <dd className="text-end font-medium">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="bg-sunken px-3 py-2">
-        مثال: عقد بـ <Money piastres={example.pricePiastres} className="font-bold" />، عمولتك{' '}
-        <Money piastres={example.commissionPiastres} className="font-bold" />.
+      <p className="rounded-control bg-sunken px-3 py-2">
+        مثال: عقد بـ <Money piastres={example.pricePiastres} className="font-semibold" />، عمولتك{' '}
+        <Money piastres={example.commissionPiastres} className="font-semibold" />.
       </p>
     </section>
   );

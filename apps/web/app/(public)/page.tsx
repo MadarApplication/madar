@@ -23,7 +23,11 @@ export default function HomePage() {
           __html: JSON.stringify(organisation()).replaceAll('<', '\\u003c'),
         }}
       />
-      <p className="py-2 text-h2 font-semibold">الموقع لسه بيتبني، ومفيش عقارات معروضة دلوقتي.</p>
+      {/* Fixed line breaks on phones, like the headline, so a late font moves nothing. */}
+      <p className="py-2 text-lead">
+        <span className="max-md:block">الموقع لسه بيتبني،</span>{' '}
+        <span className="max-md:block">ومفيش عقارات معروضة دلوقتي.</span>
+      </p>
     </PublicHero>
   );
 }

@@ -24,8 +24,8 @@ export default async function LegalPage({ params }: Props) {
   if (!isKind(kind)) notFound();
   const text = await readText(kind);
   return (
-    <article className="mx-auto max-w-3xl px-5 py-12">
-      <h1 className="pb-6 text-h1 font-bold">{TITLES[kind]}</h1>
+    <article className="mx-auto max-w-3xl px-5 py-10 md:py-14">
+      <h1 className="pb-5 text-display font-semibold">{TITLES[kind]}</h1>
       {text ? <LegalBody text={text} /> : <LegalText kind={kind} />}
     </article>
   );

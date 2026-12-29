@@ -1,420 +1,342 @@
 'use client';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { AREA_ROLES, STAFF_ROLES, staffList, type StaffMember } from '@madar/contracts';
 import {
-  createStaffRequest,
-  referenceResponse,
-  STAFF_ROLES,
-  staffChanged,
-  staffList,
-  type StaffMember,
-  updateStaffRequest,
-} from '@madar/contracts';
-import {
+  Avatar,
   Button,
-  CheckboxGroup,
+  ClearFilters,
   type Column,
+  ColumnsMenu,
   DataTable,
   DateText,
-  Dialog,
-  Drawer,
   EmptyState,
   ErrorState,
+  FilterChip,
   Ltr,
   Notice,
+  PageBody,
   PageHeader,
+  Panel,
   PermissionState,
-  PhoneField,
-  Section,
-  Skeleton,
+  SearchField,
+  Segmented,
+  SortMenu,
   StatusTag,
-  TextField,
-  TwoPersonGate,
+  Toolbar,
+  useLang,
+  useToast,
+  WithPanel,
 } from '@madar/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useAreaName, useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
-import { ROLE_DUTIES, ROLE_LABELS } from './staff-nav';
+import { readList, sortAndPage, sortParam, useAddress } from '../lib/list-address';
+import { usePreference } from '../lib/preference';
+import { AddStaff, StaffRecord, StateTag } from './staff-record';
 import { useMe } from './staff-shell';
-
-const localPhone = (phone: string) => phone.replace(/^\+20/, '0');
-const roleOptions = STAFF_ROLES.map((value) => ({
-  value,
-  label: ROLE_LABELS[value]!,
-  hint: ROLE_DUTIES[value],
-}));
+import { type Area, localPhone, stateOf, useAreas, usePlaces, useRoleNames } from './staff-view';
 
 export function StaffDirectory() {
-  if (!('staff.manage' in useMe().permissions)) return <PermissionState who="الإدارة العليا" />;
+  const words = useWords();
+  if (!('staff.manage' in useMe().permissions)) {
+    return (
+      <PageBody>
+        <Panel>
+          <PermissionState who={words.roles.executive} />
+        </Panel>
+      </PageBody>
+    );
+  }
   return <Directory />;
 }
 
 function Directory() {
+  const words = useWords();
+  const failureText = useFailureText();
   const query = useQuery({ queryKey: ['staff'], queryFn: () => api('GET', '/staff', staffList) });
+  const areas = useAreas();
   const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const toast = useToast();
   const client = useQueryClient();
-
-  const finish = (text: string) => {
-    setMessage(text);
-    setAdding(false);
-    setOpenId(null);
-    return client.invalidateQueries({ queryKey: ['staff'] });
+  const finish = async (message: string) => {
+    await client.invalidateQueries({ queryKey: ['staff'] });
+    toast(message);
   };
-  const staff = query.data?.staff ?? [];
-  const active = staff.filter((s) => s.active);
-  const former = staff.filter((s) => !s.active);
-  const selected = staff.find((s) => s.id === openId);
-
-  const name: Column<StaffMember> = {
-    key: 'name',
-    header: 'الاسم',
-    cell: (s) => (
-      <>
-        <span className="font-semibold">{s.name}</span>
-        <span className="block text-caption text-muted">
-          <Ltr>{s.refNo}</Ltr>
-        </span>
-      </>
-    ),
-  };
-  const phone: Column<StaffMember> = {
-    key: 'phone',
-    header: 'رقم الشغل',
-    cell: (s) => <Ltr>{localPhone(s.phone)}</Ltr>,
-  };
-  const roles: Column<StaffMember> = {
-    key: 'roles',
-    header: 'الدور',
-    cell: (s) => s.roles.map((r) => ROLE_LABELS[r]).join('، '),
-  };
-
   return (
     <>
-      <PageHeader
-        title="الموظفين"
-        description="كل موظف بيدخل بحسابه. أي تغيير هنا بيتطبق فورًا وبيتسجل باسمك."
+      <StaffPage
+        staff={query.data?.staff}
+        areas={areas}
         actions={
-          <Button variant="next" onClick={() => setAdding(true)}>
+          <Button variant="primary" onClick={() => setAdding(true)}>
             <UserPlus aria-hidden />
-            ضيف موظف
+            {words.staff.add}
           </Button>
         }
-      />
-      {message && (
-        <div className="pb-6">
-          <Notice tone="success" title={message} />
-        </div>
-      )}
-      {query.error instanceof ApiFailure ? (
-        <ErrorState
-          message={query.error.message}
-          requestId={query.error.requestId}
-          onRetry={() => void query.refetch()}
-        />
-      ) : !query.data ? (
-        <div role="status" aria-label="جاري التحميل" className="flex flex-col gap-3">
-          {[1, 2, 3].map((n) => (
-            <Skeleton key={n} className="h-14" />
-          ))}
-        </div>
-      ) : (
-        <>
-          <Section title="شغالين دلوقتي" aside={`${active.length}`}>
-            <DataTable
-              caption="الموظفين الشغالين"
-              rows={active}
-              rowKey={(s) => s.id}
-              columns={[
-                name,
-                phone,
-                roles,
-                {
-                  key: 'areas',
-                  header: 'المناطق',
-                  cell: (s) => s.areas.map((a) => a.nameAr).join('، ') || 'مش محددة',
-                  hideOnPhone: (s) => s.areas.length === 0,
-                },
-                {
-                  key: 'login',
-                  header: 'الدخول',
-                  cell: (s) =>
-                    s.hasLoggedIn ? (
-                      <StatusTag tone="success">دخل قبل كده</StatusTag>
-                    ) : (
-                      <StatusTag tone="info">مستني يدخل</StatusTag>
-                    ),
-                },
-                {
-                  key: 'open',
-                  header: 'تعديل',
-                  cell: (s) =>
-                    s.isSelf ? (
-                      <span className="text-muted">حسابك</span>
-                    ) : (
-                      <Button aria-label={`عدّل ${s.name}`} onClick={() => setOpenId(s.id)}>
-                        عدّل
-                      </Button>
-                    ),
-                },
-              ]}
+        failure={
+          query.error instanceof ApiFailure && (
+            <ErrorState
+              message={failureText(query.error)}
+              requestId={query.error.requestId}
+              onRetry={() => void query.refetch()}
             />
-            {active.length === 1 && (
-              <div className="pt-6">
-                <EmptyState title="مفيش حد غيرك لسه">
-                  ضيف حد تاني من الإدارة العليا الأول. لو موبايلك ضاع، محدش غيره يقدر يرجّعلك الدخول.
-                </EmptyState>
-              </div>
-            )}
-          </Section>
-          {former.length > 0 && (
-            <Section title="موقوفين" aside={`${former.length}`}>
-              <DataTable
-                caption="الموظفين الموقوفين"
-                rows={former}
-                rowKey={(s) => s.id}
-                columns={[
-                  name,
-                  phone,
-                  roles,
-                  {
-                    key: 'date',
-                    header: 'اتوقف يوم',
-                    cell: (s) => s.deactivatedAt && <DateText value={s.deactivatedAt} />,
-                  },
-                ]}
-              />
-            </Section>
-          )}
-        </>
-      )}
-
-      <Drawer open={adding} onOpenChange={setAdding} title="ضيف موظف">
-        <CreateForm onDone={finish} />
-      </Drawer>
-      <Drawer
-        open={selected !== undefined}
-        onOpenChange={(open) => !open && setOpenId(null)}
-        title={selected?.name ?? ''}
-        {...(selected && { description: `رقم الشغل ${localPhone(selected.phone)}` })}
-      >
-        {/* A newer version starts the form again, so nobody saves over what they have not seen. */}
-        {selected && (
-          <EditPanel
-            key={selected.version}
-            member={selected}
-            onDone={finish}
-            onStale={query.refetch}
-          />
-        )}
-      </Drawer>
+          )
+        }
+        onDone={finish}
+        onStale={query.refetch}
+      />
+      <AddStaff open={adding} onOpenChange={setAdding} onDone={finish} areas={areas} />
     </>
   );
 }
 
-function useAreaOptions(kept: StaffMember['areas'] = []) {
-  const { data } = useQuery({
-    queryKey: ['reference'],
-    queryFn: () => api('GET', '/reference', referenceResponse),
-  });
-  const options = new Map(kept.map((a) => [a.id, a.nameAr]));
-  for (const a of data?.areas ?? []) options.set(a.id, a.nameAr);
-  return [...options].map(([value, label]) => ({ value, label }));
-}
+const PAGE_SIZE = 12;
+/** People who work in no particular area: the office. */
+const ALL_AREAS = 'all';
 
-function Failure({ error }: { error: Error | null }) {
-  return error && <Notice tone="danger" title={error.message} />;
-}
-
-const AREA_HINT = 'لازم للمبيعات وجامع البيانات: بيشوفوا مناطقهم بس.';
-
-function CreateForm({ onDone }: { onDone: (message: string) => unknown }) {
-  const areas = useAreaOptions();
-  const form = useForm({
-    resolver: zodResolver(createStaffRequest),
-    defaultValues: { phone: '', name: '', roles: [], areaIds: [] },
-  });
-  const { errors } = form.formState;
-  const create = useMutation({
-    mutationFn: (body: unknown) => api('POST', '/staff', staffChanged, body),
-    onSuccess: () =>
-      onDone(`${form.getValues('name')} اتضاف. يدخل برقم الشغل، وأول مرة هيسجّل تطبيق المصادقة.`),
-  });
-  return (
-    <form
-      noValidate
-      onSubmit={(e) => void form.handleSubmit((v) => create.mutate(v))(e)}
-      className="flex flex-col gap-6"
-    >
-      <TextField
-        label="الاسم"
-        autoComplete="off"
-        error={errors.name?.message}
-        {...form.register('name')}
-      />
-      <PhoneField
-        label="رقم الشغل"
-        hint="رقم مالوش حساب عميل على مدار. مش هيتغير بعد كده."
-        autoComplete="off"
-        error={errors.phone?.message}
-        {...form.register('phone')}
-      />
-      <CheckboxGroup
-        label="الدور"
-        options={roleOptions}
-        error={errors.roles?.message}
-        {...form.register('roles')}
-      />
-      <CheckboxGroup
-        label="المناطق"
-        hint={AREA_HINT}
-        options={areas}
-        error={errors.areaIds?.message}
-        {...form.register('areaIds')}
-      />
-      <Failure error={create.error} />
-      <Button type="submit" variant="primary" loading={create.isPending}>
-        ضيف الموظف
-      </Button>
-    </form>
-  );
-}
-
-function EditPanel({
-  member,
+/** The page without its data loading, so that the design page can show it with a full team. */
+export function StaffPage({
+  staff,
+  areas,
+  actions,
+  failure,
   onDone,
   onStale,
 }: {
-  member: StaffMember;
-  onDone: (message: string) => unknown;
+  /** Undefined while loading. */
+  staff: StaffMember[] | undefined;
+  areas: Area[];
+  actions?: ReactNode;
+  /** In place of the list when it could not be loaded. */
+  failure?: ReactNode;
+  onDone: (message: string) => Promise<unknown>;
   onStale: () => unknown;
 }) {
-  const areas = useAreaOptions(member.areas);
-  const form = useForm({
-    resolver: zodResolver(updateStaffRequest),
-    defaultValues: {
-      version: member.version,
-      name: member.name,
-      roles: member.roles,
-      areaIds: member.areas.map((a) => a.id),
+  const words = useWords();
+  const text = words.staff;
+  const lang = useLang();
+  const areaName = useAreaName();
+  const roleNames = useRoleNames();
+  const places = usePlaces(areas);
+  const [params, change] = useAddress();
+  const [hiddenColumns, hideColumns] = usePreference('staff-columns');
+  const hidden = (hiddenColumns ?? '').split(',').filter(Boolean);
+
+  const formerView = params.get('show') === 'former';
+  const active = (staff ?? []).filter((s) => s.active);
+  const former = (staff ?? []).filter((s) => !s.active);
+  const list = readList(params, {
+    sorts: formerView ? ['name', 'stopped'] : ['name', 'app'],
+    filters: { role: STAFF_ROLES, area: [...areas.map((a) => a.code), ALL_AREAS] },
+  });
+  const { role = [], area = [] } = list.filters;
+  const codeOf = new Map(areas.map((a) => [a.id, a.code]));
+  const wanted = list.search.trim().toLowerCase();
+  const matching = (formerView ? former : active).filter(
+    (s) =>
+      (role.length === 0 || s.roles.some((r) => role.includes(r))) &&
+      (area.length === 0 ||
+        (s.areas.length === 0
+          ? area.includes(ALL_AREAS)
+          : s.areas.some((a) => area.includes(codeOf.get(a.id) ?? '')))) &&
+      (!wanted || s.name.toLowerCase().includes(wanted) || localPhone(s.phone).includes(wanted)),
+  );
+  const { rows, page } = sortAndPage(
+    matching,
+    list,
+    (s, key) => (key === 'app' ? stateOf(s) : key === 'stopped' ? (s.deactivatedAt ?? '') : s.name),
+    PAGE_SIZE,
+    lang,
+  );
+  const selected = staff?.find((s) => s.id === params.get('person'));
+  const filtered = wanted !== '' || role.length > 0 || area.length > 0;
+  const clear = () => change({ q: null, role: null, area: null });
+
+  const columns: Column<StaffMember>[] = [
+    {
+      key: 'name',
+      header: text.person,
+      sortable: true,
+      cell: (s) => (
+        <span className="flex items-center gap-2.5">
+          <Avatar name={s.name} />
+          <span className="min-w-0">
+            <span className="block font-medium">{s.name}</span>
+            <span className="block text-caption text-muted">
+              <Ltr>{localPhone(s.phone)}</Ltr>
+              {s.isSelf && `${words.join}${text.you}`}
+            </span>
+          </span>
+        </span>
+      ),
     },
-  });
-  const { errors } = form.formState;
-  const save = useMutation({
-    mutationFn: (body: unknown) => api('PATCH', `/staff/${member.id}`, staffChanged, body),
-    onSuccess: () => onDone(`بيانات ${form.getValues('name')} اتحفظت.`),
-  });
-  const stale = save.error instanceof ApiFailure && save.error.code === 'STALE_VERSION';
+    { key: 'roles', header: text.roles, cell: (s) => roleNames(s.roles) },
+    {
+      key: 'areas',
+      header: text.areas,
+      cell: (s) => (
+        <span className={s.areas.length === 0 ? 'text-muted' : undefined}>
+          {places(s.roles, s.areas)}
+        </span>
+      ),
+    },
+    formerView
+      ? {
+          key: 'stopped',
+          header: text.stopped,
+          sortable: true,
+          cell: (s) => s.deactivatedAt && <DateText value={s.deactivatedAt} />,
+        }
+      : {
+          key: 'app',
+          header: text.app,
+          sortable: true,
+          phone: 'side',
+          cell: (s) => <StateTag member={s} />,
+        },
+  ];
+  const shown = columns.filter((c, i) => i === 0 || !hidden.includes(c.key));
+  const onSort = (sort: typeof list.sort) => change({ sort: sortParam(sort) });
+
   return (
-    <TwoPersonGate
-      blockedBecause={member.isSelf ? 'ده حسابك.' : null}
-      whoCan="حد تاني من الإدارة العليا هو اللي يعدّله."
-    >
-      <form
-        noValidate
-        onSubmit={(e) => void form.handleSubmit((v) => save.mutate(v))(e)}
-        className="flex flex-col gap-6"
-      >
-        <TextField label="الاسم" error={errors.name?.message} {...form.register('name')} />
-        <CheckboxGroup
-          label="الدور"
-          options={roleOptions}
-          error={errors.roles?.message}
-          {...form.register('roles')}
-        />
-        <CheckboxGroup
-          label="المناطق"
-          hint={AREA_HINT}
-          options={areas}
-          error={errors.areaIds?.message}
-          {...form.register('areaIds')}
-        />
-        <Failure error={save.error} />
-        {stale ? (
-          <Button onClick={() => onStale()}>هات البيانات الجديدة</Button>
-        ) : (
-          <Button type="submit" variant="primary" loading={save.isPending}>
-            احفظ
-          </Button>
-        )}
-      </form>
-      <div className="mt-8 flex flex-col gap-6 border-t border-line pt-6">
-        <Consequence
-          title="موبايله أو تطبيق المصادقة ضاع"
-          text="هيخرج من كل الأجهزة، وفي الدخول الجاي هيسجّل تطبيق جديد."
-          button="رجّع له الدخول"
-          question={`نلغي تطبيق المصادقة بتاع ${member.name}؟`}
-          path={`/staff/${member.id}/authenticator/reset`}
-          onDone={() => onDone(`${member.name} خرج من كل الأجهزة، ومستني يسجّل تطبيق جديد.`)}
-        >
-          اتأكد الأول إنه هو اللي طلب، بمكالمة أو وش لوش. اللي معاه خط الشغل دلوقتي هو اللي هيقدر
-          يسجّل التطبيق الجديد.
-        </Consequence>
-        <Consequence
-          title="ساب الشغل"
-          text="دخوله هيقف فورًا، وكل اللي عمله هيفضل متسجّل باسمه."
-          button="أوقف الحساب"
-          danger
-          question={`نوقف حساب ${member.name}؟`}
-          path={`/staff/${member.id}/deactivate`}
-          onDone={() => onDone(`حساب ${member.name} اتوقف.`)}
-        >
-          مفيش رجوع من الشاشة دي: الحساب مش هيتفتح تاني، ورقم الشغل ده مش هينفع لحساب جديد.
-        </Consequence>
-      </div>
-    </TwoPersonGate>
+    <PageBody>
+      <PageHeader title={text.title} description={text.about} actions={!failure && actions} />
+      {failure ? (
+        <Panel>{failure}</Panel>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {active.length === 1 && (
+            <Notice tone="warning" title={text.aloneTitle}>
+              {text.aloneText}
+            </Notice>
+          )}
+          <div>
+            <Toolbar
+              end={
+                <>
+                  <SortMenu columns={shown} sort={list.sort} onSort={onSort} />
+                  <ColumnsMenu
+                    columns={columns}
+                    hidden={hidden}
+                    onChange={(next) => hideColumns(next.join())}
+                  />
+                </>
+              }
+            >
+              {former.length > 0 && (
+                <Segmented
+                  label={text.show}
+                  value={formerView ? 'former' : 'active'}
+                  options={[
+                    { value: 'active', label: text.active, count: active.length },
+                    { value: 'former', label: text.former, count: former.length },
+                  ]}
+                  onChange={(show) => change({ show: show === 'former' ? show : null, sort: null })}
+                />
+              )}
+              <SearchField
+                label={text.search}
+                value={list.search}
+                onChange={(q) => change({ q })}
+              />
+              <FilterChip
+                label={text.role}
+                options={STAFF_ROLES.map((r) => ({ value: r, label: words.roles[r] }))}
+                value={role}
+                onChange={(next) => change({ role: next })}
+              />
+              <FilterChip
+                label={text.area}
+                options={[
+                  ...areas.map((a) => ({ value: a.code, label: areaName(a) })),
+                  { value: ALL_AREAS, label: text.allAreas },
+                ]}
+                value={area}
+                onChange={(next) => change({ area: next })}
+              />
+              {filtered && <ClearFilters onClear={clear} />}
+            </Toolbar>
+            <WithPanel
+              panel={
+                <StaffRecord
+                  member={selected}
+                  areas={areas}
+                  onClose={() => change({ person: null })}
+                  onDone={onDone}
+                  onStale={onStale}
+                />
+              }
+            >
+              <Panel flush>
+                <DataTable
+                  caption={formerView ? text.formerList : text.activeList}
+                  columns={shown}
+                  rows={staff && rows}
+                  rowKey={(s) => s.id}
+                  sort={list.sort}
+                  onSort={onSort}
+                  open={{
+                    verb: text.open,
+                    onOpen: (s) => change({ person: s.id }),
+                    current: selected?.id ?? null,
+                  }}
+                  paging={{
+                    page,
+                    pageSize: PAGE_SIZE,
+                    total: matching.length,
+                    onPage: (next) => change({ page: String(next) }),
+                  }}
+                  empty={
+                    filtered ? (
+                      <EmptyState title={text.noMatch} action={<ClearFilters onClear={clear} />}>
+                        {text.noMatchHint}
+                      </EmptyState>
+                    ) : (
+                      <EmptyState title={text.noFormer} />
+                    )
+                  }
+                />
+              </Panel>
+            </WithPanel>
+          </div>
+          {staff && areas.length > 0 && <Coverage active={active} areas={areas} />}
+        </div>
+      )}
+    </PageBody>
   );
 }
 
-/** An action that cannot be taken back. The dialog says what will happen before it does. */
-function Consequence(props: {
-  title: string;
-  text: string;
-  button: string;
-  question: string;
-  path: string;
-  danger?: boolean;
-  onDone: () => unknown;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const run = useMutation({
-    mutationFn: () => api('POST', props.path, staffChanged),
-    onSuccess: props.onDone,
-  });
+/** Who covers each area, so that one nobody covers is easy to see. */
+function Coverage({ active, areas }: { active: StaffMember[]; areas: Area[] }) {
+  const words = useWords();
+  const areaName = useAreaName();
   return (
-    <div className="flex flex-col items-start gap-3">
-      <div>
-        <h3 className="text-h3 font-bold">{props.title}</h3>
-        <p className="text-muted">{props.text}</p>
-      </div>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        trigger={<Button>{props.button}</Button>}
-        title={props.question}
-        footer={
-          <>
-            <Button
-              variant={props.danger ? 'danger' : 'primary'}
-              loading={run.isPending}
-              onClick={() => run.mutate()}
-            >
-              {props.button}
-            </Button>
-            <Button variant="quiet" onClick={() => setOpen(false)}>
-              لأ، سيبه
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          <p>{props.children}</p>
-          <Failure error={run.error} />
-        </div>
-      </Dialog>
-    </div>
+    <Panel title={words.staff.coverage} flush>
+      <DataTable
+        caption={words.staff.coverage}
+        rows={areas}
+        rowKey={(a) => a.id}
+        columns={[
+          {
+            key: 'area',
+            header: words.staff.area,
+            cell: (a) => <span className="font-medium">{areaName(a)}</span>,
+          },
+          ...AREA_ROLES.map((role): Column<Area> => ({
+            key: role,
+            header: words.roles[role],
+            cell: (a) => {
+              const people = active.filter(
+                (s) => s.roles.includes(role) && s.areas.some((own) => own.id === a.id),
+              );
+              if (people.length === 0)
+                return <StatusTag tone="danger">{words.staff.nobody}</StatusTag>;
+              return people.map((s) => s.name).join(words.join);
+            },
+          })),
+        ]}
+      />
+    </Panel>
   );
 }

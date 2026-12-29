@@ -1,86 +1,220 @@
-import { ChevronLeft } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ElementType, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
-export function PageHeader({
-  title,
-  description,
-  crumbs = [],
-  actions,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-  crumbs?: { label: string; href: string }[];
-  actions?: ReactNode;
-}) {
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-6">
-      <div className="min-w-0">
-        {crumbs.length > 0 && (
-          <nav aria-label="مسار الصفحة" className="pb-1 text-caption text-muted">
-            <ol className="flex flex-wrap items-center gap-1">
-              {crumbs.map((c) => (
-                <li key={c.href} className="flex items-center gap-1">
-                  <a href={c.href} className="hover:text-ink hover:underline">
-                    {c.label}
-                  </a>
-                  <ChevronLeft aria-hidden className="size-3.5" />
-                </li>
-              ))}
-            </ol>
-          </nav>
-        )}
-        <h1 className="text-h1 font-bold text-balance">{title}</h1>
-        {description && <p className="max-w-prose text-muted">{description}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </header>
-  );
-}
-
-/** Sections are separated by a hairline and space. A box is only for a self-contained object. */
-export function Section({
-  title,
-  aside,
+/** The reading width and side margins of a workspace page. */
+export function PageBody({
   children,
+  wide = false,
   className,
 }: {
-  title: ReactNode;
-  aside?: ReactNode;
   children: ReactNode;
+  /** For a page that is one large table or board. */
+  wide?: boolean;
   className?: string;
 }) {
   return (
-    <section className={cn('border-t border-line py-6', className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4">
-        <h2 className="text-h2 font-bold">{title}</h2>
-        {aside && <div className="text-caption text-muted">{aside}</div>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn('rounded-panel border border-line bg-surface p-5', className)}>
+    <div
+      className={cn(
+        'mx-auto w-full animate-enter px-4 py-5 md:px-7 md:pt-6 md:pb-12',
+        !wide && 'max-w-7xl',
+        className,
+      )}
+    >
       {children}
     </div>
   );
 }
 
-export function KeyValues({ items }: { items: { label: string; value: ReactNode }[] }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
-    <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-5">
+      <div className="min-w-0">
+        <h1 className="text-title font-semibold text-balance outline-none">{title}</h1>
+        {description && <div className="max-w-prose text-caption text-muted">{description}</div>}
+      </div>
+      {actions && (
+        <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:flex-1">{actions}</div>
+      )}
+    </header>
+  );
+}
+
+/** A surface with a hairline and no shadow. It holds one subject. */
+export function Panel({
+  title,
+  aside,
+  flush = false,
+  as: Element = 'section',
+  className,
+  children,
+}: {
+  title?: ReactNode;
+  /** At the end of the title row: a count, a link or a control. */
+  aside?: ReactNode;
+  /** Rows, tables and figures bring their own margins. */
+  flush?: boolean;
+  as?: ElementType;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Element className={cn('min-w-0 rounded-panel border border-line bg-surface', className)}>
+      {title && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4.5 pt-3.5 pb-2">
+          <h2 className="text-section font-semibold">{title}</h2>
+          {aside && <div className="text-caption text-muted">{aside}</div>}
+        </div>
+      )}
+      {flush ? children : <div className={cn('px-4.5 pb-4.5', !title && 'pt-4.5')}>{children}</div>}
+    </Element>
+  );
+}
+
+const SPLITS = {
+  /** The work, and beside it what helps to read it. */
+  main: 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]',
+  even: 'lg:grid-cols-2',
+  three: 'sm:grid-cols-2 lg:grid-cols-3',
+};
+/** Panels side by side on a full screen, one under the other below that. */
+export const Columns = ({
+  split = 'main',
+  children,
+}: {
+  split?: keyof typeof SPLITS;
+  children: ReactNode;
+}) => <div className={cn('grid items-start gap-4', SPLITS[split])}>{children}</div>;
+
+/** Labels and values of one record. Label and value stay on one line wherever they fit. */
+export function KeyValues({
+  items,
+  columns = 1,
+}: {
+  items: { label: string; value: ReactNode }[];
+  columns?: 1 | 2;
+}) {
+  return (
+    <dl className={cn('grid gap-x-10', columns === 2 && 'md:grid-cols-2')}>
       {items.map(({ label, value }) => (
         <div
           key={label}
-          className="flex items-baseline justify-between gap-4 border-b border-line pb-2"
+          className="flex items-baseline justify-between gap-5 border-t border-line py-2 first:border-t-0"
         >
-          <dt className="text-muted">{label}</dt>
-          <dd className="text-end font-semibold">{value}</dd>
+          <dt className="shrink-0 text-caption text-muted">{label}</dt>
+          <dd className="min-w-0 text-end font-medium">{value}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+export interface Figure {
+  label: string;
+  value: ReactNode;
+  /** What the number is compared with, in words. */
+  note?: ReactNode;
+}
+
+/** The dashboard's few numbers in one row, divided by hairlines. They never count up. */
+export function Figures({ items, label }: { items: Figure[]; label: string }) {
+  return (
+    <dl
+      aria-label={label}
+      className="grid grid-cols-2 rounded-panel border border-line bg-surface lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
+    >
+      {items.map((f, i) => (
+        <div
+          key={f.label}
+          className={cn(
+            'min-w-0 border-line px-4.5 py-4',
+            i % 2 === 1 && 'max-lg:border-s',
+            i > 1 && 'max-lg:border-t',
+            i > 0 && 'lg:border-s',
+          )}
+        >
+          <dt className="text-caption text-muted">{f.label}</dt>
+          <dd className="tabular text-title font-semibold sm:text-figure">{f.value}</dd>
+          {f.note && <dd className="text-caption text-muted">{f.note}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The top of a record's own page: what it is, where it stands, and the one thing to do next. */
+export function RecordHeader({
+  mark,
+  title,
+  titleAs: Title = 'h1',
+  subtitle,
+  status,
+  figure,
+  next,
+}: {
+  mark?: ReactNode;
+  title: ReactNode;
+  /** Lower only where the page already has its title. */
+  titleAs?: 'h1' | 'h2' | 'h3';
+  subtitle?: ReactNode;
+  status?: ReactNode;
+  figure?: Figure;
+  /** A NextStep. */
+  next?: ReactNode;
+}) {
+  return (
+    <header className="overflow-hidden rounded-panel border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4.5 py-4 md:px-5">
+        {mark}
+        <div className="min-w-0 flex-1 basis-48">
+          <Title className="text-title font-semibold text-balance outline-none">{title}</Title>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
+            {subtitle}
+            {status}
+          </div>
+        </div>
+        {figure && (
+          <dl className="max-md:w-full md:text-end">
+            <dt className="text-caption text-muted">{figure.label}</dt>
+            <dd className="tabular text-figure font-semibold">{figure.value}</dd>
+            {figure.note && <dd className="text-caption text-muted">{figure.note}</dd>}
+          </dl>
+        )}
+      </div>
+      {next}
+    </header>
+  );
+}
+
+/** `ready`: this person may act now. Otherwise the text names the rule and who can act. */
+export function NextStep({
+  icon,
+  ready = true,
+  children,
+  action,
+}: {
+  icon: ReactNode;
+  ready?: boolean;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-line px-4.5 py-3 md:px-5 [&>svg]:size-4.5 [&>svg]:shrink-0',
+        ready ? 'bg-selected [&>svg]:text-accent-text' : 'bg-canvas [&>svg]:text-warning-mark',
+      )}
+    >
+      {icon}
+      <div className="min-w-0 flex-1 basis-52">{children}</div>
+      {action && <div className="flex gap-2 max-md:w-full max-md:*:flex-1">{action}</div>}
+    </div>
   );
 }

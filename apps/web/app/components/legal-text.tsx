@@ -2,6 +2,7 @@
 import { type Content, content } from '@madar/contracts';
 import { DateText, EmptyState, ErrorState, Skeleton } from '@madar/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useFailureText } from '../i18n/words';
 import { api, type ApiFailure } from '../lib/api';
 
 export function LegalBody({ text }: { text: Content }) {
@@ -18,6 +19,7 @@ export function LegalBody({ text }: { text: Content }) {
 
 /** Loads the text in the browser. Used only when the server could not, so the visitor can retry. */
 export function LegalText({ kind }: { kind: 'privacy' | 'terms' }) {
+  const failureText = useFailureText();
   const text = useQuery({
     queryKey: ['content', kind],
     queryFn: () => api('GET', `/content/${kind}/current`, content),
@@ -38,7 +40,7 @@ export function LegalText({ kind }: { kind: 'privacy' | 'terms' }) {
     }
     return (
       <ErrorState
-        message={failure.message}
+        message={failureText(failure)}
         requestId={failure.requestId}
         onRetry={() => void text.refetch()}
       />

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { toLatinDigits } from './digits';
+import { FIELD_MESSAGES } from './messages';
 import { PERMISSION_SCOPES } from './permissions';
 import { egyptianMobile } from './phone';
 
@@ -10,7 +11,7 @@ export const sixDigits = z
   .string()
   .max(20)
   .transform((v) => toLatinDigits(v).replace(/\s/g, ''))
-  .pipe(z.string().regex(/^\d{6}$/, 'الكود 6 أرقام'));
+  .pipe(z.string().regex(/^\d{6}$/, FIELD_MESSAGES.CODE_INVALID));
 
 export const otpSendRequest = z.object({
   purpose: otpPurpose,

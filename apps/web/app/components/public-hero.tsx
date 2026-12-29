@@ -6,13 +6,13 @@ export function PublicHero({ children }: { children: ReactNode }) {
   return (
     <section>
       <div className="mx-auto max-w-6xl px-5 pt-12 md:pt-16">
-        <h1 className="max-w-4xl text-hero font-bold text-balance text-action">
+        <h1 className="max-w-4xl text-hero font-semibold text-balance">
           {/* Fixed line breaks: three lines on phones, two on wide screens, whatever font has loaded. */}
           <span className="block">من المصنع للمحل،</span>{' '}
           <span className="max-md:block">كل عقار متراجع</span>{' '}
           <span className="max-md:block">قبل ما تشوفه</span>
         </h1>
-        <p className="max-w-xl pt-4 text-h2 text-muted">
+        <p className="max-w-xl pt-4 text-lead text-muted">
           مصانع ومخازن وأراضي صناعية ومحلات، للبيع والإيجار. البحث والمعاينة ببلاش.
         </p>
       </div>

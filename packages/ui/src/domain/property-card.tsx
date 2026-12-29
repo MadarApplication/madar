@@ -24,7 +24,7 @@ export function PropertyCard({
   image: ReactNode;
 }) {
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-panel border border-line bg-surface focus-within:border-action hover:border-control">
+    <article className="relative flex flex-col overflow-hidden rounded-panel border border-line bg-surface transition-colors focus-within:border-focus hover:border-control">
       <div className="aspect-[16/10] overflow-hidden bg-sunken [&>*]:size-full [&>*]:object-cover">
         {image}
       </div>
@@ -34,17 +34,17 @@ export function PropertyCard({
             <MapPin aria-hidden className="size-3.5" />
             {area}
           </p>
-          <h3 className="text-h3 font-bold">
+          <h3 className="text-lead font-semibold">
             <a href={href} className="after:absolute after:inset-0">
               {title}
             </a>
           </h3>
         </div>
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-table">
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-body">
           {specs.map((s) => (
             <div key={s.label} className="flex gap-1">
               <dt className="text-muted">{s.label}</dt>
-              <dd className="font-semibold">{s.value}</dd>
+              <dd className="font-medium">{s.value}</dd>
             </div>
           ))}
         </dl>
@@ -53,7 +53,7 @@ export function PropertyCard({
             <span className="block text-caption text-muted">
               {operation === 'sale' ? 'للبيع' : 'إيجار شهري'}
             </span>
-            <Money piastres={pricePiastres} className="text-h2 font-bold" />
+            <Money piastres={pricePiastres} className="text-title font-semibold" />
           </p>
           <Ltr className="text-caption text-muted">{refNo}</Ltr>
         </div>

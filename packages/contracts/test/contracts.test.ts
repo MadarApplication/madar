@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatEgp,
+  formatPounds,
   normalizeEgyptianMobile,
   parsePiastres,
   PERMISSIONS,
@@ -33,12 +33,12 @@ describe('normalizeEgyptianMobile', () => {
 
 describe('money', () => {
   it.each([
-    ['62500000', '625,000 ج.م'],
-    ['123405', '1,234.05 ج.م'],
-    ['0', '0 ج.م'],
-    ['-100', '-1 ج.م'],
-    ['900719925474099312345', '9,007,199,254,740,993,123.45 ج.م'],
-  ])('formats %s piastres', (raw, text) => expect(formatEgp(parsePiastres(raw))).toBe(text));
+    ['62500000', '625,000'],
+    ['123405', '1,234.05'],
+    ['0', '0'],
+    ['-100', '-1'],
+    ['900719925474099312345', '9,007,199,254,740,993,123.45'],
+  ])('formats %s piastres', (raw, text) => expect(formatPounds(parsePiastres(raw))).toBe(text));
 
   it('refuses anything that is not a whole number of piastres', () => {
     expect(() => parsePiastres('12.5')).toThrow();

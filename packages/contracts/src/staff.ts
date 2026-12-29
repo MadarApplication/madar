@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FIELD_MESSAGES } from './messages';
 import { STAFF_ROLES, type StaffRole } from './permissions';
 import { egyptianMobile } from './phone';
 
@@ -6,15 +7,19 @@ import { egyptianMobile } from './phone';
 export const AREA_ROLES: readonly StaffRole[] = ['sales', 'data_collector'];
 
 const access = {
-  name: z.string().trim().min(2, 'اكتب اسم الموظف').max(120, 'الاسم طويل زيادة'),
-  roles: z.array(z.enum(STAFF_ROLES)).min(1, 'اختار دور واحد على الأقل').max(STAFF_ROLES.length),
+  name: z
+    .string()
+    .trim()
+    .min(2, FIELD_MESSAGES.NAME_REQUIRED)
+    .max(120, FIELD_MESSAGES.NAME_TOO_LONG),
+  roles: z.array(z.enum(STAFF_ROLES)).min(1, FIELD_MESSAGES.ROLE_REQUIRED).max(STAFF_ROLES.length),
   areaIds: z.array(z.uuid()).max(100),
 };
 const hasNeededArea = (v: { roles: StaffRole[]; areaIds: string[] }) =>
   v.areaIds.length > 0 || !v.roles.some((r) => AREA_ROLES.includes(r));
 const areaRule = {
   path: ['areaIds'],
-  message: 'المبيعات وجامع البيانات لازم يبقى ليهم منطقة واحدة على الأقل',
+  message: FIELD_MESSAGES.AREA_REQUIRED,
 };
 
 export const createStaffRequest = z
@@ -22,6 +27,15 @@ export const createStaffRequest = z
   .refine(hasNeededArea, areaRule);
 export const updateStaffRequest = z
   .object({ version: z.number().int().positive(), ...access })
+  .refine(hasNeededArea, areaRule);
+
+export const changeStaffPhoneRequest = z.object({
+  version: z.number().int().positive(),
+  phone: egyptianMobile,
+});
+/** Everything is given again, so that old powers and an old number never come back unseen. */
+export const reopenStaffRequest = z
+  .object({ version: z.number().int().positive(), phone: egyptianMobile, ...access })
   .refine(hasNeededArea, areaRule);
 
 export const staffMember = z.object({

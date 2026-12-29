@@ -1,0 +1,61 @@
+import type { UiText } from './ar';
+
+/** A missing line fails the type check. */
+export const en: UiText = {
+  close: 'Close',
+  closeMessage: 'Dismiss message',
+  busy: 'Working',
+  loading: 'Loading',
+  retry: 'Try again',
+  requestId: 'Request number for support:',
+  noPermission: 'This page is not part of your role',
+  askFor: (who) => `If you need it for your work, ask ${who}.`,
+  offline:
+    'You are offline. What you typed is still on the page, and works again once you are back.',
+  breadcrumbs: 'Breadcrumbs',
+  currency: 'EGP',
+  listJoin: ', ',
+
+  search: 'Search',
+  clearSearch: 'Clear search',
+  clearFilters: 'Clear filters',
+  filterCount: (label, n) => `${label}: ${n}`,
+  columns: 'Columns',
+  sort: 'Sort',
+  sortedUp: 'Ascending',
+  sortedDown: 'Descending',
+  selectAll: 'Select everything on this page',
+  selectRow: (name) => `Select ${name}`,
+  selected: (n) => `${n} selected`,
+  clearSelection: 'Clear selection',
+  actions: 'Actions',
+  range: (from, to, total) => `${from} to ${to} of ${total}`,
+  previous: 'Previous',
+  next: 'Next',
+  pages: 'List pages',
+
+  unsavedTitle: 'You have unsaved changes',
+  unsavedText: 'If you close now, what you typed is lost.',
+  keepEditing: 'Keep editing',
+  discard: 'Close without saving',
+
+  proven: 'proven',
+  nextStep: 'next step',
+  missing: 'not yet',
+  proofs: 'Chain of evidence',
+  proofCount: (done, total) => `${done} of ${total}`,
+  proofSummary: (done, total, next) => `${done} of ${total} proofs${next ? `, next: ${next}` : ''}`,
+
+  commission: {
+    caption: 'Commission lines',
+    party: 'Party',
+    evidence: 'Evidence',
+    status: 'Status',
+    noLine: 'No line',
+    net: 'Net',
+    vat: 'VAT',
+    gross: 'Gross',
+    collected: 'Collected',
+    remaining: 'Remaining',
+  },
+};

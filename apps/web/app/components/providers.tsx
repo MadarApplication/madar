@@ -1,10 +1,11 @@
 'use client';
+import { type Lang, LangProvider } from '@madar/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Direction } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
 import { ApiFailure } from '../lib/api';
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ lang, children }: { lang: Lang; children: ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -18,8 +19,10 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
   );
   return (
-    <Direction.Provider dir="rtl">
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    </Direction.Provider>
+    <LangProvider lang={lang}>
+      <Direction.Provider dir={lang === 'en' ? 'ltr' : 'rtl'}>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </Direction.Provider>
+    </LangProvider>
   );
 }

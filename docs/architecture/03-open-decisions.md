@@ -6,6 +6,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 28 December 2026, as recommended:** D-10, D-11, D-19, D-23, then D-24 and D-25 with the Phase 1 review, then D-22, D-26 and D-27 with the module 2.1 review. The rest are open.
 
+**Approved on 28 December 2026, as recommended:** D-29 to D-37, which cover the new visual direction, English, dark mode, the order of the screens, and two R1 items without a module. They are listed in [19](19-ui-audit-and-direction.md) §1. D-28 is kept for module 2.2.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
@@ -32,7 +34,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-24** ✅ | Limits the spec asks for without numbers (found in Phase 1). Codes per device and per address per hour; daily SMS budget for public, operations and staff login; guesses of the authenticator code; session length for customers and staff. | 6 and 60; 500, 300 and 100 EGP; 5 in 15 minutes; 30 days and 12 hours since the last renewal. All except the last two are policy values and can change without a release. | Launch |
 | **D-25** ✅ | A property without reviewed photographs shows an illustration built from its height, gates and frontage (found in Phase 1). Accept it, and confirm that these three are collected for each type as in the prototype? One street plus frontage can identify a unit (C-32), so the public number may need rounding; decide with D-14. | Accept; show frontage rounded to the metre and never beside a street name. | 2.4 |
 | **D-26** ✅ | Nobody changes their own staff account, not even top management (found in 2.1, built this way). Otherwise an executive could give themselves the finance role and step around BR-52. | Accept. Madar then needs **two executives** from the first day: one alone cannot restore a lost authenticator. | Launch |
-| **D-27** ✅ | A deactivated person returns, or an employee changes their work number (found in 2.1). The specification says neither. Today both are impossible: the account stays closed and its number stays taken. | Let top management reopen an account, with a new authenticator, and change a number, which also ends all sessions. | Launch |
+| **D-27** ✅ | A deactivated person returns, or an employee changes their work number (found in 2.1). The specification says neither. Before this decision both were impossible. **Built in UI-1.** | Let top management reopen an account, with a new authenticator, and change a number, which also ends all sessions. | Launch |
 | **D-23** ✅ | Dark theme in R1? | No. Tokens support it; the staff dashboard may follow. | Phase 1 |
 
 ### Minimum people, not roles

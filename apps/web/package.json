@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:next": "next build",
     "start": "wrangler dev --config dist/server/wrangler.json --port 4300",
-    "typecheck": "tsc -p . && tsc -p e2e",
+    "typecheck": "tsc -p . && tsc -p e2e && tsc -p test --noEmit",
+    "test": "vitest run",
     "e2e": "playwright test"
   },
   "dependencies": {

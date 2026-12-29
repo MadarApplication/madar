@@ -33,11 +33,13 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /me/companies` | self | R1 | Link by capacity |
 | `POST /me/roles` | self | R1 | Request a role |
 | `POST /role-verifications/{id}/decide` | `role.verify` | R1 | |
-| `GET /staff` | `staff.manage` | R1 | The whole team, without paging: the list is as long as the team |
+| `GET /staff` | `staff.manage` | R1 | The whole team, without paging, sorting or filters: the list is as long as the team |
 | `POST /staff` | `staff.manage` | R1 | 409 when the number is already known (D-11) |
 | `PATCH /staff/{id}` | `staff.manage` | R1 | Name, roles and areas, with `version` |
 | `POST /staff/{id}/deactivate` | `staff.manage` | R1 | 409 until open work is handed over. Ends every session |
 | `POST /staff/{id}/authenticator/reset` | `staff.manage` | R1 | Ends every session; the next login adds a new authenticator. Added in 2.1 |
+| `POST /staff/{id}/phone` | `staff.manage` | R1 | New work number, with `version`. Ends every session, and the next login adds a new authenticator (D-27) |
+| `POST /staff/{id}/reopen` | `staff.manage` | R1 | Brings a deactivated person back with a number, name, roles and areas chosen again (D-27) |
 
 `GET /health` answers without a session. `GET /openapi.json` exists only outside production.
 

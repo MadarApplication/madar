@@ -40,11 +40,21 @@
 | CL-PORTAL | `/client/*` | cl-* | R2 |
 | BR-PORTAL | `/broker/*` | br-* | R2, R3 |
 
-## 3. Staff navigation
+## 3. The staff shell
 
-Grouped by work: **الشغل اليومي** (home, inbox, viewings, sales), **العقارات** (properties, field entry, reviews), **الصفقات والفلوس** (deals, finance, protection), **الإدارة** (staff, audit). Items come from `GET /me/permissions`; empty groups disappear. A collector sees field entry and their own properties only.
+**Menu.** Grouped by work: **الشغل اليومي** (home, inbox, viewings, sales), **العقارات** (properties, field entry, reviews), **الصفقات والفلوس** (deals, finance, protection), **الإدارة** (staff, audit). Items come from the permissions in `GET /me`, and an empty group disappears. A collector sees field entry only. A section that is not built yet is plain text with a note, never a dead link.
 
-The top bar has breadcrumbs, search by reference number or phone (within the caller's scope), notifications and the user menu.
+| Screen | Menu | A record |
+|---|---|---|
+| From 1180 px | 248 px, can be collapsed to icons. The choice is remembered in that browser | Beside the list, which stays usable |
+| 860 to 1179 px | Icons, can be opened | From the bottom |
+| Below 860 px | A bar at the bottom with the built pages, and "القائمة" for the rest | From the bottom |
+
+**Top strip:** the collapse button and the path to the page. **Account menu:** name, roles, language, log out.
+
+**Not there yet, on purpose:** search by reference or phone, notifications (2.4, D-37) and the dark theme switch (D-32). A control appears when it can really do something.
+
+Moving between pages does not load the site again. The state of a list lives in the address, so "back" brings a filtered list as it was.
 
 ## 4. Home screens answer "what must I do now?"
 
@@ -80,14 +90,20 @@ Net and gross amounts are always labelled. Zero data shows "لسه مفيش بي
 
 **Field entry (collector).** One question group per step, camera first, location from the phone, large targets. The draft is kept on the device and shows clearly whether it has reached the server. Contact data in the draft is cleared after sending.
 
-**Deal page.** Header with stage and evidence strip. Then: agreement, contract versions, commission lines, receipts, costs, history. Only the next valid action is shown in gold. Blocked actions explain which condition is missing.
+**Deal page.** The record header has the evidence ring, the stage, the contract value and one next step. Then: agreement, contract versions, commission lines, receipts, costs, history. Only the next valid action is a primary button. When the person may not take it, the same place names the missing condition and who can supply it.
 
 **Approval.** The contract is open beside the form. The two BR-40 confirmations start empty and are never pre-ticked. The dialog names the approver and the version.
 
+**Staff record.** Reading happens in the side panel. Editing, a new number (D-27) and a return to work (D-27) are forms in a drawer. A reset and a deactivation are questions in a dialog. The panel stays open and shows the new state after each one.
+
 ## 7. State matrix
 
-Every data screen implements the shared components for: loading (skeleton in the final layout), empty (first use and no results are different), error (retry + request ID), success, validation, disabled (with a reason), no permission (who can help), offline (typed data kept). Storybook-style fixtures on the showcase page cover each one.
+Every data screen uses the shared components for: loading (in the shape of the result), empty (nothing yet, and nothing found, are different), error (retry and request ID), success (a message that blocks nothing), validation, turned off (with the reason), no permission (who can help), offline (what was typed stays). `/design` shows each one.
 
 ## 8. Tables
 
-Server-side paging, filtering and sorting. Filters live in the URL so a view can be shared. Column choice is saved per user. On mobile each row becomes a labelled block. Bulk actions: assigning leads only; never money or approvals.
+- **Sort, filters, search and page live in the address.** Every value in it is checked against what the list offers, so a mistyped address still shows a list.
+- The server sorts, filters and pages. The one exception is the staff list, which the API sends whole because it is as long as the team.
+- Column choice is remembered in the browser it was made in. The first column names the record and cannot be hidden. Saving it with the account would need an API change, so it is left until someone asks for it.
+- On a phone each row is a block with its labels, and sorting moves to a menu.
+- Selection exists only for assigning requests. **Money and approvals never get bulk actions.**

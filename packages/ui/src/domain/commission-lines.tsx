@@ -1,7 +1,9 @@
+'use client';
 import type { ReactNode } from 'react';
 import { type Column, DataTable } from '../components/data-table';
 import { StatusTag, type Tone } from '../components/status';
 import { Money } from '../components/text';
+import { useUiText } from '../lib/lang';
 
 export type CommissionRow =
   | {
@@ -17,43 +19,43 @@ export type CommissionRow =
   /** BR-39: a party without evidence has no line, and the reader is told why. */
   | { party: string; noLineBecause: string };
 
-type Amount = 'net' | 'vat' | 'gross' | 'collected' | 'remaining';
-const amount = (key: Amount, header: string): Column<CommissionRow> => ({
-  key,
-  header,
-  numeric: true,
-  hideOnPhone: (row) => 'noLineBecause' in row,
-  cell: (row) => ('noLineBecause' in row ? '—' : <Money piastres={row[key]} />),
-});
+const AMOUNTS = ['net', 'vat', 'gross', 'collected', 'remaining'] as const;
 
 export function CommissionLines({ rows }: { rows: CommissionRow[] }) {
+  const text = useUiText().commission;
   return (
     <DataTable
-      caption="سطور العمولة"
+      caption={text.caption}
       rows={rows}
       rowKey={(r) => r.party}
       columns={[
-        { key: 'party', header: 'الطرف', cell: (r) => <strong>{r.party}</strong> },
+        {
+          key: 'party',
+          header: text.party,
+          cell: (r) => <span className="font-medium">{r.party}</span>,
+        },
         {
           key: 'evidence',
-          header: 'الإثبات',
+          header: text.evidence,
           cell: (r) => ('noLineBecause' in r ? r.noLineBecause : r.evidence),
         },
         {
           key: 'status',
-          header: 'الحالة',
+          header: text.status,
           cell: (r) =>
             'noLineBecause' in r ? (
-              <StatusTag tone="neutral">مفيش سطر</StatusTag>
+              <StatusTag tone="neutral">{text.noLine}</StatusTag>
             ) : (
               <StatusTag tone={r.status.tone}>{r.status.label}</StatusTag>
             ),
         },
-        amount('net', 'الصافي'),
-        amount('vat', 'الضريبة'),
-        amount('gross', 'الإجمالي'),
-        amount('collected', 'المحصّل'),
-        amount('remaining', 'المتبقي'),
+        ...AMOUNTS.map((key): Column<CommissionRow> => ({
+          key,
+          header: text[key],
+          numeric: true,
+          hideOnPhone: (r) => 'noLineBecause' in r,
+          cell: (r) => ('noLineBecause' in r ? '—' : <Money piastres={r[key]} />),
+        })),
       ]}
     />
   );

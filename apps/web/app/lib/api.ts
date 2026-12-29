@@ -1,17 +1,17 @@
 import { type ErrorCode, errorBody, isErrorCode, success } from '@madar/contracts';
 import type { z } from 'zod';
 
-type FailureCode = ErrorCode | 'OFFLINE';
+export type FailureCode = ErrorCode | 'OFFLINE';
 
 export class ApiFailure extends Error {
   override readonly name = 'ApiFailure';
   constructor(
+    /** Screens choose their words by it, in the language of the page. */
     readonly code: FailureCode,
-    message: string,
     readonly fields: Record<string, string> = {},
     readonly requestId?: string,
   ) {
-    super(message);
+    super(code);
   }
   get isTemporary() {
     return ['OFFLINE', 'UNAVAILABLE', 'INTERNAL'].includes(this.code);
@@ -29,7 +29,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
   } catch {
-    throw new ApiFailure('OFFLINE', 'مفيش اتصال بالإنترنت. راجع الشبكة وجرّب تاني');
+    throw new ApiFailure('OFFLINE');
   }
 }
 
@@ -44,9 +44,9 @@ function refreshSession(): Promise<boolean> {
 
 async function toFailure(response: Response): Promise<ApiFailure> {
   const parsed = errorBody.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) return new ApiFailure('INTERNAL', 'حصلت مشكلة عندنا، جرّب تاني');
-  const { code, message, fields, requestId } = parsed.data.error;
-  return new ApiFailure(isErrorCode(code) ? code : 'INTERNAL', message, fields, requestId);
+  if (!parsed.success) return new ApiFailure('INTERNAL');
+  const { code, fields, requestId } = parsed.data.error;
+  return new ApiFailure(isErrorCode(code) ? code : 'INTERNAL', fields, requestId);
 }
 
 /** Calls the API and checks the answer against its contract. Throws only `ApiFailure`. */
@@ -64,6 +64,6 @@ export async function api<T extends z.ZodType>(
   }
   if (!response.ok) throw await toFailure(response);
   const parsed = success(schema).safeParse(await response.json().catch(() => null));
-  if (!parsed.success) throw new ApiFailure('INTERNAL', 'حصلت مشكلة عندنا، جرّب تاني');
+  if (!parsed.success) throw new ApiFailure('INTERNAL');
   return (parsed.data as { data: z.output<T> }).data;
 }
