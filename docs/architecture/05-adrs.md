@@ -159,7 +159,8 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
   - **What stops a change to a stored file:** the code has no command to overwrite or delete one, uploads refuse an existing name, and the hash in the database shows any difference. An administrator of the Supabase project could still replace the object, and the hash would show it.
   - **An infected or locked file stays in quarantine** and has no link.
   - **A copy in a cache lives as long as the link.** Supabase sends the end of the link as `Expires` and ignores the cache setting of the file (read in its source for v1.112.34, and tested in CI). Its CDN exists only in the cloud, so this has to be checked again on staging.
-  - **Not built yet:** public photos (2.4), the nightly copy to R2 and the container on Cloudflare. The last two need cloud resources.
+  - **Photos of a property (2.4)** go through the same door as papers and stay private. Only images are accepted. The public copies, re-encoded and without location, come with listings in 2.6, because nothing is public before that.
+  - **Not built yet:** public photo copies (2.6), the nightly copy to R2 and the container on Cloudflare. The last two need cloud resources.
 
 ## ADR-012 — Asynchronous work: outbox + Cloudflare Queues
 

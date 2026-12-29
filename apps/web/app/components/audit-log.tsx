@@ -20,6 +20,7 @@ import {
   FileSize,
   KeyValues,
   Ltr,
+  Money,
   Notice,
   PageBody,
   PageHeader,
@@ -371,11 +372,12 @@ function Details({
 
 /** One recorded value, in words. Null when it says that nothing happened. */
 function useDetail() {
-  const { audit, documents, join } = useWords();
+  const { audit, documents, properties, join } = useWords();
   const roleNames = useRoleNames();
   const areaName = useAreaName();
   const areas = useAreas();
   return (key: string, value: unknown): ReactNode => {
+    if (key === 'approved') return value ? audit.yes : audit.no;
     if (value === false || value === null || (Array.isArray(value) && value.length === 0)) {
       return null;
     }
@@ -383,14 +385,27 @@ function useDetail() {
     if (Array.isArray(value)) {
       const codes = value.map(String);
       if (key.startsWith('roles')) return roleNames(codes);
+      if (key === 'fields') return codes.map((c) => audit.fieldNames[c] ?? c).join(join);
       return codes
         .map((code) => areaName(areas.find((a) => a.code === code) ?? { code, nameAr: code }))
         .join(join);
     }
     if (key === 'size' && typeof value === 'number') return <FileSize bytes={value} />;
+    if (typeof value === 'number' && ['price', 'from', 'to'].includes(key)) {
+      return <Money piastres={String(value)} />;
+    }
     const plain = typeof value === 'string' ? value : JSON.stringify(value);
     if (key === 'kind') return documents.kinds[plain as DocumentKind] ?? plain;
     if (key === 'verdict') return audit.verdicts[plain] ?? plain;
+    if (key === 'reason') return plain;
+    const words: Record<string, string> = {
+      ...properties.sources,
+      ...properties.states,
+      ...properties.operations,
+      approve: properties.approveDo,
+      return: properties.sendBackDo,
+    };
+    if (words[plain]) return words[plain];
     return <Ltr className="font-normal break-all">{plain}</Ltr>;
   };
 }

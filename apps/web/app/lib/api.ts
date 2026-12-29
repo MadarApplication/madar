@@ -18,13 +18,19 @@ export class ApiFailure extends Error {
   }
 }
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>,
+): Promise<Response> {
   try {
     return await fetch(`/api/v1${path}`, {
       method,
       headers: {
         'x-madar-client': 'web',
         ...(body !== undefined && { 'content-type': 'application/json' }),
+        ...headers,
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
@@ -51,13 +57,14 @@ async function toFailure(response: Response): Promise<ApiFailure> {
 
 /** Calls the API and checks the answer against its contract. Throws only `ApiFailure`. */
 export async function api<T extends z.ZodType>(
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT',
   path: string,
   schema: T,
   body?: unknown,
+  headers?: Record<string, string>,
 ): Promise<z.output<T>> {
-  let response = await send(method, path, body);
-  if (await renewSession(response)) response = await send(method, path, body);
+  let response = await send(method, path, body, headers);
+  if (await renewSession(response)) response = await send(method, path, body, headers);
   return readAnswer(response, schema);
 }
 

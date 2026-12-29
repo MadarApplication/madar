@@ -66,7 +66,12 @@ A = own area or assigned records. ✔ = all. — = none.
 
 **Traceable to the spec:** the roles tables, BR-52, 72, 73 and the appendix. **Filled in by me because the documents are silent (confirm in D-10, D-15):** `deal.confirm` holders, `staff.manage`, `agreement.manage`, `role.verify`, `property.source_approve`, `claim.open`, coordinator access to deals, sales read access to commission lines.
 
-**Documents have no permission of their own.** Whoever may see or change the property or deal may do the same with its papers. Modules 2.4 and 3.1 fill in that check, and until then nobody passes it.
+**Documents have no permission of their own.** Whoever may see or change the property or deal may do the same with its papers. Properties answer since 2.4, deals from 3.1, and until then nobody opens the papers of a deal.
+
+**As built in 2.4, for properties:**
+- **Reading** needs `property.update` or `property.source_approve` in the area. Top management therefore reads properties and changes none.
+- **A data collector** edits, submits and sees the owner and papers only of properties they entered. They may change the price of any property in their area (BR-72).
+- **Reviews** are refused to whoever added the property or changed it since it was last verified, and the second one to whoever did the first.
 
 **"Conditional" for the executive (BR-52):** allowed only if no active finance user exists, or finance took part in that deal. The executive must still be a non-participant.
 
@@ -78,7 +83,9 @@ Checked per person, per record, inside the database function. Role is irrelevant
 |---|---|---|---|
 | Property | Added it | Either review | BR-73, 24 |
 | Property | First review | Second review | BR-29 |
+| Property | Changed the details or papers since the last verification | Either review | Proposed in 2.4 |
 | Property source | Asked for the change | Approve it | BR-74 |
+| Property source | Would become the source | Approve it | Proposed in 2.4 |
 | Deal | Runs it | Confirm completion | BR-24 |
 | Deal | Runs it or confirmed it | Approve its lines | BR-24, 52 |
 | Receipt | Recorded or requested the reversal | Approve the reversal | BR-56 |

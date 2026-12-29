@@ -31,7 +31,7 @@ export const ERRORS = {
   STAFF_INACTIVE: { status: 409, message: 'حساب الموظف ده موقوف' },
   STAFF_ACTIVE: { status: 409, message: 'حساب الموظف ده شغال بالفعل' },
   STAFF_HAS_OPEN_WORK: { status: 409, message: 'حوّل طلباته وصفقاته المفتوحة لحد تاني الأول' },
-  KEY_REUSED: { status: 409, message: 'الطلب ده اتبعت قبل كده ببيانات تانية' },
+  KEY_REUSED: { status: 409, message: 'أول محاولة وصلت واتسجلت. افتحها من القايمة وعدّل فيها' },
   PROPERTY_LOCKED: {
     status: 409,
     message: 'بيانات العقار مقفولة دلوقتي. افتحه للتعديل الأول، والمراجعتين هيبدأوا من جديد',

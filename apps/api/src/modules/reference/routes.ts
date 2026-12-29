@@ -4,7 +4,7 @@ import {
   contentKind,
   issuePolicyRequest,
   policy,
-  propertyType,
+  type propertyType,
   referenceResponse,
 } from '@madar/contracts';
 import { ApiError } from '../../lib/api-error';

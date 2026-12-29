@@ -9,7 +9,9 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { type Caller, TestDatabase, totp } from '../../../supabase/tests/harness.ts';
 import { startFakeClamd } from '../../api/test/fake-clamd.ts';
-import { DEMO_PROPERTY } from '../app/staff/design/documents/demo-property.ts';
+
+/** A draft that the browser tests upload papers to. */
+export const DEMO_PROPERTY = '00000000-0000-4000-8000-00000000000a';
 
 export const DEMO = {
   staff: {
@@ -17,6 +19,10 @@ export const DEMO = {
     '+201000000002': ['data_collector'],
     '+201000000003': ['coordinator'],
     '+201000000004': ['executive'],
+    '+201000000005': ['sales_manager'],
+    '+201000000006': ['system_reviewer'],
+    '+201000000007': ['executive', 'sales_manager'],
+    '+201000000008': ['data_collector'],
   } as Record<string, string[]>,
 };
 
@@ -25,6 +31,10 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000002': 'عمرو تجربة',
   '+201000000003': 'هدى تجربة',
   '+201000000004': 'كريم تجربة',
+  '+201000000005': 'نهى تجربة',
+  '+201000000006': 'دينا تجربة',
+  '+201000000007': 'ليلى تجربة',
+  '+201000000008': 'سيف تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -44,6 +54,13 @@ export async function startLocalBackend(port: number): Promise<void> {
   const db = await TestDatabase.create();
   await db.pg.exec(readFileSync(new URL('../../../supabase/seed.sql', import.meta.url), 'utf8'));
   const users = new Map<string, User>();
+  // Belongs to someone who has no login here, so that everyone else may review it.
+  await db.property(await db.staff('+201000000009', 'data_collector'), {
+    id: DEMO_PROPERTY,
+    area: 'nasr-city',
+  });
+  await db.admin(`update app.staff set active = false, deactivated_at = now()`);
+  await db.admin(`update app.property_private set represented = true`);
   for (const [phone, roles] of Object.entries(DEMO.staff)) {
     await db.staff(phone, ...roles);
     // The first login must create the link itself, as in real use.
@@ -57,11 +74,6 @@ export async function startLocalBackend(port: number): Promise<void> {
   await db.admin(`insert into app.staff_areas (staff_id, area_id)
     select sr.staff_id, a.id from app.staff_roles sr, app.areas a
     where sr.role = 'data_collector' and a.code = '10th-of-ramadan'`);
-  // No property exists before module 2.4, so the check that belongs to it is opened for one id.
-  await db.pg.exec(`create or replace function app.document_gate(
-      p_property uuid, p_deal uuid, p_kind text, p_write boolean) returns text
-    language sql stable set search_path = '' as
-    $$ select case when p_property = '${DEMO_PROPERTY}' then null else 'NOT_FOUND' end $$`);
   await startFakeClamd(3310);
   const files = new Map<string, { type: string; bytes: Buffer }>();
   const fileTokens = new Map<string, { path: string; until: number }>();

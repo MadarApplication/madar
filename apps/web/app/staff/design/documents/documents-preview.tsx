@@ -1,11 +1,9 @@
 'use client';
-import { DOCUMENT_KINDS, type DocumentKind, type DocumentView } from '@madar/contracts';
-import { Button, Columns, PageBody, PageHeader, Panel } from '@madar/ui';
-import { useState } from 'react';
-import { DocumentCard, DocumentSlot, type Step } from '../../../components/document-slot';
+import { type DocumentKind, type DocumentView } from '@madar/contracts';
+import { PageBody, PageHeader, Panel } from '@madar/ui';
+import { DocumentCard, type Step } from '../../../components/document-slot';
 import { ApiFailure } from '../../../lib/api';
 import { DesignFrame, useSay } from '../design-frame';
-import { DEMO_PROPERTY } from './demo-property';
 
 export function DocumentsPreview() {
   const say = useSay();
@@ -15,51 +13,13 @@ export function DocumentsPreview() {
         <PageHeader
           title={say('مستندات السجل', 'Papers of a record')}
           description={say(
-            'المكوّن اللي هيظهر في ملف العقار والصفقة. مفيش ملف بيتفتح قبل ما يعدّي الفحص.',
-            'What will appear in the record of a property and a deal. No file opens before its scan.',
+            'المكوّن اللي بيظهر في ملف العقار، وبعدين في الصفقة. مفيش ملف بيتفتح قبل ما يعدّي الفحص.',
+            'What appears in the record of a property, and later of a deal. No file opens before its scan.',
           )}
         />
-        <Columns>
-          <TryIt />
-          <States />
-        </Columns>
+        <States />
       </PageBody>
     </DesignFrame>
-  );
-}
-
-function TryIt() {
-  const say = useSay();
-  const [papers, setPapers] = useState<Partial<Record<DocumentKind, DocumentView>>>({});
-  return (
-    <Panel
-      flush
-      title={say('جرّبها بجد', 'Try it for real')}
-      aside={
-        <Button asChild size="sm">
-          <a href="/login">{say('تسجيل الدخول', 'Sign in')}</a>
-        </Button>
-      }
-    >
-      <Note>
-        {say(
-          'بعد تسجيل الدخول، الرفع والفتح بيعدّوا على الـ API الحقيقي. الفاحص نفسه هنا تقليد، وبيعرف فيروس التجربة والباسورد بس. برّه سيرفر التجربة الرفع مرفوض، لأن العقارات لسه ماتبنتش.',
-          'Once you sign in, uploading and opening go through the real API. The scanner here is an imitation that knows only the test virus and passwords. Outside the test server uploads are refused, because properties are not built yet.',
-        )}
-      </Note>
-      <Rows>
-        {DOCUMENT_KINDS.map((kind) => (
-          <DocumentSlot
-            key={kind}
-            recordType="property"
-            recordId={DEMO_PROPERTY}
-            kind={kind}
-            document={papers[kind] ?? null}
-            onChange={(document) => setPapers((now) => ({ ...now, [kind]: document }))}
-          />
-        ))}
-      </Rows>
-    </Panel>
   );
 }
 

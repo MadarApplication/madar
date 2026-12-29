@@ -1,6 +1,6 @@
 # 23 — Module 2.3 Report: Messaging Core
 
-Built on 29 December 2026 on the branch `feat/2.3-messaging`, on the development machine only. **Waiting for the owner's approval.** D-44 and D-45 were approved the same day, in [03](03-open-decisions.md).
+Built on 29 December 2026 on the branch `feat/2.3-messaging`, on the development machine only. **The owner approved it on 29 December 2026.** D-44 and D-45 were approved the same day, in [03](03-open-decisions.md).
 
 **No real message has been sent.** There is no Meta or Resend account in the project yet. Both are imitated from their documentation, and nothing was created in Cloudflare or Supabase.
 

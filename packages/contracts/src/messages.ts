@@ -12,6 +12,7 @@ export const FIELD_MESSAGES = {
   TOO_SHORT: 'اكتب تفاصيل أكتر',
   TOO_LONG: 'النص طويل زيادة',
   NUMBER_INVALID: 'اكتب رقم صحيح أكبر من صفر',
+  COUNT_INVALID: 'اكتب عدد صحيح، أو صفر',
   PRICE_INVALID: 'اكتب السعر بالجنيه، أرقام بس',
   CHOICE_REQUIRED: 'اختار من القايمة',
   REASON_REQUIRED: 'اكتب السبب',

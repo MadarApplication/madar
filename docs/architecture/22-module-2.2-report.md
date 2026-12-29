@@ -90,7 +90,7 @@ Customers appear in the log by account number and not by name.
 - A scan does not retry by itself before the queues of 2.3.
 - An upload that broke off is not cleaned up by itself. The file stays closed in quarantine.
 - The log has no search by text, no choice of exact dates and no export.
-- Public photos of listings, with their location removed, come with 2.4.
+- Public photos of listings, with their location removed, come with 2.6 (moved from 2.4, see [24](24-module-2.4-report.md) §7).
 
 ## 8. Security
 

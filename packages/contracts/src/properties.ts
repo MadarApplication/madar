@@ -70,14 +70,20 @@ const price = z.string().regex(/^[1-9]\d{0,14}$/, FIELD_MESSAGES.PRICE_INVALID);
 export const measures = z.object({
   areaM2: amount(99_999_999),
   heightM: amount(999).nullable(),
-  powerKva: z.number().int().positive().max(1_000_000).nullable(),
-  loadingDoors: z.number().int().min(0).max(999).nullable(),
+  powerKva: amount(1_000_000, 0).nullable(),
+  /** Zero is an answer here. */
+  loadingDoors: z
+    .number({ error: FIELD_MESSAGES.COUNT_INVALID })
+    .int(FIELD_MESSAGES.COUNT_INVALID)
+    .min(0, FIELD_MESSAGES.COUNT_INVALID)
+    .max(999, FIELD_MESSAGES.COUNT_INVALID)
+    .nullable(),
   frontageM: amount(99_999).nullable(),
 });
 export type Measures = z.infer<typeof measures>;
 
 const facts = z.object({
-  type: text(60),
+  type: z.string().min(1, FIELD_MESSAGES.CHOICE_REQUIRED).max(60),
   areaId: z.uuid(FIELD_MESSAGES.CHOICE_REQUIRED),
   name: z.string().trim().min(2, FIELD_MESSAGES.PROPERTY_NAME).max(120, FIELD_MESSAGES.TOO_LONG),
   landM2: amount(99_999_999).nullable(),

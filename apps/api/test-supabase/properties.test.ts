@@ -22,10 +22,10 @@ async function person(role: string) {
   await addAuthenticator(b);
   return b;
 }
-let mona: Browser, noha: Browser, ramy: Browser, dina: Browser, sara: Browser;
+let mona: Browser, noha: Browser, dina: Browser, sara: Browser;
 beforeAll(async () => {
   mona = await person('sales');
-  [noha, ramy] = [await person('sales_manager'), await person('sales_manager')];
+  noha = await person('sales_manager');
   [dina, sara] = [await person('system_reviewer'), await person('system_reviewer')];
 });
 

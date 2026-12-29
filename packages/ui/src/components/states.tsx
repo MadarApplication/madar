@@ -30,7 +30,7 @@ function StateFrame({
         <EmptyOrbit />
       )}
       <div className="max-w-md">
-        <h3 className="text-section font-semibold text-balance">{title}</h3>
+        <h2 className="text-section font-semibold text-balance">{title}</h2>
         {children && <div className="text-muted">{children}</div>}
       </div>
       {action}

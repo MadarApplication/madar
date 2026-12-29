@@ -12,13 +12,14 @@ import { api } from '../lib/api';
 
 export type Area = ReturnType<typeof useAreas>[number];
 
-export function useAreas() {
+export function useReference() {
   const { data } = useQuery({
     queryKey: ['reference'],
     queryFn: () => api('GET', '/reference', referenceResponse),
   });
-  return data?.areas ?? [];
+  return data;
 }
+export const useAreas = () => useReference()?.areas ?? [];
 
 export const localPhone = (phone: string) => phone.replace(/^\+20/, '0');
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';

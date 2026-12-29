@@ -67,16 +67,19 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### Properties and supply
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `GET /properties` | `property.update` | R1 | |
-| `POST /properties` | `property.create` | R1 **I** | Creates the default component; returns possible duplicates |
-| `GET /properties/{id}` | `property.update` | R1 | |
-| `PATCH /properties/{id}` | `property.update` | R1 | |
-| `PUT /properties/{id}/components` | `property.update` | R1 | 409 while a lock is active |
+| `GET /properties` | `property.update` or `property.source_approve` | R1 | Pages by number. `waiting=1` brings what waits for the caller. Never holds address, plot or owner |
+| `POST /properties` | `property.create` | R1 **I** | Creates the default component; possible duplicates are on the record |
+| `GET /properties/{id}` | `property.update` or `property.source_approve` | R1 | With what the caller may do now, and why not |
+| `PATCH /properties/{id}` | `property.update` | R1 | Draft or returned only |
+| `PUT /properties/{id}/components` | `property.update` | R1 | Parts and facilities together. 409 while a lock is active (3.1) |
 | `POST /properties/{id}/scopes` | `property.update` | R1 | Partial sale rejected |
+| `POST /properties/{id}/scopes/{scopeId}/price` | `property.update` | R1 | Added in 2.4. Allowed at any time |
+| `POST /properties/{id}/scopes/{scopeId}/remove` | `property.update` | R1 | Added in 2.4 |
 | `POST /properties/{id}/submit` | `property.create` | R1 | |
+| `POST /properties/{id}/reopen` | `property.update` | R1 | Added in 2.4. Needs a reason and starts both reviews again |
 | `POST /properties/{id}/reviews` | `property.review_first` or `property.review_second` | R1 | |
 | `POST /properties/{id}/source-changes` | `property.update` | R1 | |
-| `POST /source-changes/{id}/approve` | `property.source_approve` | R1 | |
+| `POST /source-changes/{id}/decide` | `property.source_approve` | R1 | Approve or refuse, by someone else |
 | `POST /properties/{id}/owner-consent/send` | `consent.request` | R1 **I** | |
 | `POST /properties/{id}/owner-consent/verify` | `consent.request` | R1 | Code typed by the collector; see T-07 |
 | `POST /properties/{id}/owner-consent/record` | `consent.request` | R1 | Verbal or refused |
@@ -156,7 +159,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### Documents, messaging, reporting, audit
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `POST /documents/uploads` | self | R1 | The body is the file. Permission is checked on the target record before the first byte. **Until 2.4 and 3.1 every record answers 404** |
+| `POST /documents/uploads` | self | R1 | The body is the file. Permission is checked on the target record before the first byte. **Until 3.1 every deal answers 404** |
 | `POST /documents/{id}/finalize` | self | R1 | Scans. `scanning` in the answer means: try again later |
 | `GET /documents/{id}` | self | R1 | State and details without the content |
 | `GET /documents/{id}/url` | self | R1 | 60-second link, audited |
@@ -167,7 +170,8 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /reports/sales` | `report.sales` | R1 | |
 | `PUT /reports/ad-spend` | `report.sales` | R1 | Managers only |
 | `GET /audit` | `audit.read` | R1 | No write or delete exists. Newest first, up to 100 at a time, with filters |
-| `GET /notifications` | self | R1 | |
+| `GET /notifications` | self | R1 | Newest first, with the number of unread ones |
+| `POST /notifications/read` | self | R1 | Added in 2.4. Up to one notice, so later ones stay unread |
 
 ### R2 and R3 portals
 | Endpoint | Access | Rel. | Notes |

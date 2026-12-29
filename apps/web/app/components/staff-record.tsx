@@ -23,7 +23,6 @@ import {
   DrawerForm,
   KeyValues,
   Ltr,
-  Notice,
   PhoneField,
   SidePanel,
   StatusTag,
@@ -41,8 +40,9 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { type FieldErrors, useForm, type UseFormRegisterReturn } from 'react-hook-form';
-import { useFailureText, useFieldText, useWords } from '../i18n/words';
-import { api, ApiFailure } from '../lib/api';
+import { useFieldText, useWords } from '../i18n/words';
+import { api } from '../lib/api';
+import { Failure, SaveButton } from './form-parts';
 import {
   type Area,
   localPhone,
@@ -66,13 +66,6 @@ export function StateTag({ member }: { member: StaffMember }) {
       return <StatusTag tone="neutral">{staff.former}</StatusTag>;
   }
 }
-
-function Failure({ error }: { error: Error | null }) {
-  const failureText = useFailureText();
-  return error && <Notice tone="danger" title={failureText(error)} />;
-}
-const isStale = (error: Error | null) =>
-  error instanceof ApiFailure && error.code === 'STALE_VERSION';
 
 /** Keeps the last value while the window that shows it is closing. */
 function useLast<T>(value: T | undefined): T | undefined {
@@ -327,27 +320,6 @@ function Access({
         {...register('areaIds')}
       />
     </>
-  );
-}
-
-function SaveButton({
-  error,
-  pending,
-  onStale,
-  children,
-}: {
-  error: Error | null;
-  pending: boolean;
-  onStale: () => unknown;
-  children: ReactNode;
-}) {
-  const words = useWords().staff;
-  return isStale(error) ? (
-    <Button onClick={() => onStale()}>{words.reload}</Button>
-  ) : (
-    <Button type="submit" variant="primary" loading={pending}>
-      {children}
-    </Button>
   );
 }
 

@@ -23,6 +23,11 @@ export function useFieldText() {
   };
 }
 
+export function useTypeName() {
+  const { propertyTypes } = useWords();
+  return (type: { code: string; nameAr: string }) => propertyTypes[type.code] ?? type.nameAr;
+}
+
 /** Areas are stored in Arabic. A code without an English name shows the Arabic one. */
 export function useAreaName() {
   const { areas } = useWords();
