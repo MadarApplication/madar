@@ -6,6 +6,7 @@ import type { OutgoingMessage } from '@madar/messaging';
 import { createApp } from '../src/app';
 import { readEnv } from '../src/env';
 import { clamdScanner } from '../src/gateways/clamd';
+import { whatsappWebhooks } from '@madar/messaging';
 import { supabaseAuth, supabaseDatabase, supabaseFiles } from '../src/gateways/supabase';
 import { createLogger } from '../src/lib/logger';
 import { Browser, codeIn, testEnv } from '../test/support';
@@ -17,6 +18,7 @@ export const env = readEnv({
   SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
 });
+export const META_SECRET = 'test-app-secret';
 export const sent: OutgoingMessage[] = [];
 export const logs: string[] = [];
 export const files = supabaseFiles(env);
@@ -30,7 +32,8 @@ const app = createApp({
   env,
   log: createLogger((_level, line) => logs.push(line)),
   channels: { whatsapp: { id: 'whatsapp', send }, email: { id: 'email', send } },
-  webhooks: {},
+  // Meta is imitated: the signature is checked as the real one is.
+  webhooks: { meta: whatsappWebhooks({ appSecret: META_SECRET, phoneNumberId: '777' }) },
   files,
   scanner,
   database: ({ requestId }) => supabaseDatabase(env, requestId),

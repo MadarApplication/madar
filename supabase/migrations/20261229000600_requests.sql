@@ -568,7 +568,7 @@ begin
     where app.may_see_lead('lead.read', l)
       and (l.stage not in ('deal', 'closed')) = p_open
       and (not p_mine or l.assignee_id = authz.staff_id()))
-  select jsonb_build_object('total', (select count(*) from found),
+  select jsonb_build_object('ok', true, 'total', (select count(*) from found),
     'leads', coalesce((select jsonb_agg(app.lead_row(l) order by x.created_at desc, x.id) from (
       select * from found order by created_at desc, id
       limit least(greatest(p_size, 1), 100)
@@ -593,7 +593,7 @@ begin
   perform app.expire_protections();
   perform app.write_audit('lead.read', 'lead', p_lead::text);
   return app.lead_row(l) || jsonb_build_object(
-    'version', l.version, 'closeReason', l.close_reason, 'verifiedAt', l.phone_verified_at,
+    'ok', true, 'version', l.version, 'closeReason', l.close_reason, 'verifiedAt', l.phone_verified_at,
     'knownName', (select name from app.contacts where id = l.contact_id),
     'listing', (select app.public_view(l.listing_id) where l.listing_id is not null),
     'request', (select jsonb_build_object(
@@ -623,7 +623,7 @@ begin
       'write', app.may_see_lead('lead.write', l) and l.stage not in ('deal', 'closed'),
       'qualify', authz.has_permission('lead.qualify') and l.stage = 'contacted',
       'assign', authz.has_permission('lead.assign') and l.stage not in ('deal', 'closed'),
-      'completeAck', authz.has_permission('ack.complete') and app.ack_state(l.id) = 'pending',
+      'completeAck', authz.has_permission('ack.complete') and coalesce(app.ack_state(l.id) = 'pending', false),
       'sendAck', authz.has_permission('ack.complete') and l.listing_id is not null
         and coalesce(app.ack_state(l.id), '') <> 'completed' and app.disclosure(l.listing_id) is not null,
       'decideClaim', authz.has_permission('protection.decide')),

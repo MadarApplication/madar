@@ -1,0 +1,155 @@
+import { createHmac } from 'node:crypto';
+import type { Disclosure, Lead, PropertyListings } from '@madar/contracts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { pdf } from '../test/files';
+import { type Browser, PUBLIC, STAFF } from '../test/support';
+import {
+  addAuthenticator,
+  addProperty,
+  addStaffMember,
+  api,
+  browser,
+  logs,
+  META_SECRET,
+  newPhone,
+  sql,
+} from './real';
+
+/** On a real PostgreSQL: a viewing is asked for, answered on WhatsApp, and protected. */
+async function person(role: string) {
+  const phone = newPhone();
+  addStaffMember(phone, role);
+  const b = browser(STAFF);
+  await b.login(api, phone, 'staff_login');
+  await addAuthenticator(b);
+  return b;
+}
+let noha: Browser, rima: Browser, dina: Browser, hoda: Browser;
+let slug: string;
+let privacyVersionId: string;
+
+beforeAll(async () => {
+  [noha, rima] = [await person('sales_manager'), await person('sales_manager')];
+  [dina, hoda] = [await person('system_reviewer'), await person('coordinator')];
+
+  const read = async (id: string) =>
+    (
+      await noha.call<{ version: number; scopes: { id: string }[]; documents: { id: string }[] }>(
+        'GET',
+        `/properties/${id}`,
+      )
+    ).data;
+  const { id } = (await addProperty(noha)).data;
+  const query = `recordType=property&recordId=${id}&kind=ownership`;
+  const sent = await noha.call<{ id: string }>('POST', `/documents/uploads?${query}`, pdf(id));
+  await noha.call('POST', `/documents/${sent.data.id}/finalize`);
+  const { version } = await read(id);
+  await noha.call('POST', `/properties/${id}/submit`, { version });
+  for (const reviewer of [dina, rima]) {
+    const p = await read(id);
+    await reviewer.call('POST', `/properties/${id}/reviews`, {
+      decision: 'approve',
+      version: p.version,
+      checklist: { ownership: true, owner: true, licence: 'not_needed' },
+      documentIds: p.documents.map((d) => d.id),
+    });
+  }
+  await noha.call('POST', `/properties/${id}/listings`, {
+    scopeId: (await read(id)).scopes[0]!.id,
+  });
+  const listing = async () =>
+    (await noha.call<PropertyListings>('GET', `/properties/${id}/listings`)).data.listings[0]!;
+  const { id: listingId, version: seen } = await listing();
+  const published = await noha.call('POST', `/listings/${listingId}/publish`, {
+    version: seen,
+    ownerAgreed: true,
+  });
+  expect(published.status, logs.join('\n')).toBe(200);
+  slug = (await listing()).slug;
+  const privacy = await browser(PUBLIC).call<{ id: string }>('GET', '/content/privacy/current');
+  privacyVersionId = privacy.data.id;
+});
+
+/** What Meta sends when the person presses "موافق" under our message. */
+async function answer(from: string, quoted: string) {
+  const body = JSON.stringify({
+    entry: [
+      {
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              metadata: { phone_number_id: '777' },
+              messages: [
+                {
+                  id: `wamid.${crypto.randomUUID()}`,
+                  from: from.slice(1),
+                  timestamp: String(Math.floor(Date.now() / 1000)),
+                  type: 'button',
+                  button: { text: 'موافق', payload: 'ack' },
+                  context: { id: quoted },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const signature = createHmac('sha256', META_SECRET).update(body).digest('hex');
+  const response = await api.fetch(
+    new Request(`${PUBLIC}/api/v1/webhooks/whatsapp`, {
+      method: 'POST',
+      body,
+      headers: { 'x-hub-signature-256': `sha256=${signature}` },
+    }),
+  );
+  expect(response.status, logs.join('\n')).toBe(200);
+}
+
+it('protects a client who asks twice at once and then agrees (BR-13, BR-50)', async () => {
+  const visitor = browser(PUBLIC);
+  const shown = await visitor.call<{ disclosure: Disclosure }>(
+    'GET',
+    `/public/listings/${slug}/disclosure`,
+  );
+  const phone = newPhone();
+  const form = () => ({
+    key: crypto.randomUUID(),
+    name: 'DEMO Client',
+    phone,
+    privacyVersionId,
+    disclosureHash: shown.data.disclosure.hash,
+    priorKnowledge: null,
+  });
+  const both = await Promise.all(
+    [form(), form()].map((body) =>
+      visitor.call('POST', `/public/listings/${slug}/viewing-requests`, body),
+    ),
+  );
+  expect(
+    both.map((r) => r.status),
+    logs.join('\n'),
+  ).toEqual([200, 200]);
+  sql(`do $$ begin
+    if (select count(*) from app.protections p join app.contacts c on c.id = p.contact_id
+        where c.phone_e164 = '${phone}') <> 1
+      or (select count(*) from app.leads l join app.contacts c on c.id = l.contact_id
+        where c.phone_e164 = '${phone}') <> 1
+      then raise exception 'expected one lead and one protection'; end if; end $$;`);
+
+  // The provider's answer to our own send is what gives the message its WhatsApp id.
+  const quoted = `wamid.ack-${phone}`;
+  sql(`update app.messages set provider_id = '${quoted}'
+       where recipient = '${phone}' and type = 'ack_disclosure';`);
+  await answer(phone, quoted);
+
+  const page = await hoda.call<{ leads: { id: string; phone: string }[] }>('GET', '/leads');
+  const mine = page.data.leads.find((l) => l.phone === phone)!;
+  const lead = await hoda.call<Lead>('GET', `/leads/${mine.id}`);
+  expect(lead.data, logs.join('\n')).toMatchObject({
+    ack: 'completed',
+    protection: { state: 'active' },
+    acknowledgment: { method: 'whatsapp_reply' },
+  });
+});

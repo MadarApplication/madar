@@ -31,6 +31,13 @@ export const ERRORS = {
   STAFF_INACTIVE: { status: 409, message: 'حساب الموظف ده موقوف' },
   STAFF_ACTIVE: { status: 409, message: 'حساب الموظف ده شغال بالفعل' },
   STAFF_HAS_OPEN_WORK: { status: 409, message: 'حوّل طلباته وصفقاته المفتوحة لحد تاني الأول' },
+  DISCLOSURE_CHANGED: {
+    status: 409,
+    message: 'بيانات العمولة اتغيرت. اقراها تاني قبل ما تبعت',
+  },
+  LEAD_CLOSED: { status: 409, message: 'الطلب ده اتقفل' },
+  LEAD_WRONG_STAGE: { status: 409, message: 'الطلب مش في المرحلة اللي تسمح بده' },
+  RATE_LIMITED: { status: 429, message: 'بعت طلبات كتير. جرّب بعد شوية' },
   KEY_REUSED: { status: 409, message: 'أول محاولة وصلت واتسجلت. افتحها من القايمة وعدّل فيها' },
   PROPERTY_LOCKED: {
     status: 409,
