@@ -14,6 +14,11 @@ const schema = z
     OTP_HMAC_KEY_ID: z.string().min(1),
     SMS_PROVIDER: z.enum(['log']),
     SMS_PART_COST_PIASTRES: z.coerce.number().int().positive(),
+    /** Host and port of ClamAV. Without a scanner every new file stays closed. */
+    SCANNER_ADDRESS: z
+      .string()
+      .regex(/^[a-z0-9.]+:\d+$/)
+      .optional(),
   })
   .superRefine((env, ctx) => {
     const fail = (path: string, message: string) =>
@@ -24,8 +29,16 @@ const schema = z
     if (env.APP_ENV !== 'development') {
       // `log` prints login codes. No real provider exists until decision D-20.
       if (env.SMS_PROVIDER === 'log') fail('SMS_PROVIDER', 'log is for development only');
-    } else if (!['127.0.0.1', 'localhost'].includes(new URL(env.SUPABASE_URL).hostname)) {
+      // Files would travel unencrypted. The deployed scanner is a container bound to the Worker.
+      if (env.SCANNER_ADDRESS) fail('SCANNER_ADDRESS', 'an address is for development only');
+      return;
+    }
+    const isLocal = (host: string | undefined) => ['127.0.0.1', 'localhost'].includes(host ?? '');
+    if (!isLocal(new URL(env.SUPABASE_URL).hostname)) {
       fail('SUPABASE_URL', 'development must use a local Supabase');
+    }
+    if (env.SCANNER_ADDRESS && !isLocal(env.SCANNER_ADDRESS.split(':')[0])) {
+      fail('SCANNER_ADDRESS', 'development must use a local scanner');
     }
   });
 

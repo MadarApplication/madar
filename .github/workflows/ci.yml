@@ -51,8 +51,15 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - run: corepack enable && pnpm install --frozen-lockfile
-      - run: $SUPABASE start -x studio,imgproxy,realtime,storage-api,logflare,vector,edge-runtime,postgres-meta,supavisor,mailpit
+      # It needs a minute to load its signatures, so it starts first and is waited for last.
+      - run: |
+          docker build --quiet --tag madar-clamav infra/clamav
+          docker run --detach --name clamav --publish 127.0.0.1:3310:3310 madar-clamav
+      - run: $SUPABASE start -x studio,imgproxy,realtime,logflare,vector,edge-runtime,postgres-meta,supavisor,mailpit
       - run: $SUPABASE db reset
+      - name: Wait for the scanner
+        timeout-minutes: 5
+        run: until printf 'zPING\0' | nc -w 3 127.0.0.1 3310 | grep -q PONG; do sleep 2; done
       # These keys belong to the throw-away database of this job.
       - run: |
           eval "$($SUPABASE status -o env | grep -E '^(PUBLISHABLE|SECRET)_KEY=')"

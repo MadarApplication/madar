@@ -27,6 +27,7 @@ describe('exposed surface', () => {
     const of = (role: string) => rows.filter((r) => r.role === role).map((r) => r.name);
     expect(of('anon')).toEqual(['api.content']);
     expect(of('authenticated')).toEqual([
+      'api.begin_document_upload',
       'api.begin_second_factor',
       'api.change_staff_phone',
       'api.complete_second_factor',
@@ -34,9 +35,12 @@ describe('exposed surface', () => {
       'api.create_staff',
       'api.current_policy',
       'api.deactivate_staff',
+      'api.get_document',
       'api.issue_policy_version',
+      'api.list_audit',
       'api.list_staff',
       'api.me',
+      'api.open_document',
       'api.reopen_staff',
       'api.reset_staff_authenticator',
       'api.update_staff',

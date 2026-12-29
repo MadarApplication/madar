@@ -2,6 +2,8 @@ import type { AppContext, Services } from './context';
 import { ApiError } from './lib/api-error';
 import { createRouter } from './lib/openapi';
 import { requestContext, sameOrigin, surface } from './middleware/request';
+import { auditRoutes } from './modules/audit/routes';
+import { documentRoutes } from './modules/documents/routes';
 import { identityRoutes } from './modules/identity/routes';
 import { referenceRoutes } from './modules/reference/routes';
 import { staffRoutes } from './modules/staff/routes';
@@ -37,6 +39,8 @@ export function createApp(services: Services) {
   app.route('/', identityRoutes);
   app.route('/', referenceRoutes);
   app.route('/', staffRoutes);
+  app.route('/', documentRoutes);
+  app.route('/', auditRoutes);
 
   if (services.env.APP_ENV === 'development') {
     app.doc31('/openapi.json', { openapi: '3.1.0', info: { title: 'Madar API', version: '1' } });

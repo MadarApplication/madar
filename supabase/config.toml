@@ -17,6 +17,11 @@ major_version = 17
 enabled = true
 sql_paths = ["./seed.sql"]
 
+# The buckets are made by a migration, so that every environment has the same ones.
+[storage]
+enabled = true
+file_size_limit = "20MiB"
+
 [auth]
 enabled = true
 site_url = "http://localhost:4300"

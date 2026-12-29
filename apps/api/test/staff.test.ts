@@ -1,6 +1,6 @@
 import { type Permission, ROLE_PERMISSIONS, STAFF_ROLES, type StaffRole } from '@madar/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type Browser, GOOD_TOTP, PUBLIC, STAFF, TestApi } from './support';
+import { type Browser, PUBLIC, raise, signInStaff, STAFF, TestApi } from './support';
 
 let api: TestApi;
 let boss: Browser;
@@ -11,18 +11,7 @@ beforeEach(async () => {
   boss = await signIn('+201000000001');
 });
 
-async function signIn(phone: string) {
-  const browser = api.browser(STAFF);
-  await browser.login(api, phone, 'staff_login');
-  await raise(browser);
-  return browser;
-}
-async function raise(browser: Browser) {
-  const setup = await browser.call<{ factorId: string }>('POST', '/staff/session/totp/setup');
-  const { factorId } = setup.data ?? {};
-  const raised = await browser.call('POST', '/staff/session/totp', { code: GOOD_TOTP, factorId });
-  expect(raised.status).toBe(200);
-}
+const signIn = (phone: string) => signInStaff(api, phone);
 const person = (phone: string, roles: StaffRole[] = ['coordinator'], areaIds: string[] = []) => ({
   phone,
   name: 'DEMO Person',
@@ -177,6 +166,12 @@ const ACCESS: Record<string, 'public' | 'self' | Permission> = {
   'POST /staff/{id}/authenticator/reset': 'staff.manage',
   'POST /staff/{id}/phone': 'staff.manage',
   'POST /staff/{id}/reopen': 'staff.manage',
+  // Permission belongs to the property or the deal: documents.test.ts walks through every role.
+  'POST /documents/uploads': 'self',
+  'POST /documents/{id}/finalize': 'self',
+  'GET /documents/{id}': 'self',
+  'GET /documents/{id}/url': 'self',
+  'GET /audit': 'audit.read',
 };
 const NOBODY = '00000000-0000-4000-8000-000000000000';
 /** Valid input, so that only permission can refuse. The person does not exist. */
