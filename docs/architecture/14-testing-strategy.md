@@ -114,7 +114,7 @@ Each runs 50 rounds with real parallel connections.
 | AT-64 | No contact row without a consent row |
 | AT-65 | Refused owner's name and phone are gone from every table |
 | AT-66 | As S8, plus cost cap alert, requests still saved at the cap, and **staff can still log in when the public reserve is empty** |
-| AT-67 | Script text is harmless; wrong type, oversize and test-virus files are blocked |
+| AT-67 | Script text is harmless; wrong type, oversize and test-virus files are blocked. *Files done in 2.2, against a real ClamAV and Storage in CI* |
 | AT-68 | Staff session without TOTP gets 403 everywhere |
 | AT-69 | Consent stores text, phone, time, channel |
 | AT-70 | Verbal or refused gives no owner line; state never appears in client responses |

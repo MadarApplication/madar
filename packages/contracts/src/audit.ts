@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
-export const AUDIT_RECORDS = ['account', 'staff', 'policy', 'document'] as const;
+/** What entries are about. Filters offer these; an entry may name something newer. */
+export const AUDIT_RECORDS = [
+  'account',
+  'staff',
+  'policy',
+  'document',
+  'property',
+  'deal',
+  'audit',
+] as const;
 export const AUDIT_RESULTS = ['ok', 'refused'] as const;
 
 export const auditQuery = z.object({
@@ -8,8 +17,8 @@ export const auditQuery = z.object({
   before: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   since: z.iso.datetime({ offset: true }).optional(),
-  /** Account id of whoever did it. */
-  actor: z.uuid().optional(),
+  /** Only what this staff member did. */
+  staff: z.uuid().optional(),
   recordType: z.enum(AUDIT_RECORDS).optional(),
   recordId: z.string().max(64).optional(),
   result: z.enum(AUDIT_RESULTS).optional(),

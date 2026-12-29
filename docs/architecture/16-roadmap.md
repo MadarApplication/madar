@@ -37,7 +37,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 | # | Module | Depends on |
 |---|---|---|
 | 2.1 | Reference data, areas, staff management. **Approved on 28 December 2026:** [18-module-2.1-report.md](18-module-2.1-report.md) | 1 |
-| 2.2 | Documents and scanning. Also: audit log screen (D-37) | 1 |
+| 2.2 | Documents and scanning. Also: audit log screen (D-37). **Built on the development machine, waiting for approval:** [22-module-2.2-report.md](22-module-2.2-report.md) | 1 |
 | 2.3 | Messaging core: SMS, WhatsApp transport, webhooks | 1 |
 | 2.4 | Properties, components, scopes, source, two-step review. Also: notifications (D-37) | 2.1, 2.2 |
 | 2.5 | Owner consent, agreements, broker terms, representation entered by staff | 2.3, 2.4 |

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { DOCUMENT_MAX_BYTES, type DocumentView } from '@madar/contracts';
+import { DOCUMENT_LINK_SECONDS, DOCUMENT_MAX_BYTES, type DocumentView } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bytes } from '../src/lib/file-check';
 import { eicar } from '../test/fake-clamd';
@@ -78,7 +78,7 @@ describe('a real scan', () => {
 });
 
 describe('from upload to opening', () => {
-  it('gives the same bytes back, as a download that no cache may keep', async () => {
+  it('gives the same bytes back, as a download that no cache keeps longer than the link works', async () => {
     const file = pdf('real');
     const sent = await upload(file);
     expect(sent.status, logs.join('\n')).toBe(200);
@@ -93,7 +93,11 @@ describe('from upload to opening', () => {
     expect(header('content-type')).toBe('application/pdf');
     expect(header('content-disposition')).toContain('attachment');
     expect(header('content-disposition')).toContain(`${sent.data.refNo}.pdf`);
-    expect(header('cache-control')).toMatch(/max-age=0|no-cache|no-store/);
+    // Supabase sends the end of the link as the end of any copy, whatever the file itself says.
+    expect(header('cache-control')).toBe('');
+    const copyLivesFor = (Date.parse(header('expires')) - Date.now()) / 1000;
+    expect(copyLivesFor).toBeGreaterThan(0);
+    expect(copyLivesFor).toBeLessThanOrEqual(DOCUMENT_LINK_SECONDS);
   });
 
   it('takes a file of the largest size, and nothing above it', async () => {

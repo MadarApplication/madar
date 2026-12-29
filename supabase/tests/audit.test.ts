@@ -62,9 +62,10 @@ describe('reading the audit log (BR-37)', () => {
       '245',
       '244',
     ]);
-    expect(
-      (await read({ actor: bossAccount })).entries.every((e) => e.actor?.id === bossAccount),
-    ).toBe(true);
+    const [me] = await db.admin(`select id from app.staff where account_id = $1`, [bossAccount]);
+    const mine = (await read({ staff: me!.id, limit: 100 })).entries;
+    expect(mine.length).toBe(100);
+    expect(mine.every((e) => e.actor?.id === bossAccount)).toBe(true);
     expect((await read({ result: 'refused' })).entries).toHaveLength(50);
     expect((await read({ record_type: 'policy', record_id: '7' })).entries).toHaveLength(1);
     expect((await read({ record_type: 'staff' })).entries).toEqual([]);

@@ -1,6 +1,6 @@
 'use client';
 import { ArrowUpDown, Columns3, ListFilter, Search, X } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useId } from 'react';
 import { cn } from '../lib/cn';
 import { useUiText } from '../lib/lang';
 import { Button } from './button';
@@ -66,7 +66,31 @@ export function SearchField({
   );
 }
 
-/** One question about the list, with any number of answers. Dashed until something is chosen. */
+/** Dashed until something is chosen. */
+function ChipButton({
+  label,
+  chosen,
+  active = chosen !== undefined,
+  ...props
+}: { label: string; chosen: string | undefined; active?: boolean } & ComponentProps<'button'>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        'inline-flex min-h-11 items-center gap-1.5 rounded-control border px-3 transition-colors md:min-h-9',
+        active
+          ? 'border-accent bg-accent-tint font-medium text-accent-text'
+          : 'border-dashed border-control text-muted hover:text-ink',
+      )}
+    >
+      <ListFilter aria-hidden className="size-4" />
+      {chosen === undefined ? label : `${label}: ${chosen}`}
+    </button>
+  );
+}
+
+/** One question about the list, with any number of answers. */
 export function FilterChip({
   label,
   options,
@@ -83,22 +107,11 @@ export function FilterChip({
   return (
     <Menu
       trigger={
-        <button
-          type="button"
-          className={cn(
-            'inline-flex min-h-11 items-center gap-1.5 rounded-control border px-3 transition-colors md:min-h-9',
-            chosen.length > 0
-              ? 'border-accent bg-accent-tint font-medium text-accent-text'
-              : 'border-dashed border-control text-muted hover:text-ink',
-          )}
-        >
-          <ListFilter aria-hidden className="size-4" />
-          {chosen.length === 0
-            ? label
-            : chosen.length === 1
-              ? `${label}: ${chosen[0]!.label}`
-              : text.filterCount(label, chosen.length)}
-        </button>
+        <ChipButton
+          label={chosen.length > 1 ? text.filterCount(label, chosen.length) : label}
+          chosen={chosen.length === 1 ? chosen[0]!.label : undefined}
+          active={chosen.length > 0}
+        />
       }
     >
       {options.map((o) => (
@@ -112,6 +125,33 @@ export function FilterChip({
           {o.label}
         </MenuCheck>
       ))}
+    </Menu>
+  );
+}
+
+const ANY = '';
+
+/** One question about the list, with one answer or none. */
+export function ChoiceChip({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: string; label: string }[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const text = useUiText();
+  const chosen = options.find((o) => o.value === value);
+  return (
+    <Menu trigger={<ChipButton label={label} chosen={chosen?.label} />}>
+      <MenuChoice
+        value={chosen?.value ?? ANY}
+        options={[{ value: ANY, label: text.all }, ...options]}
+        onChange={(next) => onChange(next === ANY ? null : next)}
+      />
     </Menu>
   );
 }

@@ -48,10 +48,7 @@ export function supabaseFiles(env: Env): FileStore {
   const status = (error: Error) => Number((error as { statusCode?: string }).statusCode);
   return {
     async quarantine(id, file, type) {
-      // Supabase's cache may go on serving a link after it has expired, unless the file itself
-      // says that it must not be cached. The copy inherits this.
-      const options = { contentType: type, cacheControl: '0', upsert: false };
-      const { error } = await quarantine.upload(id, file, options);
+      const { error } = await quarantine.upload(id, file, { contentType: type, upsert: false });
       if (error) throw failed('Storing the file', error);
     },
     async readQuarantined(id) {

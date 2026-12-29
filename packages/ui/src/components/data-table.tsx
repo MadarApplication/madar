@@ -59,6 +59,7 @@ export function DataTable<Row>({
   sort,
   onSort,
   paging,
+  older,
   open,
   selection,
   empty,
@@ -71,6 +72,8 @@ export function DataTable<Row>({
   sort?: Sort | null;
   onSort?: (sort: Sort) => void;
   paging?: { page: number; pageSize: number; total: number; onPage: (page: number) => void };
+  /** For a list without an end, such as a log: more rows are added below instead of pages. */
+  older?: { hasMore: boolean; loading: boolean; onMore: () => void };
   /** Makes the whole row open its record. */
   open?: {
     /** Read before the first cell, such as "open the record of". */
@@ -227,6 +230,18 @@ export function DataTable<Row>({
       {paging && (
         <div className="border-t border-line">
           <Pagination {...paging} />
+        </div>
+      )}
+      {older && (
+        <div className="flex min-h-13 flex-wrap items-center justify-between gap-2 border-t border-line px-3.5 py-2">
+          <p role="status" className="tabular text-caption text-muted">
+            {text.shown(rows.length)}
+          </p>
+          {older.hasMore && (
+            <Button size="sm" loading={older.loading} onClick={older.onMore}>
+              {text.older}
+            </Button>
+          )}
         </div>
       )}
     </div>

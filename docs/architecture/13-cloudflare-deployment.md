@@ -12,7 +12,7 @@ No Cloudflare or Supabase resource was created, changed or inspected during Phas
 | supabase-js | Uses `fetch`; [documented on Workers](https://developers.cloudflare.com/workers/databases/third-party-integrations/supabase/) | Default data path |
 | Direct Postgres | [Hyperdrive with the direct connection string](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/supabase/); [session advisory locks unsupported](https://developers.cloudflare.com/hyperdrive/reference/supported-databases-and-features/) | Alternative only |
 | Node APIs | Partial through `nodejs_compat`. No file system or native modules, so `sharp` and ClamAV cannot run in a Worker | Container for scanning |
-| Hashing | Web Crypto digests need the whole buffer | Size limit per file, or hashing in the scan container |
+| Hashing | Web Crypto digests need the whole buffer | Node's `crypto` hashes the file while it streams through the API (2.2) |
 | Queues | At least once; [retry delay up to 24 h](https://developers.cloudflare.com/queues/platform/limits/); [DLQ messages kept 4 days without a consumer](https://developers.cloudflare.com/queues/configuration/dead-letter-queues/) | Idempotent consumers; the DLQ has its own consumer |
 | Schedules | UTC | Jobs compute Cairo dates, including daylight saving |
 
@@ -46,6 +46,7 @@ Per-pull-request previews use the staging API and are not indexed by search engi
 |---|---|---|
 | `APP_ENV`, `PUBLIC_BASE_URL`, `STAFF_BASE_URL` | Variable | All |
 | `SUPABASE_URL` | Variable | API, worker |
+| `SCANNER_ADDRESS` | Variable, development only. Any other environment refuses to start with it until the scan container has a private binding | API |
 | `SUPABASE_PUBLISHABLE_KEY` | Secret (never sent to the browser) | API |
 | `SUPABASE_SECRET_KEY` | Secret | API code module, worker |
 | `OTP_HMAC_KEY`, `REQUEST_TOKEN_KEY` | Secret | API |

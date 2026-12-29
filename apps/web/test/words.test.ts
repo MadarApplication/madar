@@ -16,12 +16,13 @@ function texts(node: unknown, path = ''): [path: string, text: string][] {
   );
 }
 
+const folder = new URL('../../../supabase/migrations/', import.meta.url);
+const sql = readdirSync(folder)
+  .map((file) => readFileSync(new URL(file, folder), 'utf8'))
+  .join('\n');
+
 /** The codes one migration puts into a table, so that a new one cannot be forgotten here. */
 function seeded(table: string): string[] {
-  const folder = new URL('../../../supabase/migrations/', import.meta.url);
-  const sql = readdirSync(folder)
-    .map((file) => readFileSync(new URL(file, folder), 'utf8'))
-    .join('\n');
   const rows = new RegExp(`insert into (?:\\w+\\.)?${table}\\b[^;]*?values([^;]*);`, 'i').exec(sql);
   return [...(rows?.[1] ?? '').matchAll(/\(\s*'([a-z0-9-]+)'/g)].map((m) => m[1]!);
 }
@@ -47,6 +48,32 @@ describe('the English catalogue', () => {
     const codes = seeded(table);
     expect(codes.length).toBeGreaterThan(2);
     expect(codes.filter((code) => !names[code])).toEqual([]);
+  });
+});
+
+describe('the audit log', () => {
+  const unnamed = (codes: string[], list: 'actions' | 'reasons') =>
+    codes.filter((code) => !ar.audit[list][code] || !en.audit[list][code]);
+
+  it('has words for every action that the database writes', () => {
+    // Permissions, tables and alerts look the same, but are never written to the log.
+    const permissions = /has_permission\('[^']+'\)|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
+    const actions = sql
+      .replace(permissions, '')
+      .matchAll(/'((?!app\.|request\.|alert\.)[a-z_]+\.[a-z_]+)'/g);
+    const names = [...new Set([...actions].map((m) => m[1]!))];
+    expect(names).toContain('staff.create');
+    expect(names).toContain('document.open');
+    expect(unnamed(names, 'actions')).toEqual([]);
+  });
+  it('has words for every reason of a refusal', () => {
+    const refusals = [...sql.matchAll(/app\.refuse\(([^;]*);/g)].map((m) => m[1]!);
+    const codes = refusals.flatMap((text) =>
+      [...text.matchAll(/'([A-Z_]{3,})'/g)].map((m) => m[1]!),
+    );
+    expect(codes).toContain('FORBIDDEN');
+    expect(codes).toContain('DOCUMENT_BLOCKED');
+    expect(unnamed(codes, 'reasons')).toEqual([]);
   });
 });
 

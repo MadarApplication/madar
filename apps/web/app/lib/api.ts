@@ -57,11 +57,22 @@ export async function api<T extends z.ZodType>(
   body?: unknown,
 ): Promise<z.output<T>> {
   let response = await send(method, path, body);
-  if (response.status === 401) {
-    const failure = await toFailure(response);
-    if (failure.code !== 'SESSION_EXPIRED' || !(await refreshSession())) throw failure;
-    response = await send(method, path, body);
-  }
+  if (await renewSession(response)) response = await send(method, path, body);
+  return readAnswer(response, schema);
+}
+
+/** True when the session had only run out and works again, so that the same call can be repeated. */
+export async function renewSession(response: Response): Promise<boolean> {
+  if (response.status !== 401) return false;
+  const failure = await toFailure(response);
+  if (failure.code !== 'SESSION_EXPIRED' || !(await refreshSession())) throw failure;
+  return true;
+}
+
+export async function readAnswer<T extends z.ZodType>(
+  response: Response,
+  schema: T,
+): Promise<z.output<T>> {
   if (!response.ok) throw await toFailure(response);
   const parsed = success(schema).safeParse(await response.json().catch(() => null));
   if (!parsed.success) throw new ApiFailure('INTERNAL');

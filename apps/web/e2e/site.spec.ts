@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { totp } from '../../../supabase/tests/harness.ts';
-import { expectAccessible, expectNoSidewaysScroll, STAFF, watchConsole } from './helpers.ts';
+import { infectedPdf, lockedPdf, officeFile, pdf } from '../../api/test/files.ts';
+import {
+  expectAccessible,
+  expectNoSidewaysScroll,
+  openReady,
+  STAFF,
+  watchConsole,
+} from './helpers.ts';
 
 /** The development message channel prints texts to the API's log instead of sending them. */
 function codesSentTo(phone: string): string[] {
@@ -28,6 +35,9 @@ async function staffPassesCode(page: Page, phone: string) {
   await page.getByLabel('الكود', { exact: true }).fill(code);
   await page.getByRole('button', { name: 'دخول' }).click();
 }
+
+/** Set up by one test and used by a later one: an authenticator can be added only once. */
+let executiveSecret = '';
 
 async function logOut(page: Page) {
   await page.getByRole('button', { name: /^حسابي/ }).click();
@@ -177,7 +187,7 @@ test('staff need the second factor, and see navigation for their role only', asy
   await half.waitForURL(`${STAFF}/login`);
   await half.close();
 
-  await staffSetsUpApp(page);
+  executiveSecret = await staffSetsUpApp(page);
   await page.waitForURL(`${STAFF}/`);
   const nav = page.getByRole('navigation', { name: 'القائمة الرئيسية' });
   await expect(nav.getByText('سجل التدقيق')).toBeVisible();
@@ -431,4 +441,121 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   const people = /^.$|تجربة/u;
   const left = body.split('\n').filter((l) => /\p{Script=Arabic}/u.test(l) && !people.test(l));
   expect(left).toEqual([]);
+});
+
+test('a paper opens only after its scan, and the audit log tells who did what', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  // Nobody else can read the log, on its page or around it. The attempt itself is recorded.
+  const stranger = await (await browser.newContext()).newPage();
+  await staffPassesCode(stranger, '+201000000003');
+  await staffSetsUpApp(stranger);
+  await stranger.waitForURL(`${STAFF}/`);
+  await stranger.goto(`${STAFF}/audit`);
+  await expect(stranger.getByText('الصفحة دي مش ضمن صلاحياتك')).toBeVisible();
+  const headers = { 'x-madar-client': 'web' };
+  expect(
+    await stranger.evaluate(
+      async (sent) => (await fetch('/api/v1/audit', { headers: sent })).status,
+      headers,
+    ),
+  ).toBe(403);
+
+  const problems = watchConsole(page);
+  await staffPassesCode(page, '+201000000001');
+  await page.getByLabel('كود التطبيق').fill(totp(executiveSecret));
+  await page.getByRole('button', { name: 'دخول' }).click();
+  await page.waitForURL(`${STAFF}/`);
+
+  await openReady(page, `${STAFF}/design/documents`);
+  const papers = page.locator('section', {
+    has: page.getByRole('heading', { name: 'جرّبها بجد' }),
+  });
+  const send = (label: string, name: string, buffer: Buffer, mimeType = 'application/pdf') =>
+    papers.getByLabel(label).setInputFiles({ name, mimeType, buffer });
+
+  // What is wrong with a file is said beside it, and it can be corrected in the same place.
+  const word = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  await send('ارفع مستند الملكية', 'ownership.docx', officeFile(), word);
+  await expect(papers.getByRole('alert')).toContainText('الملف لازم يكون PDF');
+  // Named as a PDF, so only the API can tell.
+  await send('ارفع مستند الملكية', 'ownership.pdf', officeFile());
+  await expect(papers.getByRole('alert')).toContainText('الملف لازم يكون PDF');
+  const paper = pdf('DEMO ownership');
+  await send('ارفع مستند الملكية', 'ownership.pdf', paper);
+  await expect(papers.getByText('سليم')).toBeVisible();
+  await expect(papers.getByRole('alert')).toHaveCount(0);
+  await expect(papers).toContainText('سلمى تجربة');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    papers.getByRole('button', { name: 'نزّل الملف' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^DOC-.*\.pdf$/);
+  expect(readFileSync(await download.path())).toEqual(paper);
+  const reference = download.suggestedFilename().replace('.pdf', '');
+
+  // A virus and a password: closed for good, with the way forward beside them.
+  await send('ارفع العقد', 'contract.pdf', infectedPdf());
+  await expect(papers.getByText('فيه فيروس')).toBeVisible();
+  await expect(papers.getByRole('button', { name: 'نزّل الملف' })).toHaveCount(1);
+  await send('ارفع نسخة سليمة', 'contract.pdf', pdf('DEMO contract'));
+  await expect(papers.getByText('فيه فيروس')).toHaveCount(0);
+  await expect(papers.getByText('سليم')).toHaveCount(2);
+  await send('ارفع الترخيص', 'licence.pdf', lockedPdf());
+  await expect(papers.getByText('عليه باسورد')).toBeVisible();
+  await expectAccessible(page);
+
+  // The log, newest first.
+  const nav = page.getByRole('navigation', { name: 'القائمة الرئيسية' });
+  await page.goto(STAFF);
+  await nav.getByRole('link', { name: 'سجل التدقيق' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'سجل التدقيق' })).toBeVisible();
+  const log = page.getByRole('table', { name: 'أحداث السجل' });
+  await expect(log.getByRole('row').nth(1)).toContainText('فحص مستند');
+  await expect(log.getByRole('row').nth(1)).toContainText('السيستم');
+  await expect(log.getByRole('row').nth(1)).toContainText('عليه باسورد');
+  await expect(log.getByRole('row').nth(2)).toContainText('رفع مستند');
+  await expect(log.getByRole('row').nth(2)).toContainText('سلمى تجربة');
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'نوع السجل' }).click();
+  await page.getByRole('menuitemradio', { name: 'مستند' }).click();
+  await expect(page).toHaveURL(`${STAFF}/audit?type=document`);
+  const opened = log.getByRole('row', { name: /فتح مستند/ });
+  await expect(opened).toHaveCount(1);
+  await expect(opened).toContainText(reference);
+  await opened.getByRole('button').click();
+  const entry = page.getByRole('dialog', { name: 'فتح مستند' });
+  await expect(entry).toContainText('الإدارة العليا');
+  await expectAccessible(page);
+  await entry.getByRole('button', { name: 'كل أحداث السجل ده' }).click();
+  // Uploaded, scanned and opened: the whole life of one paper.
+  await expect(log.getByRole('row')).toHaveCount(4);
+  await page.getByRole('button', { name: 'شيل الفلاتر' }).click();
+
+  // Refusals, with their reason. The address alone brings the same view back.
+  await page.getByRole('button', { name: 'النتيجة' }).click();
+  await page.getByRole('menuitemradio', { name: 'اترفض' }).click();
+  const refused = log.getByRole('row').nth(1);
+  await expect(refused).toContainText('فتح سجل التدقيق');
+  await expect(refused).toContainText('هدى تجربة');
+  await refused.getByRole('button').click();
+  await expect(page.getByRole('dialog')).toContainText('خارج الصلاحيات');
+  await page.reload();
+  await expect(page.getByRole('dialog')).toContainText('خارج الصلاحيات');
+  await expect(page.getByRole('button', { name: 'النتيجة: اترفض' })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/audit', '/design/documents']) {
+    await page.goto(STAFF + path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page);
+  }
+  // The browser itself logs the refusal of the file that only looked like a PDF.
+  expect(problems.filter((p) => !/415/.test(p))).toEqual([]);
 });

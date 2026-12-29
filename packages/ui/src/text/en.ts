@@ -34,6 +34,12 @@ export const en: UiText = {
   next: 'Next',
   pages: 'List pages',
 
+  all: 'All',
+  shown: (n) => `${n} shown`,
+  older: 'Show older',
+  chooseFile: 'Choose a file or drop it here',
+  fileSize: (n, unit) => `${n} ${unit}`,
+
   unsavedTitle: 'You have unsaved changes',
   unsavedText: 'If you close now, what you typed is lost.',
   keepEditing: 'Keep editing',

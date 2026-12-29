@@ -152,6 +152,14 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 - **Scanner options:** ClamAV in a container (recommended: files stay in our accounts), or a third-party API (sends contracts to an outsider).
 - **Trade-offs:** A document is unusable until the scan finishes. The UI shows this state.
 - **Risks:** The scanner is down and uploads pile up, or its signatures are old. Mitigation: files stay in quarantine, staff see the delay, and signature age is monitored.
+- **As built in module 2.2:**
+  - **The file goes through our API** and not straight to Supabase, so the type, size and SHA-256 are taken from the bytes themselves while they pass. It is never held whole in memory.
+  - **`finalize` scans inside the request.** A 20 MB file took 2.4 seconds in CI to be stored, scanned and kept. If the scanner is away the file stays closed, and the next call tries again. A job that retries by itself comes with the queues of 2.3.
+  - **Only the answer `OK` of ClamAV counts as clean.** Signatures older than 7 days count as "scanner unavailable".
+  - **What stops a change to a stored file:** the code has no command to overwrite or delete one, uploads refuse an existing name, and the hash in the database shows any difference. An administrator of the Supabase project could still replace the object, and the hash would show it.
+  - **An infected or locked file stays in quarantine** and has no link.
+  - **A copy in a cache lives as long as the link.** Supabase sends the end of the link as `Expires` and ignores the cache setting of the file (read in its source for v1.112.34, and tested in CI). Its CDN exists only in the cloud, so this has to be checked again on staging.
+  - **Not built yet:** public photos (2.4), the nightly copy to R2 and the container on Cloudflare. The last two need cloud resources.
 
 ## ADR-012 — Asynchronous work: outbox + Cloudflare Queues
 

@@ -13,12 +13,12 @@ export const auditRoutes = createRouter().openapi(
     responses: responses(auditPage, 'One page. Send `nextBefore` as `before` for the next one.'),
   }),
   async (c) => {
-    const { before, limit, since, actor, recordType, recordId, result } = c.req.valid('query');
+    const { before, limit, since, staff, recordType, recordId, result } = c.req.valid('query');
     const page = await runAsUser<AuditPage>(c, 'list_audit', {
       p_before: before ?? null,
       p_limit: limit,
       p_since: since ?? null,
-      p_actor: actor ?? null,
+      p_staff: staff ?? null,
       p_record_type: recordType ?? null,
       p_record_id: recordId ?? null,
       p_result: result ?? null,

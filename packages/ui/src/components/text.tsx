@@ -52,3 +52,14 @@ export function formatDate(value: string | Date, lang: Lang, style: keyof typeof
 export function DateText({ value, as = 'date' }: { value: string; as?: keyof typeof STYLES }) {
   return <time dateTime={value}>{formatDate(value, useLang(), as)}</time>;
 }
+
+/** The size of a file, short enough to compare: 840 KB, 2.4 MB. */
+export function FileSize({ bytes }: { bytes: number }) {
+  const { fileSize } = useUiText();
+  const kilobytes = Math.max(1, Math.round(bytes / 1024));
+  const text =
+    kilobytes < 1024
+      ? fileSize(String(kilobytes), 'KB')
+      : fileSize(String(Number((bytes / 1024 ** 2).toFixed(1))), 'MB');
+  return <span className="tabular whitespace-nowrap">{text}</span>;
+}

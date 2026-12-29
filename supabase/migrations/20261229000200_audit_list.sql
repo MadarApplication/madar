@@ -17,7 +17,7 @@ end $$;
 -- Newest first. `p_before` is the id of the last row already seen: rows added meanwhile change nothing.
 create function api.list_audit(
   p_before bigint default null, p_limit int default 50, p_since timestamptz default null,
-  p_actor uuid default null, p_record_type text default null, p_record_id text default null,
+  p_staff uuid default null, p_record_type text default null, p_record_id text default null,
   p_result text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -39,7 +39,7 @@ begin
     select * from app.audit_log a
     where (p_before is null or a.id < p_before)
       and (p_since is null or a.at >= p_since)
-      and (p_actor is null or a.actor_account_id = p_actor)
+      and (p_staff is null or a.actor_account_id = (select s.account_id from app.staff s where s.id = p_staff))
       and (p_record_type is null or a.record_type = p_record_type)
       and (p_record_id is null or a.record_id = p_record_id)
       and (p_result is null or a.result = p_result)

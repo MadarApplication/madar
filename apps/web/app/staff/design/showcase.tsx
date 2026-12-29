@@ -4,6 +4,7 @@ import {
   AppWindow,
   Building2,
   CalendarCheck,
+  FileCheck,
   Handshake,
   House,
   Inbox,
@@ -86,6 +87,15 @@ function Screens() {
       icon: Handshake,
       title: say('الصفقات', 'Deals'),
       text: say('بعين مدير المبيعات.', 'As a sales manager sees it.'),
+    },
+    {
+      href: '/design/documents',
+      icon: FileCheck,
+      title: say('المستندات', 'Documents'),
+      text: say(
+        'كل حالات الملف، ومكان تجرّب فيه الرفع.',
+        'Every state of a file, and a place to try an upload.',
+      ),
     },
     {
       href: '/design/staff',

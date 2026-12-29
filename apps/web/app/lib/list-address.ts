@@ -40,7 +40,7 @@ export function readList(
 type Changes = Record<string, string | string[] | null>;
 
 /** The record that is open beside a list. */
-const RECORDS = ['person', 'request', 'viewing', 'property'];
+const RECORDS = ['person', 'request', 'viewing', 'property', 'entry'];
 
 /** A change of anything except the page or the open record starts again from the first page. */
 export function writeList(current: URLSearchParams, changes: Changes): URLSearchParams {

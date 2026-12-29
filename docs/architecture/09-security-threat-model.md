@@ -35,13 +35,13 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 | T-12 | Replay of webhooks or commands | Signature on the raw body, unique provider event IDs, idempotency keys | Low |
 | T-13 | Two deals at once, double collection, double approval | Row locks, unique indexes, amount check inside the lock | Low |
 | T-14 | Contract swapped after approval | SHA-256 per version, approval and receipt tied to the version ID | Low |
-| T-15 | Malicious upload | Size and type limits, magic bytes, scan, quarantine, download with `Content-Disposition: attachment` | Low |
+| T-15 | Malicious upload | Size and type limits, magic bytes, scan, quarantine, download with `Content-Disposition: attachment`. *Built in 2.2.* A new virus that the signatures do not know yet still passes | Low |
 | T-16 | Stored script injection | React escaping, no raw HTML, strict CSP, server length limits | Low |
 | T-17 | Session theft | HttpOnly host-only cookies, separate staff host, `aal2`, short access token, revoke on deactivation | Low |
 | T-18 | Request forgery | SameSite, `Origin` check, custom header | Low |
 | T-19 | Employee exports the client list before leaving | Area scoping, no bulk export in R1, audited reads of contact details, alert on unusual volume, instant deactivation | Medium |
 | T-20 | Secret leak | Cloudflare Secrets per environment, secret scanning in CI, build test that browser bundles contain no secret names | Low |
-| T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (export not built yet) | Medium: detectable, not preventable |
+| T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (sealing on a schedule and the export are not built yet) | Medium: detectable, not preventable |
 | T-22 | Personal data in logs, queues or error reports | IDs only in queues and audit; logger redaction | Low |
 | T-23 | Forged paper ACK | Scan required, recorded by name, approver sees the method, paper methods reported separately | Medium |
 | T-24 | **Exhausting the daily message budget so that staff cannot log in** | Staff login has its own reserve that public traffic cannot touch; WhatsApp authentication template as a second path; open staff sessions keep working; alert at 80% | Low |

@@ -1,12 +1,15 @@
 /**
  * A stand-in for Supabase, for browser tests on a machine without Docker. The Data API part runs
  * the real migrations and functions in an in-process PostgreSQL. The Auth part only imitates the
- * few endpoints we call, so passing tests here do NOT prove behaviour of the real Auth server.
+ * few endpoints we call, and so do Storage and the malware scanner. Passing tests here do NOT prove
+ * how the real ones behave: `test:supabase` does that.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { type Caller, TestDatabase, totp } from '../../../supabase/tests/harness.ts';
+import { startFakeClamd } from '../../api/test/fake-clamd.ts';
+import { DEMO_PROPERTY } from '../app/staff/design/documents/demo-property.ts';
 
 export const DEMO = {
   staff: {
@@ -33,6 +36,8 @@ interface User {
 }
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+/** A download name marks a file. Everything else is JSON. */
+type Answer = [status: number, content: unknown, download?: string];
 type Claims = { sub: string; aal: 'aal1' | 'aal2' };
 
 export async function startLocalBackend(port: number): Promise<void> {
@@ -52,6 +57,14 @@ export async function startLocalBackend(port: number): Promise<void> {
   await db.admin(`insert into app.staff_areas (staff_id, area_id)
     select sr.staff_id, a.id from app.staff_roles sr, app.areas a
     where sr.role = 'data_collector' and a.code = '10th-of-ramadan'`);
+  // No property exists before module 2.4, so the check that belongs to it is opened for one id.
+  await db.pg.exec(`create or replace function app.document_gate(
+      p_property uuid, p_deal uuid, p_kind text, p_write boolean) returns text
+    language sql stable set search_path = '' as
+    $$ select case when p_property = '${DEMO_PROPERTY}' then null else 'NOT_FOUND' end $$`);
+  await startFakeClamd(3310);
+  const files = new Map<string, { type: string; bytes: Buffer }>();
+  const fileTokens = new Map<string, { path: string; until: number }>();
   const linkTokens = new Map<string, string>();
   const refreshTokens = new Map<string, Claims>();
 
@@ -185,8 +198,51 @@ export async function startLocalBackend(port: number): Promise<void> {
     }
   }
 
+  /** Only the calls that our API makes, and the signed link that a browser opens. */
+  function storage(method: string, url: URL, type: string, sent: Buffer): Answer {
+    const path = url.pathname.replace('/storage/v1/object/', '');
+    // Storage puts the real status inside the body of a 400.
+    const refused = (statusCode: string): Answer => [400, { statusCode, message: statusCode }];
+    const json = () => JSON.parse(sent.toString()) as Record<string, unknown>;
+    if (method === 'POST' && path === 'copy') {
+      const { bucketId, sourceKey, destinationBucket, destinationKey } = json() as Record<
+        string,
+        string
+      >;
+      const file = files.get(`${bucketId}/${sourceKey}`);
+      const target = `${destinationBucket}/${destinationKey}`;
+      if (!file || files.has(target)) return refused(file ? '409' : '404');
+      files.set(target, file);
+      return [200, { Key: target }];
+    }
+    if (method === 'DELETE') {
+      for (const key of json().prefixes as string[]) files.delete(`${path}/${key}`);
+      return [200, []];
+    }
+    if (path.startsWith('sign/')) {
+      const target = path.replace('sign/', '');
+      if (method === 'POST') {
+        const token = randomUUID();
+        const until = Date.now() + Number(json().expiresIn) * 1000;
+        fileTokens.set(token, { path: target, until });
+        return [200, { signedURL: `/object/sign/${target}?token=${token}` }];
+      }
+      const link = fileTokens.get(url.searchParams.get('token') ?? '');
+      if (link?.path !== target || link.until < Date.now()) return refused('400');
+      return [200, files.get(target)!, url.searchParams.get('download')!];
+    }
+    if (method === 'POST') {
+      if (files.has(path)) return refused('409');
+      files.set(path, { type, bytes: sent });
+      return [200, { Id: randomUUID(), Key: path }];
+    }
+    const file = files.get(path);
+    return file ? [200, file, ''] : refused('404');
+  }
+
   createServer((request, response) => {
-    const { pathname } = new URL(request.url!, 'http://local');
+    const url = new URL(request.url!, 'http://local');
+    const { pathname } = url;
     const chunks: Buffer[] = [];
     request.on('data', (c: Buffer) => chunks.push(c));
     request.on('end', () => {
@@ -194,6 +250,25 @@ export async function startLocalBackend(port: number): Promise<void> {
         let status = 200;
         let answer: unknown;
         try {
+          if (pathname.startsWith('/storage/')) {
+            const type = request.headers['content-type'] ?? '';
+            const [code, content, download] = storage(
+              request.method!,
+              url,
+              type,
+              Buffer.concat(chunks),
+            );
+            if (download === undefined) {
+              response.writeHead(code, { 'content-type': 'application/json' });
+              return void response.end(JSON.stringify(content));
+            }
+            const file = content as { type: string; bytes: Buffer };
+            response.writeHead(code, {
+              'content-type': file.type,
+              ...(download && { 'content-disposition': `attachment; filename="${download}"` }),
+            });
+            return void response.end(file.bytes);
+          }
           const text = Buffer.concat(chunks).toString();
           const body = (text ? JSON.parse(text) : {}) as Record<string, string>;
           const bearer = request.headers.authorization?.split('.')[1];

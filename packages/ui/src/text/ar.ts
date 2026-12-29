@@ -31,6 +31,12 @@ export const ar = {
   next: 'التالي',
   pages: 'صفحات القايمة',
 
+  all: 'الكل',
+  shown: (n: number) => `ظاهر ${n}`,
+  older: 'عرض الأقدم',
+  chooseFile: 'اختار ملف أو اسحبه هنا',
+  fileSize: (n: string, unit: 'KB' | 'MB') => `${n} ${unit === 'MB' ? 'ميجا' : 'كيلو'}`,
+
   unsavedTitle: 'فيه حاجات ماتحفظتش',
   unsavedText: 'لو قفلت دلوقتي، اللي كتبته هيضيع.',
   keepEditing: 'كمّل كتابة',
