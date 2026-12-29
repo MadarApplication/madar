@@ -55,7 +55,7 @@ One new table, `property_types`. New columns `accounts.login_key` and `staff.ver
 
 ## 7. Known limits
 
-- A deactivated account cannot be reopened, and a work number cannot change (D-27).
+- A deactivated account cannot be reopened, and a work number cannot change (D-27). *Both work since UI-1.*
 - The list of areas changes by migration in R1. The settings screen is R3.
 - The person is not told by message that their login was reset. Messaging arrives in 2.3.
 
@@ -67,7 +67,7 @@ One new table, `property_types`. New columns `accounts.login_key` and `staff.ver
 
 ## 9. Remaining
 
-1. Reopening an account and changing a work number (D-27, approved).
+1. ~~Reopening an account and changing a work number (D-27, approved).~~ Done with UI-1.
 2. A first run of the new CI job.
 
 ## 10. Recommended next step

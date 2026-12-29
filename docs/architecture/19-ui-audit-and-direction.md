@@ -1,6 +1,6 @@
 # 19 — UI Audit and Design Direction (UI-0)
 
-**Status: approved by the owner on 28 December 2026, with every recommendation in §1.** UI-1 was authorised the same day, on the development machine only. This document replaces the visual parts of [11](11-design-system.md) and updates [12](12-ui-ux-architecture.md); both are rewritten at the end of UI-1.
+**Status: approved by the owner on 28 December 2026, with every recommendation in §1.** UI-1 was authorised the same day, on the development machine only. This document replaces the visual parts of [11](11-design-system.md) and updates [12](12-ui-ux-architecture.md); both were rewritten at the end of UI-1. The findings and plans below are kept as they were approved.
 
 Source: the owner's brief of 28 December 2026, "Premium Enterprise SaaS UI/UX & Design System Implementation". The design stages are called **UI-0 to UI-5** here, so they are not confused with the engineering phases in [16](16-roadmap.md).
 

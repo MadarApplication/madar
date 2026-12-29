@@ -313,7 +313,7 @@ Each one: derive actor → check permission and `aal2` → lock → validate →
 
 | Function | Locks | Rejects with |
 |---|---|---|
-| `create_staff`, `update_staff`, `deactivate_staff`, `reset_staff_authenticator` | One lock for all staff commands | `SELF_CHANGE`, `PHONE_IN_USE`, `AREA_REQUIRED`, `STALE_VERSION`, `STAFF_INACTIVE`, `STAFF_HAS_OPEN_WORK` |
+| `create_staff`, `update_staff`, `deactivate_staff`, `reopen_staff`, `change_staff_phone`, `reset_staff_authenticator` | One lock for all staff commands | `SELF_CHANGE`, `PHONE_IN_USE`, `AREA_REQUIRED`, `STALE_VERSION`, `STAFF_INACTIVE`, `STAFF_ACTIVE`, `STAFF_HAS_OPEN_WORK` |
 | `submit_viewing_request` | Contact + property | Never on code failure |
 | `verify_otp` | Challenge row `FOR UPDATE` | Wrong, expired, attempts used |
 | `record_attendance` | Viewing | `ACK_PENDING`, wrong code |

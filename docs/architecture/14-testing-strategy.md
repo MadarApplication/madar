@@ -11,7 +11,8 @@ The spec is explicit: a passing prototype test does not prove a server rule. Eve
 | RLS | Same, one session per role | Rows and functions visible to each role |
 | API | Vitest with Hono in workerd | Contracts, permissions, errors |
 | Concurrency | Parallel real connections | Locks, codes, receipts |
-| Component | Testing Library, axe | States, keyboard, RTL |
+| Component | axe and Playwright on `/design` | States, keyboard, both directions, languages and themes, 360 to 1920 px |
+| Words and colours | Vitest | Both catalogues complete, no Arabic left in English, contrast of every pair in both themes |
 | End to end | Playwright | Main journeys, mobile and desktop |
 
 **Since Phase 1** database and API tests run the real migrations on PGlite, an embedded PostgreSQL. They need nothing installed and finish in seconds. PGlite has one connection and its `auth` is a small stand-in, so a second suite, `test:supabase`, covers login, access through the Data API and the races on a **real Supabase**. Browser tests imitate Supabase Auth. CI runs both.
