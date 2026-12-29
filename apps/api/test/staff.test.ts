@@ -146,7 +146,7 @@ describe('staff management', () => {
 });
 
 /** 08-api-inventory.md, in code. A new endpoint fails the first test until it is listed here. */
-const ACCESS: Record<string, 'public' | 'self' | Permission> = {
+const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /otp/send': 'public',
   'POST /otp/verify': 'public',
   'POST /session/refresh': 'self',
@@ -172,15 +172,66 @@ const ACCESS: Record<string, 'public' | 'self' | Permission> = {
   'GET /documents/{id}': 'self',
   'GET /documents/{id}/url': 'self',
   'GET /audit': 'audit.read',
+  // Which property and which of its owners: supabase/tests/properties.test.ts.
+  'GET /properties': ['property.update', 'property.source_approve'],
+  'GET /properties/{id}': ['property.update', 'property.source_approve'],
+  'POST /properties': 'property.create',
+  'PATCH /properties/{id}': 'property.update',
+  'PUT /properties/{id}/components': 'property.update',
+  'POST /properties/{id}/scopes': 'property.update',
+  'POST /properties/{id}/scopes/{scopeId}/price': 'property.update',
+  'POST /properties/{id}/scopes/{scopeId}/remove': 'property.update',
+  'POST /properties/{id}/submit': 'property.create',
+  'POST /properties/{id}/reopen': 'property.update',
+  'POST /properties/{id}/reviews': ['property.review_first', 'property.review_second'],
+  'POST /properties/{id}/source-changes': 'property.update',
+  'POST /source-changes/{id}/decide': 'property.source_approve',
+  'GET /notifications': 'self',
+  'POST /notifications/read': 'self',
 };
 const NOBODY = '00000000-0000-4000-8000-000000000000';
-/** Valid input, so that only permission can refuse. The person does not exist. */
+const facts = {
+  type: 'warehouse',
+  areaId: NOBODY,
+  name: 'DEMO',
+  landM2: null,
+  specs: {},
+  address: null,
+  plot: null,
+  ownerName: null,
+  ownerPhone: null,
+  ownerInformed: false,
+  represented: false,
+  location: null,
+};
+const measures = {
+  areaM2: 1,
+  heightM: null,
+  powerKva: null,
+  loadingDoors: null,
+  frontageM: null,
+};
+/** Valid input, so that only permission can refuse. The person and the property do not exist. */
 const BODIES: Record<string, unknown> = {
   'POST /policy/versions': { values: { nonsense: 1 }, reason: 'walk test' },
   'POST /staff': person('01000000099'),
   'PATCH /staff/{id}': { version: 1, name: 'DEMO', roles: ['finance'], areaIds: [] },
   'POST /staff/{id}/phone': { version: 1, phone: '01000000098' },
   'POST /staff/{id}/reopen': { version: 1, ...person('01000000098') },
+  'POST /properties': { ...facts, source: 'collector', measures, offers: [] },
+  'PATCH /properties/{id}': { ...facts, version: 1 },
+  'PUT /properties/{id}/components': {
+    version: 1,
+    components: [{ ...measures, id: null, name: 'A', kind: 'unit' }],
+    facilities: [],
+  },
+  'POST /properties/{id}/scopes': { operation: 'rent', part: null, price: null },
+  'POST /properties/{id}/scopes/{scopeId}/price': { price: '1' },
+  'POST /properties/{id}/submit': { version: 1 },
+  'POST /properties/{id}/reopen': { version: 1, reason: 'DEMO' },
+  'POST /properties/{id}/reviews': { version: 1, decision: 'return', notes: 'DEMO' },
+  'POST /properties/{id}/source-changes': { source: 'owner', staffId: null, reason: 'DEMO' },
+  'POST /source-changes/{id}/decide': { approve: true },
 };
 
 describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
@@ -205,17 +256,30 @@ describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
       );
       browsers.set(role, await signIn(phone));
     }
+    // Everyone covers one area, so that an area can refuse nobody here.
+    await api.db.admin(
+      `insert into app.staff_areas (staff_id, area_id)
+       select s.id, a.id from app.staff s, app.areas a where a.code = '10th-of-ramadan'`,
+    );
+    const [area] = await api.db.admin<{ id: string }>(
+      `select id from app.areas where code = '10th-of-ramadan'`,
+    );
     const wrong: string[] = [];
     for (const [endpoint, access] of Object.entries(ACCESS)) {
       if (access === 'public' || access === 'self') continue;
       const [method, path] = endpoint.split(' ') as [string, string];
-      const target = path.replace('{id}', NOBODY);
+      const target = path.replaceAll(/\{\w+\}/g, NOBODY);
+      const body =
+        endpoint === 'POST /properties'
+          ? { ...(BODIES[endpoint] as object), areaId: area!.id }
+          : BODIES[endpoint];
+      const key = { 'idempotency-key': NOBODY };
       for (const [role, browser] of browsers) {
-        const { code } = await browser.call(method, target, BODIES[endpoint]);
-        const allowed = access in ROLE_PERMISSIONS[role];
+        const { code } = await browser.call(method, target, body, key);
+        const allowed = [access].flat().some((p) => p in ROLE_PERMISSIONS[role]);
         if (allowed === (code === 'FORBIDDEN')) wrong.push(`${role} ${endpoint}: ${code}`);
       }
-      const stranger = await api.browser(STAFF).call(method, target, BODIES[endpoint]);
+      const stranger = await api.browser(STAFF).call(method, target, body, key);
       if (stranger.status !== 401) wrong.push(`no session ${endpoint}: ${stranger.status}`);
     }
     expect(wrong).toEqual([]);

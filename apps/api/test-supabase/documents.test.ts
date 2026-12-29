@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { DOCUMENT_LINK_SECONDS, DOCUMENT_MAX_BYTES, type DocumentView } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bytes } from '../src/lib/file-check';
@@ -7,6 +6,8 @@ import { infectedPdf, jpeg, lockedPdf, officeFile, pdf, png } from '../test/file
 import { type Browser, STAFF } from '../test/support';
 import {
   addAuthenticator,
+  addProperty,
+  addStaffMember,
   api,
   browser,
   direct,
@@ -19,29 +20,17 @@ import {
 import { Buffer } from '../test/buffer';
 
 /** What only a real Storage and a real ClamAV can show (ADR-011, D-22, D-28). */
-const PROPERTY = '00000000-0000-4000-8000-00000000000a';
+let PROPERTY: string;
 const stream = (content: Uint8Array) => new Response(content).body as Bytes;
-
-/** Runs as the database owner. There is no property yet, so the test opens the gate for one. */
-const sql = (text: string) =>
-  execFileSync('docker', ['exec', '-i', 'supabase_db_madar', 'psql', '-qU', 'postgres'], {
-    input: `\\set ON_ERROR_STOP on\n${text}`,
-  });
 
 let staff: Browser;
 beforeAll(async () => {
   const phone = newPhone();
-  sql(`
-    create or replace function app.document_gate(p_property uuid, p_deal uuid, p_kind text, p_write boolean)
-      returns text language sql stable set search_path = '' as
-      $$ select case when p_property is distinct from '${PROPERTY}' then 'NOT_FOUND' end $$;
-    with c as (insert into app.contacts (phone_e164, name) values ('${phone}', 'DEMO') returning id),
-      a as (insert into app.accounts (contact_id, kind) select id, 'staff' from c returning id),
-      s as (insert into app.staff (account_id) select id from a returning id)
-    insert into app.staff_roles (staff_id, role) select id, 'sales_manager' from s;`);
+  addStaffMember(phone, 'sales_manager');
   staff = browser(STAFF);
   await staff.login(api, phone, 'staff_login');
   await addAuthenticator(staff);
+  PROPERTY = (await addProperty(staff)).data.id;
 });
 
 const upload = async (file: Uint8Array | ReadableStream) => {

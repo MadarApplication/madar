@@ -9,6 +9,18 @@ export const FIELD_MESSAGES = {
   AREA_REQUIRED: 'المبيعات وجامع البيانات لازم يبقى ليهم منطقة واحدة على الأقل',
   PHONE_INVALID: 'اكتب رقم موبايل مصري صحيح، زي 01012345678',
   CODE_INVALID: 'الكود 6 أرقام',
+  TOO_SHORT: 'اكتب تفاصيل أكتر',
+  TOO_LONG: 'النص طويل زيادة',
+  NUMBER_INVALID: 'اكتب رقم صحيح أكبر من صفر',
+  PRICE_INVALID: 'اكتب السعر بالجنيه، أرقام بس',
+  CHOICE_REQUIRED: 'اختار من القايمة',
+  REASON_REQUIRED: 'اكتب السبب',
+  PROPERTY_NAME: 'اكتب اسم يعرّف الفريق بالعقار',
+  OWNER_NAME: 'اكتب اسم المالك',
+  OWNER_INFORMED: 'لازم المالك يكون عارف إن رقمه معانا وليه',
+  PART_NAME: 'اكتب الاسم',
+  PART_NAME_TWICE: 'فيه جزء تاني بنفس الاسم',
+  SALE_WHOLE: 'البيع للعقار كله بس',
 } as const;
 export type FieldMessage = keyof typeof FIELD_MESSAGES;
 
