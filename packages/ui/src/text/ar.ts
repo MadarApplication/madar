@@ -1,0 +1,61 @@
+/** Arabic is complete by definition. The type of this object is what every other language must fill. */
+export const ar = {
+  close: 'إغلاق',
+  closeMessage: 'اقفل الرسالة',
+  busy: 'جاري التنفيذ',
+  loading: 'جاري التحميل',
+  retry: 'جرّب تاني',
+  requestId: 'رقم الطلب للدعم:',
+  noPermission: 'الصفحة دي مش ضمن صلاحياتك',
+  askFor: (who: string) => `لو محتاجها في شغلك، اطلبها من ${who}.`,
+  offline: 'مفيش إنترنت. اللي كتبته محفوظ على الصفحة، وهنكمّل أول ما الاتصال يرجع.',
+  breadcrumbs: 'مسار الصفحة',
+  currency: 'ج.م',
+  listJoin: '، ',
+
+  search: 'بحث',
+  clearSearch: 'امسح البحث',
+  clearFilters: 'شيل الفلاتر',
+  filterCount: (label: string, n: number) => `${label}: ${n}`,
+  columns: 'الأعمدة',
+  sort: 'الترتيب',
+  sortedUp: 'من الأول للآخر',
+  sortedDown: 'من الآخر للأول',
+  selectAll: 'علّم على كل اللي في الصفحة',
+  selectRow: (name: string) => `علّم على ${name}`,
+  selected: (n: number) => (n === 1 ? 'متعلّم على واحد' : `متعلّم على ${n}`),
+  clearSelection: 'شيل العلامات',
+  actions: 'إجراءات',
+  range: (from: number, to: number, total: number) => `${from} لـ ${to} من ${total}`,
+  previous: 'السابق',
+  next: 'التالي',
+  pages: 'صفحات القايمة',
+
+  unsavedTitle: 'فيه حاجات ماتحفظتش',
+  unsavedText: 'لو قفلت دلوقتي، اللي كتبته هيضيع.',
+  keepEditing: 'كمّل كتابة',
+  discard: 'اقفل من غير حفظ',
+
+  proven: 'مثبت',
+  nextStep: 'الخطوة الجاية',
+  missing: 'لسه',
+  proofs: 'سلسلة الإثبات',
+  proofCount: (done: number, total: number) => `${done} من ${total}`,
+  proofSummary: (done: number, total: number, next?: string) =>
+    `${done} من ${total} إثباتات${next ? `، الدور على ${next}` : ''}`,
+
+  commission: {
+    caption: 'سطور العمولة',
+    party: 'الطرف',
+    evidence: 'الإثبات',
+    status: 'الحالة',
+    noLine: 'مفيش سطر',
+    net: 'الصافي',
+    vat: 'الضريبة',
+    gross: 'الإجمالي',
+    collected: 'المحصّل',
+    remaining: 'المتبقي',
+  },
+};
+
+export type UiText = typeof ar;

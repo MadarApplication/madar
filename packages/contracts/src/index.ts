@@ -1,6 +1,7 @@
 export * from './digits';
 export * from './errors';
 export * from './identity';
+export * from './messages';
 export * from './money';
 export * from './permissions';
 export * from './phone';

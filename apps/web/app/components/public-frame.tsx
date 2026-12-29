@@ -13,19 +13,23 @@ export function PublicFrame({
     <div className="flex min-h-dvh flex-col">
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-(--z-index-toast) focus:m-2 focus:bg-surface focus:p-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-(--z-index-toast) focus:m-2 focus:rounded-control focus:bg-surface focus:p-2"
       >
         تخطّى للمحتوى
       </a>
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center gap-8 px-5 py-2.5">
-          <a href="/" className="text-action">
+        <div className="mx-auto flex max-w-6xl items-center gap-8 px-5 py-1.5">
+          <a href="/" className="flex min-h-11 items-center text-ink">
             <Brand />
           </a>
           {links.length > 0 && (
             <nav aria-label="أقسام الموقع" className="flex gap-6 max-md:hidden">
               {links.map((l) => (
-                <a key={l.label} href={l.href} className="min-h-11 content-center hover:underline">
+                <a
+                  key={l.label}
+                  href={l.href}
+                  className="min-h-11 content-center text-muted hover:text-ink hover:underline"
+                >
                   {l.label}
                 </a>
               ))}
@@ -33,7 +37,7 @@ export function PublicFrame({
           )}
           <a
             href="/login"
-            className="ms-auto min-h-11 content-center font-semibold text-action hover:underline"
+            className="ms-auto min-h-11 content-center font-semibold text-accent-text hover:underline"
           >
             تسجيل الدخول
           </a>
@@ -43,9 +47,12 @@ export function PublicFrame({
         {children}
       </main>
       <footer className="on-frame bg-frame text-on-frame">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-8">
+        {/* A column on phones, so that a late font cannot move a link to another line. */}
+        <div className="mx-auto flex max-w-6xl justify-between gap-x-8 gap-y-3 px-5 py-8 max-md:flex-col md:items-center">
           <Brand suffix="من المصنع للمحل" />
-          <p className="text-caption">العاشر من رمضان، مدينة نصر، التجمع الخامس</p>
+          <p className="text-caption text-on-frame-muted">
+            العاشر من رمضان، مدينة نصر، التجمع الخامس
+          </p>
           <a href="/legal/privacy" className="min-h-11 content-center text-caption underline">
             سياسة الخصوصية
           </a>

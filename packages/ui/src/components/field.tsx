@@ -8,8 +8,8 @@ export interface FieldProps {
   error?: string | undefined;
 }
 
-const controlStyles =
-  'w-full rounded-control border border-control bg-surface px-3 text-input text-ink placeholder:text-muted min-h-11 transition-[border-color,background-color] duration-[120ms] hover:border-action focus-visible:border-action focus-visible:-outline-offset-1 aria-invalid:border-danger aria-invalid:bg-danger-tint/40 disabled:bg-canvas disabled:text-muted';
+export const controlStyles =
+  'w-full rounded-control border border-control bg-surface px-3 text-input text-ink placeholder:text-muted min-h-11 md:min-h-9.5 transition-[border-color] hover:border-icon focus-visible:border-focus focus-visible:-outline-offset-1 aria-invalid:border-danger-mark disabled:border-line-strong disabled:bg-sunken disabled:text-muted';
 
 /** Label above, hint below it, error last and linked to the control. */
 function useField({ hint, error }: Pick<FieldProps, 'hint' | 'error'>, givenId?: string) {
@@ -26,6 +26,8 @@ function useField({ hint, error }: Pick<FieldProps, 'hint' | 'error'>, givenId?:
   };
 }
 
+const LABEL = 'text-caption font-medium';
+
 function FieldFrame({
   id,
   label,
@@ -34,12 +36,12 @@ function FieldFrame({
   children,
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-body font-semibold">
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className={LABEL}>
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-caption text-muted">
+        <p id={`${id}-hint`} className="pb-0.5 text-caption text-muted">
           {hint}
         </p>
       )}
@@ -51,11 +53,8 @@ function FieldFrame({
 
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p
-      id={id}
-      className="flex animate-reveal items-start gap-1.5 text-caption font-semibold text-danger"
-    >
-      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <p id={id} className="flex animate-enter items-start gap-1.5 text-caption text-danger">
+      <CircleAlert aria-hidden className="mt-0.75 size-3.5 shrink-0" />
       <span>{children}</span>
     </p>
   );
@@ -94,14 +93,14 @@ export function SelectField({
         </select>
         <ChevronDown
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted"
+          className="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-icon"
         />
       </span>
     </FieldFrame>
   );
 }
 
-/** Numbers read left to right, but the field stays aligned with the Arabic form. */
+/** Numbers read left to right, and the field still starts where the form's other fields start. */
 export function PhoneField(props: Omit<InputProps, 'type'>) {
   const { label, hint, error, ...rest } = props;
   const { id, control } = useField({ hint, error }, rest.id);
@@ -115,7 +114,7 @@ export function PhoneField(props: Omit<InputProps, 'type'>) {
         {...control}
         type="tel"
         dir="ltr"
-        className={cn(controlStyles, 'tabular text-end')}
+        className={cn(controlStyles, 'tabular rtl:text-end')}
       />
     </FieldFrame>
   );
@@ -141,7 +140,7 @@ export function CodeField(props: Omit<InputProps, 'type' | 'maxLength'>) {
         maxLength={12}
         className={cn(
           controlStyles,
-          'tabular min-h-14 text-center text-figure font-bold tracking-[0.3em]',
+          'tabular min-h-14 text-center text-figure font-semibold tracking-[0.3em] md:min-h-14',
         )}
       />
     </FieldFrame>
@@ -152,8 +151,6 @@ export interface Choice {
   value: string;
   label: string;
   hint?: string;
-  /** A small drawing above the label. */
-  picture?: ReactNode;
 }
 
 /** Several answers to one question. Give every option the same `name` through `register`. */
@@ -167,41 +164,29 @@ export function CheckboxGroup({
   FieldProps & { options: Choice[] }) {
   const { id, control } = useField({ hint, error });
   return (
-    <fieldset aria-describedby={control['aria-describedby']} className="flex flex-col gap-1.5">
-      <legend className="pb-1.5 text-h3 font-bold">{label}</legend>
+    <fieldset aria-describedby={control['aria-describedby']} className="flex flex-col gap-1">
+      <legend className={LABEL}>{label}</legend>
       {hint && (
-        <p id={`${id}-hint`} className="text-caption text-muted">
+        <p id={`${id}-hint`} className="pb-0.5 text-caption text-muted">
           {hint}
         </p>
       )}
-      <div
-        className={cn(
-          'grid gap-2 pt-1',
-          options.some((o) => o.picture !== undefined)
-            ? 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'
-            : 'sm:grid-cols-2',
-        )}
-      >
+      <div className="grid gap-1.5 pt-1">
         {options.map((o) => (
           <label
             key={o.value}
-            className="flex min-h-11 cursor-pointer flex-col overflow-hidden rounded-control border border-control bg-surface transition-colors duration-[120ms] hover:bg-canvas has-checked:border-action has-checked:bg-sunken has-checked:ring-1 has-checked:ring-action has-aria-invalid:border-danger"
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-line-strong bg-surface px-3 py-2 transition-colors hover:border-control has-checked:border-accent has-checked:bg-accent-tint has-aria-invalid:border-danger-mark md:min-h-10"
           >
-            {o.picture}
-            <span className="flex items-start gap-3 px-3 py-2.5">
-              <input
-                type="checkbox"
-                {...props}
-                value={o.value}
-                aria-invalid={control['aria-invalid']}
-                className="check mt-0.5 size-5 shrink-0"
-              />
-              <span className="font-semibold">
-                {o.label}
-                {o.hint && (
-                  <span className="block text-caption font-normal text-muted">{o.hint}</span>
-                )}
-              </span>
+            <input
+              type="checkbox"
+              {...props}
+              value={o.value}
+              aria-invalid={control['aria-invalid']}
+              className="check mt-0.75"
+            />
+            <span>
+              <span className="font-medium">{o.label}</span>
+              {o.hint && <span className="block text-caption text-muted">{o.hint}</span>}
             </span>
           </label>
         ))}
@@ -218,12 +203,49 @@ export function Checkbox({
 }: Omit<ComponentProps<'input'>, 'type' | 'className'> & Omit<FieldProps, 'hint'>) {
   const { id, control } = useField({ error }, props.id);
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex min-h-11 items-start gap-3 py-2">
-        <input type="checkbox" {...props} {...control} className="check mt-0.5 size-5 shrink-0" />
+    <div className="flex flex-col gap-1">
+      <div className="flex min-h-11 items-start gap-3 py-2 md:min-h-9">
+        <input type="checkbox" {...props} {...control} className="check mt-0.75" />
         <label htmlFor={id}>{label}</label>
       </div>
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
+  );
+}
+
+/** One of two or three views of the same thing. For more, or for navigation, use tabs. */
+export function Segmented<Value extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: Value;
+  options: { value: Value; label: string; count?: number }[];
+  onChange: (value: Value) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="flex w-fit max-w-full rounded-[7px] border border-line bg-sunken p-0.5 max-md:w-full">
+      <legend className="sr-only">{label}</legend>
+      {options.map((o) => (
+        <label
+          key={o.value}
+          className="relative flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[5px] px-3 text-caption whitespace-nowrap text-muted transition-colors hover:text-ink has-checked:bg-surface has-checked:font-medium has-checked:text-ink has-checked:shadow-control has-checked:ring-1 has-checked:ring-line has-focus-visible:outline-2 has-focus-visible:outline-focus max-md:flex-1 md:min-h-7.5"
+        >
+          <input
+            type="radio"
+            name={name}
+            value={o.value}
+            checked={o.value === value}
+            onChange={() => onChange(o.value)}
+            className="sr-only"
+          />
+          {o.label}
+          {o.count !== undefined && <span className="tabular text-muted">{o.count}</span>}
+        </label>
+      ))}
+    </fieldset>
   );
 }

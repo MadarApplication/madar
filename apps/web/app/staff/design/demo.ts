@@ -2,15 +2,18 @@ import type { StaffMember, StaffRole } from '@madar/contracts';
 import { NAV } from '../../components/staff-nav';
 import type { Area } from '../../components/staff-view';
 
-/** Invented people and places, for the internal design pages only. */
+/**
+ * Invented people and places, for the internal design pages only. This is the first person of the
+ * list below. The permissions are not a real role's: they open every section, so that all show.
+ */
 export const DEMO_ME = {
   accountId: '00000000-0000-4000-8000-000000000000',
   refNo: 'DEMO-ACC-2026-000001',
   kind: 'staff' as const,
-  name: 'موظف تجريبي',
-  phone: '+201000000000',
+  name: 'سلمى تجربة',
+  phone: '+201000000001',
   secondFactor: true,
-  roles: ['sales_manager'],
+  roles: ['executive'],
   areas: [],
   permissions: Object.fromEntries(
     NAV.flatMap((g) => g.items.flatMap((i) => i.needs)).map((p) => [p, 'all' as const]),
@@ -20,9 +23,21 @@ export const DEMO_ME = {
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 export const DEMO_AREAS: Area[] = [
-  { id: id(901), code: 'a', nameAr: 'العاشر من رمضان', industrial: true, commercial: false },
-  { id: id(902), code: 'b', nameAr: 'مدينة نصر', industrial: false, commercial: true },
-  { id: id(903), code: 'c', nameAr: 'التجمع الخامس', industrial: true, commercial: true },
+  {
+    id: id(901),
+    code: '10th-of-ramadan',
+    nameAr: 'العاشر من رمضان',
+    industrial: true,
+    commercial: false,
+  },
+  { id: id(902), code: 'nasr-city', nameAr: 'مدينة نصر', industrial: false, commercial: true },
+  {
+    id: id(903),
+    code: 'fifth-settlement',
+    nameAr: 'التجمع الخامس',
+    industrial: true,
+    commercial: true,
+  },
 ];
 
 const PEOPLE: [string, StaffRole[], number[], ('waiting' | 'former')?][] = [

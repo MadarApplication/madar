@@ -1,3 +1,4 @@
+'use client';
 import {
   AREA_ROLES,
   referenceResponse,
@@ -5,10 +6,9 @@ import {
   type StaffMember,
   type StaffRole,
 } from '@madar/contracts';
-import { type BadgeState, type Scene, sceneOf } from '@madar/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useAreaName, useWords } from '../i18n/words';
 import { api } from '../lib/api';
-import { ROLE_LABELS } from './staff-nav';
 
 export type Area = ReturnType<typeof useAreas>[number];
 
@@ -22,20 +22,33 @@ export function useAreas() {
 
 export const localPhone = (phone: string) => phone.replace(/^\+20/, '0');
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
-export const roleNames = (roles: readonly string[]) => roles.map((r) => ROLE_LABELS[r] ?? r);
-export const stateOf = (s: StaffMember): BadgeState =>
+
+/** `waiting`: added or reset, and has not signed in since. */
+export type StaffState = 'working' | 'waiting' | 'former';
+export const stateOf = (s: StaffMember): StaffState =>
   !s.active ? 'former' : s.hasLoggedIn ? 'working' : 'waiting';
 
-/** Only sales and collectors are tied to areas. Every other role works across all of them. */
-export function placesOf(roles: readonly string[], areaNames: string[]) {
-  if (areaNames.length > 0) return areaNames.join('، ');
-  const everywhere = roles.some((r) => !AREA_ROLES.includes(r as StaffRole));
-  return everywhere ? 'كل المناطق' : 'لسه من غير منطقة';
+export function useRoleNames() {
+  const { roles, join } = useWords();
+  return (list: readonly string[]) => list.map((r) => roles[r as StaffRole] ?? r).join(join);
 }
 
-export function scenesOf(areaIds: string[], areas: Area[]): Scene[] {
-  const own = areas.filter((a) => areaIds.includes(a.id));
-  return own.length > 0 ? own.map(sceneOf) : ['office'];
+/** A person's areas come without their code, so the names are looked up in the full list. */
+export function useNameOfArea(areas: Area[]) {
+  const areaName = useAreaName();
+  return (area: { id: string; nameAr: string }) =>
+    areaName(areas.find((a) => a.id === area.id) ?? area);
+}
+
+/** Only sales and collectors are tied to areas. Every other role works across all of them. */
+export function usePlaces(areas: Area[]) {
+  const { staff, join } = useWords();
+  const nameOf = useNameOfArea(areas);
+  return (roles: readonly string[], own: { id: string; nameAr: string }[]) => {
+    if (own.length > 0) return own.map(nameOf).join(join);
+    const everywhere = roles.some((r) => !AREA_ROLES.includes(r as StaffRole));
+    return everywhere ? staff.allAreas : staff.noArea;
+  };
 }
 
 export const emptyRoles = (active: StaffMember[]) =>

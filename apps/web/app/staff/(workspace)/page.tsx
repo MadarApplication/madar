@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
 import { StaffHome } from '../../components/staff-home';
+import { staffMetadata } from '../../i18n/server';
 
-export const metadata: Metadata = { title: 'الرئيسية' };
+export const generateMetadata = () => staffMetadata((words) => words.home.title);
 export default function StaffHomePage() {
   return <StaffHome />;
 }

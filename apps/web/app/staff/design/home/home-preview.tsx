@@ -140,9 +140,9 @@ function SearchBar({ sector, onSector }: { sector: Sector; onSector: (s: Sector)
           <label
             key={value}
             className={cn(
-              'flex min-h-11 cursor-pointer items-center border-b-2 text-h2 has-focus-visible:outline-2 has-focus-visible:outline-frame-accent',
+              'flex min-h-11 cursor-pointer items-center border-b-2 text-lead has-focus-visible:outline-2 has-focus-visible:outline-frame-accent',
               sector === value
-                ? 'border-on-frame font-bold'
+                ? 'border-on-frame font-semibold'
                 : 'border-transparent opacity-80 hover:opacity-100',
             )}
           >
@@ -170,7 +170,7 @@ function SearchBar({ sector, onSector }: { sector: Sector; onSector: (s: Sector)
               : ['لحد 100 م²', '100 لـ 300 م²', 'أكتر من 300 م²'],
           )}
         />
-        <Button type="submit" variant="next" className="min-h-11 px-8 md:min-h-11">
+        <Button type="submit" variant="primary" className="min-h-11 px-8 md:min-h-11">
           <Search aria-hidden />
           دوّر
         </Button>
@@ -187,7 +187,7 @@ function Listings({ sector }: { sector: Sector }) {
       className="mx-auto max-w-6xl px-5 pt-14 pb-16"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 id="listings-title" className="text-h1 font-bold">
+        <h2 id="listings-title" className="text-title font-semibold">
           {sector === 'industrial' ? 'مصانع ومخازن وأراضي' : 'محلات ومعارض'}
         </h2>
         <p className="text-caption text-muted">
@@ -219,7 +219,7 @@ function Reviewed() {
     <section aria-labelledby="reviewed-title" className="border-y border-line bg-surface">
       <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-16 md:grid-cols-[2fr_3fr]">
         <div>
-          <h2 id="reviewed-title" className="text-display font-bold text-balance text-action">
+          <h2 id="reviewed-title" className="text-display font-semibold text-balance">
             مفيش عقار بينزل بموافقة شخص واحد
           </h2>
           <p className="max-w-md pt-3 text-muted">
@@ -239,12 +239,12 @@ function Reviewed() {
             <li key={title} className="flex gap-4 py-5">
               <span
                 aria-hidden
-                className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-seal text-warning"
+                className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-accent text-accent-text"
               >
                 <Check className="size-4" strokeWidth={3} />
               </span>
               <div>
-                <h3 className="text-h2 font-bold">{title}</h3>
+                <h3 className="text-lead font-semibold">{title}</h3>
                 <p className="text-muted">{text}</p>
               </div>
             </li>
@@ -259,10 +259,10 @@ function Reviewed() {
 function Cost() {
   return (
     <section id="cost" aria-labelledby="cost-title" className="mx-auto max-w-6xl px-5 py-16">
-      <h2 id="cost-title" className="text-display font-bold text-action">
+      <h2 id="cost-title" className="text-display font-semibold">
         هتدفع إيه، ومتى
       </h2>
-      <dl className="mt-6 border-t-2 border-action">
+      <dl className="mt-6 border-t border-line-strong">
         {[
           {
             what: 'البحث والمعاينة',
@@ -275,7 +275,7 @@ function Cost() {
             when: (
               <>
                 من قيمة العقد النهائية. عقد بـ <Money piastres="5000000000" /> عمولتك فيه{' '}
-                <Money piastres="62500000" className="font-bold text-ink" />.
+                <Money piastres="62500000" className="font-semibold text-ink" />.
               </>
             ),
           },
@@ -285,7 +285,7 @@ function Cost() {
             when: (
               <>
                 من الإيجار الشهري، مرة واحدة. إيجار <Money piastres="4000000" /> عمولتك فيه{' '}
-                <Money piastres="1000000" className="font-bold text-ink" />.
+                <Money piastres="1000000" className="font-semibold text-ink" />.
               </>
             ),
           },
@@ -294,8 +294,8 @@ function Cost() {
             key={row.what}
             className="grid items-baseline gap-x-8 border-b border-line py-5 md:grid-cols-[1fr_1fr_2fr]"
           >
-            <dt className="text-h2 font-semibold">{row.what}</dt>
-            <dd className="text-display font-bold text-action">{row.figure}</dd>
+            <dt className="text-lead font-medium">{row.what}</dt>
+            <dd className="text-display font-semibold">{row.figure}</dd>
             <dd className="text-muted">{row.when}</dd>
           </div>
         ))}
@@ -317,7 +317,7 @@ function Request() {
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-10 gap-y-6 px-5 py-12">
         <div>
-          <h2 id="request-title" className="text-h1 font-bold text-action">
+          <h2 id="request-title" className="text-title font-semibold">
             مش لاقي اللي محتاجه؟
           </h2>
           <p className="max-w-xl pt-1">

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { LANG_COOKIE, LANG_HEADER } from './app/i18n/choice';
 
 /**
  * Two sites from one codebase. Pages for staff live under `app/staff` and are served at the root
@@ -12,6 +13,9 @@ export function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(nonce);
   // Next.js reads the nonce from this request header and puts it on its own scripts.
   headers.set('content-security-policy', policy);
+  // English is for the staff workspace only (D-31).
+  const english = isStaff && request.cookies.get(LANG_COOKIE)?.value === 'en';
+  headers.set(LANG_HEADER, english ? 'en' : 'ar');
 
   const target = request.nextUrl.clone();
   if (isStaff) target.pathname = `/staff${pathname === '/' ? '' : pathname}`;

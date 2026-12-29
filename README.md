@@ -15,12 +15,13 @@ cp apps/api/.dev.vars.example apps/api/.dev.vars   # once; see below
 pnpm preview
 ```
 
-| Page             | Address                                 |
-| ---------------- | --------------------------------------- |
-| Public site      | http://localhost:4300                   |
-| Staff workspace  | http://staff.localhost:4300             |
-| Design system    | http://staff.localhost:4300/design      |
-| Home page design | http://staff.localhost:4300/design/home |
+| Page             | Address                                  |
+| ---------------- | ---------------------------------------- |
+| Public site      | http://localhost:4300                    |
+| Staff workspace  | http://staff.localhost:4300              |
+| Design system    | http://staff.localhost:4300/design       |
+| Staff page, demo | http://staff.localhost:4300/design/staff |
+| Home page design | http://staff.localhost:4300/design/home  |
 
 `pnpm preview` prints the staff phone numbers and every login code, because nothing is really sent. The second step asks for an authenticator app: add the key that the page shows by hand. Data lives in memory and disappears when you stop it.
 
@@ -53,13 +54,13 @@ pnpm dlx --allow-build=supabase supabase stop
 
 ## Checks
 
-| Command                                            | What it does                                                               |
-| -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Static checks. Lint also blocks direction-specific classes and raw colours |
-| `pnpm test`                                        | Database, API and package tests                                            |
-| `pnpm build && pnpm check:bundle`                  | Production build; fails if a server setting reaches the browser            |
-| `pnpm --filter @madar/web e2e`                     | Browser tests, starting the preview by itself after a build                |
-| `pnpm --filter @madar/web build:next`              | Proves the site still builds without vinext (ADR-002)                      |
+| Command                                            | What it does                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Static checks. Lint also blocks direction-specific classes, raw colours, unloaded font weights, and Arabic text outside the word catalogues |
+| `pnpm test`                                        | Database, API and package tests                                                                                                             |
+| `pnpm build && pnpm check:bundle`                  | Production build; fails if a server setting reaches the browser                                                                             |
+| `pnpm --filter @madar/web e2e`                     | Browser tests, starting the preview by itself after a build                                                                                 |
+| `pnpm --filter @madar/web build:next`              | Proves the site still builds without vinext (ADR-002)                                                                                       |
 
 ## First executive
 

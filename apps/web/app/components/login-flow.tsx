@@ -10,9 +10,10 @@ import {
 } from '@madar/contracts';
 import { Button, Checkbox, CodeField, Ltr, Notice, PhoneField } from '@madar/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useFailureText, useFieldText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
 
 const done = z.object({ done: z.literal(true) });
@@ -52,14 +53,24 @@ export function LoginFlow({ site, afterLogin }: { site: 'public' | 'staff'; afte
   }
 }
 
+const noChanges = () => () => undefined;
+/** False until the page's code is running. */
+const useIsReady = () =>
+  useSyncExternalStore(
+    noChanges,
+    () => true,
+    () => false,
+  );
+
 const purposeOf = (site: 'public' | 'staff') =>
   site === 'staff' ? 'staff_login' : 'customer_login';
 
 function Failure({ error }: { error: Error | null }) {
+  const failureText = useFailureText();
   if (!error) return null;
   // Field errors are already shown beside the field.
   if (error instanceof ApiFailure && Object.keys(error.fields).length > 0) return null;
-  return <Notice tone="danger" title={error.message} />;
+  return <Notice tone="danger" title={failureText(error)} />;
 }
 
 function StepFrame({
@@ -72,10 +83,10 @@ function StepFrame({
   children: ReactNode;
 }) {
   return (
-    // Keyed by its title, so that every new step slides in.
-    <div key={title} className="animate-step-in">
-      <h1 className="text-display font-bold text-action">{title}</h1>
-      <div className="pt-1 pb-8 text-muted">{intro}</div>
+    // Keyed by its title, so that every new step is seen to arrive.
+    <div key={title} className="animate-enter">
+      <h1 className="text-title font-semibold text-balance">{title}</h1>
+      <div className="pt-1 pb-6 text-muted">{intro}</div>
       {children}
     </div>
   );
@@ -89,6 +100,9 @@ function PhoneStep({
   onSent: (phone: string, challengeId: string) => void;
 }) {
   const isPublic = site === 'public';
+  const ready = useIsReady();
+  const { login: words } = useWords();
+  const fieldText = useFieldText();
   const reference = useQuery({
     queryKey: ['reference'],
     queryFn: () => api('GET', '/reference', referenceResponse),
@@ -99,10 +113,14 @@ function PhoneStep({
     resolver: zodResolver(
       z.object({
         phone: egyptianMobile,
-        consent: z.boolean().refine((v) => v || !isPublic, 'لازم توافق عشان نقدر نحفظ رقمك'),
+        // The staff site does not ask.
+        consent: z
+          .boolean()
+          .optional()
+          .refine((v) => v || !isPublic, words.mustAgree),
       }),
     ),
-    defaultValues: { phone: '', consent: false },
+    // No default values: they would wipe what someone on a slow phone has already typed.
   });
   const send = useMutation({
     mutationFn: ({ phone }: { phone: string }) =>
@@ -116,26 +134,29 @@ function PhoneStep({
 
   if (isPublic && reference.isSuccess && !privacyVersionId) {
     return (
-      <StepFrame title="تسجيل الدخول" intro="الدخول لسه مش متاح.">
-        <Notice tone="warning" title="سياسة الخصوصية لسه مااتنشرتش">
-          مش هنسجّل أي رقم موبايل قبل ما تتنشر.
+      <StepFrame title={words.customerTitle} intro={words.closed}>
+        <Notice tone="warning" title={words.noPrivacyTitle}>
+          {words.noPrivacyText}
         </Notice>
       </StepFrame>
     );
   }
   return (
     <StepFrame
-      title={isPublic ? 'تسجيل الدخول' : 'دخول فريق مدار'}
-      intro={isPublic ? 'هنبعتلك كود على موبايلك. مفيش كلمة سر.' : 'استخدم رقم الشغل المسجّل باسمك.'}
+      title={isPublic ? words.customerTitle : words.staffTitle}
+      intro={isPublic ? words.customerIntro : words.staffIntro}
     >
       <form
         noValidate
         onSubmit={(e) => void form.handleSubmit((v) => send.mutate(v))(e)}
         className="flex flex-col gap-4"
       >
+        {/* Until then the browser would send the form by itself, and the phone number would end up
+            in the address and in every log on the way. A first button that is off stops Enter. */}
+        {!ready && <button type="submit" disabled hidden />}
         <PhoneField
-          label="رقم الموبايل"
-          error={form.formState.errors.phone?.message}
+          label={words.phone}
+          error={fieldText(form.formState.errors.phone?.message)}
           {...form.register('phone')}
         />
         {isPublic && (
@@ -143,13 +164,13 @@ function PhoneStep({
             error={form.formState.errors.consent?.message}
             label={
               <>
-                موافق على{' '}
+                {words.agreeTo}{' '}
                 <a
                   href="/legal/privacy"
                   target="_blank"
-                  className="font-semibold text-action underline"
+                  className="font-medium text-accent-text underline"
                 >
-                  سياسة الخصوصية
+                  {words.privacy}
                 </a>
               </>
             }
@@ -158,12 +179,12 @@ function PhoneStep({
         )}
         <Failure error={send.error ?? reference.error} />
         <Button
-          type="submit"
-          variant="next"
+          type={ready ? 'submit' : 'button'}
+          variant="primary"
           loading={send.isPending}
           disabled={isPublic && !privacyVersionId}
         >
-          ابعت الكود
+          {words.send}
         </Button>
       </form>
     </StepFrame>
@@ -183,6 +204,7 @@ function CodeStep({
   onDone: (next: 'done' | 'totp' | 'totp_setup') => void;
   onRestart: () => void;
 }) {
+  const { login: words } = useWords();
   const [challengeId, setChallengeId] = useState(firstChallenge);
   const [wait, setWait] = useState(RESEND_AFTER_SECONDS);
   useEffect(() => {
@@ -215,14 +237,14 @@ function CodeStep({
 
   return (
     <StepFrame
-      title="اكتب الكود"
+      title={words.codeTitle}
       intro={
         <>
-          لو الرقم <Ltr>{phone}</Ltr> مسجّل، هيوصله كود من 6 أرقام صالح 5 دقايق.
+          {words.sentBefore} <Ltr>{phone}</Ltr> {words.sentAfter}
         </>
       }
     >
-      <CodeForm label="الكود" mutation={verify} submitLabel="دخول" />
+      <CodeForm label={words.code} mutation={verify} submitLabel={words.enter} />
       <div className="flex flex-wrap gap-2 pt-4">
         <Button
           variant="quiet"
@@ -230,16 +252,10 @@ function CodeStep({
           disabled={wait > 0}
           onClick={() => resend.mutate()}
         >
-          {wait > 0 ? (
-            <span>
-              ابعت كود جديد بعد <span className="tabular">{wait}</span> ث
-            </span>
-          ) : (
-            'ابعت كود جديد'
-          )}
+          <span className="tabular">{wait > 0 ? words.resendIn(wait) : words.resend}</span>
         </Button>
         <Button variant="quiet" onClick={onRestart}>
-          غيّر الرقم
+          {words.otherNumber}
         </Button>
       </div>
       <Failure error={resend.error} />
@@ -266,6 +282,8 @@ function CodeForm({
     resolver: zodResolver(z.object({ code: sixDigits })),
     defaultValues: { code: '' },
   });
+  const fieldText = useFieldText();
+  const failureText = useFailureText();
   const wrong = mutation.error instanceof ApiFailure && /^(OTP|TOTP)_/.test(mutation.error.code);
   return (
     <form
@@ -278,11 +296,14 @@ function CodeForm({
         // The person just asked for this code, so typing it is the only thing left to do.
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
-        error={form.formState.errors.code?.message ?? (wrong ? mutation.error?.message : undefined)}
+        error={
+          fieldText(form.formState.errors.code?.message) ??
+          (wrong && mutation.error ? failureText(mutation.error) : undefined)
+        }
         {...form.register('code')}
       />
       {!wrong && <Failure error={mutation.error} />}
-      <Button type="submit" variant="next" loading={mutation.isPending}>
+      <Button type="submit" variant="primary" loading={mutation.isPending}>
         {submitLabel}
       </Button>
     </form>
@@ -297,31 +318,27 @@ function useTotp(onDone: () => void, factorId?: string) {
 }
 
 function TotpStep({ onDone }: { onDone: () => void }) {
+  const { login: words } = useWords();
   return (
-    <StepFrame
-      title="كود تطبيق المصادقة"
-      intro="افتح التطبيق على موبايلك واكتب الكود الظاهر جنب «Madar»."
-    >
-      <CodeForm label="كود التطبيق" mutation={useTotp(onDone)} submitLabel="دخول" />
+    <StepFrame title={words.appTitle} intro={words.appIntro}>
+      <CodeForm label={words.appCode} mutation={useTotp(onDone)} submitLabel={words.enter} />
     </StepFrame>
   );
 }
 
 function TotpSetupStep({ onDone }: { onDone: () => void }) {
+  const { login: words } = useWords();
   const setup = useMutation({
     mutationFn: () => api('POST', '/staff/session/totp/setup', totpSetupResponse),
   });
   const verify = useTotp(onDone, setup.data?.factorId);
   return (
-    <StepFrame
-      title="ضيف تطبيق المصادقة"
-      intro="بتعمل الخطوة دي مرة واحدة. هتحتاج تطبيق زي Google Authenticator أو Microsoft Authenticator."
-    >
+    <StepFrame title={words.setupTitle} intro={words.setupIntro}>
       {!setup.data ? (
         <div className="flex flex-col gap-4">
           <Failure error={setup.error} />
-          <Button variant="next" loading={setup.isPending} onClick={() => setup.mutate()}>
-            التطبيق عندي، نكمّل
+          <Button variant="primary" loading={setup.isPending} onClick={() => setup.mutate()}>
+            {words.haveApp}
           </Button>
         </div>
       ) : (
@@ -330,16 +347,17 @@ function TotpSetupStep({ onDone }: { onDone: () => void }) {
             {/* A data URI from our own API: there is nothing for an image optimizer to do. */}
             <img
               src={setup.data.qrCode}
-              alt="كود QR لإضافة مدار في التطبيق"
+              alt={words.qr}
               width={176}
               height={176}
+              className="rounded-control"
             />
-            <p>صوّر الكود من التطبيق. لو بتستخدم نفس الموبايل، اكتب المفتاح ده في التطبيق:</p>
-            <Ltr className="rounded-control bg-sunken px-3 py-2 font-semibold break-all select-all">
+            <p>{words.scan}</p>
+            <Ltr className="rounded-control bg-sunken px-3 py-2 font-medium break-all select-all">
               {setup.data.secret}
             </Ltr>
           </div>
-          <CodeForm label="الكود اللي ظهر في التطبيق" mutation={verify} submitLabel="تأكيد ودخول" />
+          <CodeForm label={words.shownCode} mutation={verify} submitLabel={words.confirm} />
         </div>
       )}
     </StepFrame>

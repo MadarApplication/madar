@@ -17,10 +17,10 @@ export function TwoPersonGate({
 }) {
   if (!blockedBecause) return children;
   return (
-    <div className="flex gap-3 border-s-2 border-action bg-sunken px-4 py-3">
-      <UsersRound aria-hidden className="mt-1 size-4 shrink-0" />
+    <div className="flex gap-2.5 rounded-control bg-sunken px-3.5 py-2.5">
+      <UsersRound aria-hidden className="mt-1 size-4 shrink-0 text-icon" />
       <p>
-        <strong className="font-bold">{blockedBecause}</strong> {whoCan}
+        <b className="font-medium">{blockedBecause}</b> {whoCan}
       </p>
     </div>
   );

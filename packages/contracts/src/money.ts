@@ -8,12 +8,12 @@ export function parsePiastres(text: string): Piastres {
   return BigInt(text) as Piastres;
 }
 
-/** "625,000 ج.م", or "1,234.05 ج.م" when there are piastres. */
-export function formatEgp(amount: Piastres): string {
+/** "625,000", or "1,234.05" when there are piastres. The currency is added by whoever shows it. */
+export function formatPounds(amount: Piastres): string {
   const value: bigint = amount;
   const sign = value < 0n ? '-' : '';
   const abs = value < 0n ? -value : value;
   const pounds = (abs / 100n).toString().replace(/\B(?=(\d{3})+$)/g, ',');
   const rest = abs % 100n;
-  return `${sign}${pounds}${rest ? `.${rest.toString().padStart(2, '0')}` : ''} ج.م`;
+  return `${sign}${pounds}${rest ? `.${rest.toString().padStart(2, '0')}` : ''}`;
 }
