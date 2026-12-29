@@ -420,6 +420,12 @@ export const en: Words = {
       'audit.list': 'Opening the audit log',
     },
     reasons: {
+      NOT_VERIFIED: 'The property was not verified',
+      LISTING_EXISTS: 'The offer already had a listing',
+      LISTING_LIVE: 'The listing was public',
+      LISTING_NOT_READY: 'The listing was not ready',
+      OWNER_NOT_AGREED: 'Without the owner’s agreement',
+      TOO_MANY_PHOTOS: 'The listing held all the photos it can',
       INVALID_PROPERTY: 'The property’s details were not valid',
       PROPERTY_LOCKED: 'The property was closed for changes',
       PROPERTY_NOT_LOCKED: 'The property was already open',

@@ -351,6 +351,12 @@ export const ar = {
     } as Record<string, string>,
     /** Why something was refused, said about someone else. */
     reasons: {
+      NOT_VERIFIED: 'العقار لسه ماتوثقش',
+      LISTING_EXISTS: 'العرض ده له نسخة نشر بالفعل',
+      LISTING_LIVE: 'العرض منشور',
+      LISTING_NOT_READY: 'العرض مش جاهز للنشر',
+      OWNER_NOT_AGREED: 'من غير موافقة المالك',
+      TOO_MANY_PHOTOS: 'صور العرض وصلت للحد',
       FORBIDDEN: 'خارج الصلاحيات',
       SELF_CHANGE: 'محاولة تغيير الحساب الشخصي',
       NOT_FOUND: 'مش موجود، أو مش مسموح يتشاف',

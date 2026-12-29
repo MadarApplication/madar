@@ -147,6 +147,7 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 - **Decision:** Supabase Storage with private buckets. Upload goes to `quarantine`; the server checks size, magic bytes and SHA-256; a malware scan runs; the file is then promoted. Staff read through signed URLs of 60 seconds, and each issue is audited. Public listing images are re-encoded variants with metadata (GPS) removed, in a separate public bucket.
 - **Reason:** BR-38 and BR-67 need unchangeable, checked files, and BR-30 forbids leaking a location through a photo.
 - **Alternatives:** R2 as the main store (cheaper delivery, but access rules would live outside Supabase and be written twice).
+- **Built in 2.6 (D-52, waiting):** there is no public bucket. The public copy lives in the private store under its own id and is served by the API only while the listing is published, so that pausing hides it at once.
 - **Backup (verified):** [Supabase database backups exclude Storage objects](https://supabase.com/docs/guides/platform/backups). A nightly copy goes to **R2**. This is the documented justification for R2.
 - **Phase 1 result: ClamAV in a container works.** Version 1.5.5 found the standard test virus, passed a clean 20 MB file, and was ready 13 seconds after start. It used 1.2 to 1.6 GB of memory, so it needs Cloudflare's [`standard-1` size](https://developers.cloudflare.com/containers/platform-details/limits/) (4 GB). The image arrived with signatures 15 days old, so it must update them at start. **Not tried:** running it on Cloudflare, scan time, and the start-up delay there.
 - **Scanner options:** ClamAV in a container (recommended: files stay in our accounts), or a third-party API (sends contracts to an outsider).
@@ -196,6 +197,7 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 - **Reason:** BR-30 becomes structural instead of a filter someone can forget.
 - **Alternatives:** RLS on the main tables plus column selection in the API (one forgotten column leaks an address).
 - **Trade-offs:** A new public field needs a migration. That friction is intended.
+- **Built in 2.6:** one function, `app.public_view`, lists the public fields, and every public answer and the staff preview are made from it. Responses are **not** cached at the edge yet, so there is nothing to purge. Caching comes with deployment, together with purging.
 - **Risks:** Edge cache shows a listing after it is paused. Mitigation: purge on change, a short maximum age, and a live state check when a viewing is requested. Free text can still contain an address, so the second reviewer checks it.
 
 ## ADR-016 — State management in the web app

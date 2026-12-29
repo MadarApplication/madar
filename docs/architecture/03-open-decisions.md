@@ -59,6 +59,10 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-47** ✅ | Two kinds of file that the specification needs but does not name. **Built this way.** | The paper of someone who acts for the owner (BR-29 asks to check it), and photos. A photo stays private here; its public copy comes in 2.6. | 2.6 |
 | **D-48** ✅ | Who sees the alerts of the system, such as failed messages or the daily budget? **Built this way.** | Top management, who manage the team. | Launch |
 | **D-49** ✅ | Which details does each type of property ask for? **Built** from the prototype's form. It has no mall unit, so that set is ours: frontage, permitted activity and floor. | As built. Correct the lists in your own words if the field needs more. | 2.6 |
+| **D-50** | Where is the owner's agreement to advertising recorded before the consents of 2.5 exist? (found in 2.6) **Built this way.** | The publisher confirms it each time, and the confirmation is in the audit log. It is replaced by the owner's consent record in 2.5. | 2.5 |
+| **D-51** | The public title and text of a listing. (found in 2.6) **Built this way.** | Nobody types them: the title is made from type, size and district, and the page shows only reviewed facts (measures, activity, utilities, floor and similar). No name of a property, part or facility. | Launch |
+| **D-52** | How is the public copy of a photo made, and where is it kept? (found in 2.6, differs from ADR-011) **Built this way.** | The staff browser makes a copy of at most 1600 px; the server strips everything but the picture, scans it and keeps it in the private bucket; our own address serves it only while the listing is public. No public bucket. | Launch |
+| **D-53** | What may change while a listing is public? (found in 2.6) **Built this way.** | The price, by one action. Photos need a pause first. A reopened property or a removed offer takes the listing off by itself. | Launch |
 
 ### Minimum people, not roles
 
