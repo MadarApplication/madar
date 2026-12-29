@@ -74,22 +74,28 @@ export async function verifyCode(caller: Caller, input: z.output<typeof otpVerif
   requirePurpose(caller, input.purpose);
   const { OTP_HMAC_KEY } = caller.services.env;
   const { challengeId, purpose, phone, code } = input;
-  const { accountId } = expectOk(
-    await caller.db.asService<Outcome<{ accountId: string }>>('verify_login_otp', {
-      p_challenge_id: challengeId,
-      p_purpose: purpose,
-      p_phone: phone,
-      p_code_hmac: await codeHmac(OTP_HMAC_KEY, challengeId, purpose, phone, code),
-    }),
+  const { accountId, loginKey } = expectOk(
+    await caller.db.asService<Outcome<{ accountId: string; loginKey: string }>>(
+      'verify_login_otp',
+      {
+        p_challenge_id: challengeId,
+        p_purpose: purpose,
+        p_phone: phone,
+        p_code_hmac: await codeHmac(OTP_HMAC_KEY, challengeId, purpose, phone, code),
+      },
+    ),
   );
 
-  const session = await caller.auth.openSession(accountId);
-  const link = await caller.db.asService<{ authUserId: string }>('link_auth_user', {
+  const session = await caller.auth.openSession(loginKey);
+  const link = await caller.db.asService<{ authUserId: string | null }>('link_auth_user', {
     p_account_id: accountId,
+    p_login_key: loginKey,
     p_auth_user_id: session.authUserId,
   });
   if (link.authUserId !== session.authUserId) {
     await caller.auth.signOut(session.accessToken);
+    // The account was closed or its login was reset between the code and this step.
+    if (!link.authUserId) throw new ApiError('OTP_EXPIRED');
     throw new Error('The login service returned a user that belongs to another account');
   }
 

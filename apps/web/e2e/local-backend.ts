@@ -13,7 +13,15 @@ export const DEMO = {
     '+201000000001': ['executive'],
     '+201000000002': ['data_collector'],
     '+201000000003': ['coordinator'],
+    '+201000000004': ['executive'],
   } as Record<string, string[]>,
+};
+
+const DEMO_NAMES: Record<string, string> = {
+  '+201000000001': 'تجربة سلمى',
+  '+201000000002': 'تجربة عمرو',
+  '+201000000003': 'تجربة هدى',
+  '+201000000004': 'تجربة كريم',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -35,7 +43,15 @@ export async function startLocalBackend(port: number): Promise<void> {
     await db.staff(phone, ...roles);
     // The first login must create the link itself, as in real use.
     await db.admin(`update app.accounts set auth_user_id = null`);
+    await db.admin(`update app.contacts set name = $2 where phone_e164 = $1`, [
+      phone,
+      DEMO_NAMES[phone],
+    ]);
   }
+  // A collector always has an area (BR-72).
+  await db.admin(`insert into app.staff_areas (staff_id, area_id)
+    select sr.staff_id, a.id from app.staff_roles sr, app.areas a
+    where sr.role = 'data_collector' and a.code = '10th-of-ramadan'`);
   const linkTokens = new Map<string, string>();
   const refreshTokens = new Map<string, Claims>();
 
@@ -65,7 +81,11 @@ export async function startLocalBackend(port: number): Promise<void> {
 
   async function rest(path: string, body: Record<string, unknown>, caller: Caller) {
     const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(path)?.[1];
-    if (!fn) return db.as(caller, `select * from api.areas`);
+    if (!fn) {
+      const view = /^\/rest\/v1\/(areas|property_types)$/.exec(path)?.[1];
+      if (!view) throw new Error(`not imitated: ${path}`);
+      return db.as(caller, `select * from api.${view}`);
+    }
     const names = Object.keys(body);
     const args = names.map((n, i) => `${n} => $${i + 1}`).join(', ');
     const values = Object.values(body).map((v) =>
@@ -76,14 +96,25 @@ export async function startLocalBackend(port: number): Promise<void> {
 
   function auth(method: string, path: string, body: Record<string, string>, claims: Claims | null) {
     const me = claims && [...users.values()].find((u) => u.id === claims.sub);
+    const userId = /^\/admin\/users\/([^/]+)/.exec(path)?.[1];
+    const target = [...users.values()].find((u) => u.id === userId);
     const factorId = /^\/factors\/([^/]+)/.exec(path)?.[1];
     const factor = me?.factors.find((f) => f.id === factorId);
-    switch (`${method} ${path.replace(/\/factors\/[^/]+/, '/factors/:id')}`) {
+    switch (`${method} ${path.replace(/\/(factors|users)\/[^/]+/, '/$1/:id')}`) {
       case 'POST /admin/users':
         if (users.has(body.email!))
           return [422, { code: 'email_exists', error_code: 'email_exists', msg: 'exists' }];
         users.set(body.email!, { id: randomUUID(), email: body.email!, factors: [] });
         return [200, publicUser(users.get(body.email!)!)];
+      case 'GET /admin/users/:id':
+        return target
+          ? [200, publicUser(target)]
+          : [404, { error_code: 'user_not_found', msg: 'unknown' }];
+      case 'DELETE /admin/users/:id':
+        users.delete(target!.email);
+        for (const [t, claimed] of refreshTokens)
+          if (claimed.sub === userId) refreshTokens.delete(t);
+        return [200, {}];
       case 'POST /admin/generate_link': {
         const hashed_token = randomBytes(16).toString('hex');
         const user = users.get(body.email!)!;

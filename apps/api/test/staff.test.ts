@@ -1,0 +1,179 @@
+import { type Permission, ROLE_PERMISSIONS, STAFF_ROLES, type StaffRole } from '@madar/contracts';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { type Browser, GOOD_TOTP, STAFF, TestApi } from './support';
+
+let api: TestApi;
+let boss: Browser;
+beforeEach(async () => {
+  api = await TestApi.create();
+  await api.db.staff('+201000000001', 'executive');
+  await api.db.admin(`update app.accounts set auth_user_id = null`);
+  boss = await signIn('+201000000001');
+});
+
+async function signIn(phone: string) {
+  const browser = api.browser(STAFF);
+  await browser.login(api, phone, 'staff_login');
+  await raise(browser);
+  return browser;
+}
+async function raise(browser: Browser) {
+  const setup = await browser.call<{ factorId: string }>('POST', '/staff/session/totp/setup');
+  const { factorId } = setup.data ?? {};
+  const raised = await browser.call('POST', '/staff/session/totp', { code: GOOD_TOTP, factorId });
+  expect(raised.status).toBe(200);
+}
+const person = (phone: string, roles: StaffRole[] = ['coordinator'], areaIds: string[] = []) => ({
+  phone,
+  name: 'DEMO Person',
+  roles,
+  areaIds,
+});
+const add = async (phone: string, roles?: StaffRole[]) =>
+  (await boss.call<{ id: string }>('POST', '/staff', person(phone, roles))).data.id;
+
+interface Listed {
+  id: string;
+  phone: string;
+  active: boolean;
+  version: number;
+  isSelf: boolean;
+  hasLoggedIn: boolean;
+}
+const list = async () => (await boss.call<{ staff: Listed[] }>('GET', '/staff')).data.staff;
+
+describe('staff management', () => {
+  it('adds a person, who can then log in and add an authenticator', async () => {
+    const id = await add('01000000010');
+    expect((await list()).find((s) => s.id === id)).toMatchObject({
+      phone: '+201000000010',
+      hasLoggedIn: false,
+      isSelf: false,
+    });
+    const newcomer = await signIn('+201000000010');
+    expect((await newcomer.call('GET', '/me/permissions')).data).toEqual(
+      ROLE_PERMISSIONS.coordinator,
+    );
+    expect((await list()).find((s) => s.id === id)?.hasLoggedIn).toBe(true);
+  });
+
+  it('names the wrong field, and turns each refusal into its status', async () => {
+    const bad = await boss.call('POST', '/staff', person('123', ['sales']));
+    expect(bad.status).toBe(422);
+    expect(Object.keys(bad.error!.fields!)).toContain('phone');
+    const noArea = await boss.call('POST', '/staff', person('01000000011', ['data_collector']));
+    expect(Object.keys(noArea.error!.fields!)).toEqual(['areaIds']);
+    expect(await boss.call('POST', '/staff', person('01000000001'))).toMatchObject({
+      status: 409,
+      code: 'PHONE_IN_USE',
+    });
+    const id = await add('01000000011');
+    const { phone: _phone, ...edit } = person('', ['finance']);
+    const patch = (version: number) => boss.call('PATCH', `/staff/${id}`, { ...edit, version });
+    expect((await patch(1)).status).toBe(200);
+    expect(await patch(1)).toMatchObject({ status: 409, code: 'STALE_VERSION' });
+  });
+
+  it('T-17: ends an open session at once when the person is deactivated', async () => {
+    const id = await add('01000000012');
+    const leaver = await signIn('+201000000012');
+    expect((await boss.call('POST', `/staff/${id}/deactivate`)).status).toBe(200);
+    expect((await leaver.call('GET', '/me')).code).toBe('UNAUTHENTICATED');
+    expect((await leaver.call('POST', '/session/refresh')).status).toBe(401);
+    // No code is sent any more, and the answer does not say why.
+    api.sent.length = 0;
+    const again = api.browser(STAFF);
+    const sent = await again.call('POST', '/otp/send', {
+      purpose: 'staff_login',
+      phone: '01000000012',
+    });
+    expect([sent.status, api.sent.length]).toEqual([200, 0]);
+  });
+
+  it.each([true, false])(
+    'asks for a new authenticator after a reset (login service up: %s)',
+    async (serviceWorks) => {
+      const id = await add('01000000013');
+      const before = await signIn('+201000000013');
+      api.auth.removalWorks = serviceWorks;
+      expect((await boss.call('POST', `/staff/${id}/authenticator/reset`)).status).toBe(200);
+      expect(api.logs.some((l) => l.includes('staff.login_not_removed'))).toBe(!serviceWorks);
+      expect((await before.call('GET', '/me')).code).toBe('UNAUTHENTICATED');
+
+      const after = api.browser(STAFF);
+      const next = await after.login(api, '+201000000013', 'staff_login');
+      expect(next.data).toEqual({ next: 'totp_setup' });
+      await raise(after);
+      // A renewed old session is still worth nothing, even if the old login survived.
+      await before.call('POST', '/session/refresh');
+      expect((await before.call('GET', '/me')).status).toBe(401);
+    },
+  );
+});
+
+/** 08-api-inventory.md, in code. A new endpoint fails the first test until it is listed here. */
+const ACCESS: Record<string, 'public' | 'self' | Permission> = {
+  'POST /otp/send': 'public',
+  'POST /otp/verify': 'public',
+  'POST /session/refresh': 'self',
+  'POST /session/logout': 'self',
+  'POST /staff/session/totp/setup': 'self',
+  'POST /staff/session/totp': 'self',
+  'GET /me': 'self',
+  'GET /me/permissions': 'self',
+  'GET /reference': 'public',
+  'GET /content/{kind}/{version}': 'public',
+  'GET /policy/current': 'self',
+  'POST /policy/versions': 'policy.issue',
+  'GET /staff': 'staff.manage',
+  'POST /staff': 'staff.manage',
+  'PATCH /staff/{id}': 'staff.manage',
+  'POST /staff/{id}/deactivate': 'staff.manage',
+  'POST /staff/{id}/authenticator/reset': 'staff.manage',
+};
+const NOBODY = '00000000-0000-4000-8000-000000000000';
+/** Valid input, so that only permission can refuse. The person does not exist. */
+const BODIES: Record<string, unknown> = {
+  'POST /policy/versions': { values: { nonsense: 1 }, reason: 'walk test' },
+  'POST /staff': person('01000000099'),
+  'PATCH /staff/{id}': { version: 1, name: 'DEMO', roles: ['finance'], areaIds: [] },
+};
+
+describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
+  it('knows the access rule of every endpoint', async () => {
+    const response = await api.app.request(`${STAFF}/api/v1/openapi.json`);
+    const { paths } = await response.json<{ paths: Record<string, object> }>();
+    const served = Object.entries(paths).flatMap(([path, methods]) =>
+      Object.keys(methods).map((m) => `${m.toUpperCase()} ${path.replace('/api/v1', '')}`),
+    );
+    expect(served.sort()).toEqual(Object.keys(ACCESS).sort());
+  });
+
+  it('allows exactly what the matrix allows', async () => {
+    const browsers = new Map<StaffRole, Browser>();
+    for (const [i, role] of STAFF_ROLES.entries()) {
+      const phone = `+20100000005${i}`;
+      await api.db.staff(phone, role);
+      await api.db.admin(
+        `update app.accounts set auth_user_id = null where contact_id =
+         (select id from app.contacts where phone_e164 = $1)`,
+        [phone],
+      );
+      browsers.set(role, await signIn(phone));
+    }
+    const wrong: string[] = [];
+    for (const [endpoint, access] of Object.entries(ACCESS)) {
+      if (access === 'public' || access === 'self') continue;
+      const [method, path] = endpoint.split(' ') as [string, string];
+      const target = path.replace('{id}', NOBODY);
+      for (const [role, browser] of browsers) {
+        const { code } = await browser.call(method, target, BODIES[endpoint]);
+        const allowed = access in ROLE_PERMISSIONS[role];
+        if (allowed === (code === 'FORBIDDEN')) wrong.push(`${role} ${endpoint}: ${code}`);
+      }
+      const stranger = await api.browser(STAFF).call(method, target, BODIES[endpoint]);
+      if (stranger.status !== 401) wrong.push(`no session ${endpoint}: ${stranger.status}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+});

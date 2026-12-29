@@ -51,7 +51,7 @@ async function toFailure(response: Response): Promise<ApiFailure> {
 
 /** Calls the API and checks the answer against its contract. Throws only `ApiFailure`. */
 export async function api<T extends z.ZodType>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH',
   path: string,
   schema: T,
   body?: unknown,

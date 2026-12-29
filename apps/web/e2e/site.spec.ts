@@ -6,16 +6,17 @@ import { totp } from '../../../supabase/tests/harness.ts';
 const STAFF = 'http://staff.localhost:4300';
 
 /** The development message channel prints texts to the API's log instead of sending them. */
-async function sentCode(phone: string): Promise<string> {
-  let code: string | undefined;
-  await expect
-    .poll(() => {
-      const log = readFileSync(new URL('../test-results/server.log', import.meta.url), 'utf8');
-      code = [...log.matchAll(new RegExp(`\\${phone}\\] .*?(\\d{6})`, 'g'))].at(-1)?.[1];
-      return code;
-    })
-    .toBeTruthy();
-  return code!;
+function codesSentTo(phone: string): string[] {
+  const log = readFileSync(new URL('../test-results/server.log', import.meta.url), 'utf8');
+  return [...log.matchAll(new RegExp(`\\${phone}\\] .*?(\\d{6})`, 'g'))].map((m) => m[1]!);
+}
+
+/** Asks for a code and waits for that one, not for an older code to the same person. */
+async function askForCode(page: Page, phone: string): Promise<string> {
+  const before = codesSentTo(phone).length;
+  await page.getByRole('button', { name: 'ابعت الكود' }).click();
+  await expect.poll(() => codesSentTo(phone).length).toBeGreaterThan(before);
+  return codesSentTo(phone).at(-1)!;
 }
 
 async function expectAccessible(page: Page) {
@@ -45,8 +46,8 @@ function watchConsole(page: Page) {
 async function staffPassesCode(page: Page, phone: string) {
   await page.goto(`${STAFF}/login`);
   await page.getByLabel('رقم الموبايل').fill(phone.replace('+20', '0'));
-  await page.getByRole('button', { name: 'ابعت الكود' }).click();
-  await page.getByLabel('الكود', { exact: true }).fill(await sentCode(phone));
+  const code = await askForCode(page, phone);
+  await page.getByLabel('الكود', { exact: true }).fill(code);
   await page.getByRole('button', { name: 'دخول' }).click();
 }
 
@@ -129,12 +130,12 @@ test('a customer logs in with a phone and a code', async ({ page, context }) => 
 
   await phone.fill('٠١١٢٣٤٥٦٧٨٩');
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'ابعت الكود' }).click();
+  const sent = await askForCode(page, '+201123456789');
   const code = page.getByLabel('الكود', { exact: true });
   await code.fill('000000');
   await page.getByRole('button', { name: 'دخول' }).click();
   await expect(page.getByText('الكود مش صحيح')).toBeVisible();
-  await code.fill(await sentCode('+201123456789'));
+  await code.fill(sent);
   await page.getByRole('button', { name: 'دخول' }).click();
   await page.waitForURL('/');
 
@@ -190,6 +191,87 @@ test('staff need the second factor, and see navigation for their role only', asy
   await page.waitForURL(`${STAFF}/login`);
   await page.goto(STAFF);
   await page.waitForURL(`${STAFF}/login`);
+});
+
+test('top management adds, changes, resets and deactivates staff', async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const problems = watchConsole(page);
+  await staffPassesCode(page, '+201000000004');
+  await staffSetsUpApp(page);
+  await page.waitForURL(`${STAFF}/`);
+  const nav = page.getByRole('navigation', { name: 'القائمة الرئيسية' });
+  await expect(nav.getByRole('link', { name: 'الرئيسية' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'الموظفين' }).click();
+  await expect(nav.getByRole('link', { name: 'الموظفين' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'الرئيسية' })).not.toHaveAttribute('aria-current');
+  const team = page.getByRole('table', { name: 'الموظفين الشغالين' });
+  await expect(team.getByRole('row')).toHaveCount(5);
+  await expectAccessible(page);
+
+  // Add: the form explains what is missing before anything is sent.
+  await page.getByRole('button', { name: 'ضيف موظف' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('الاسم').fill('تجربة منى');
+  await drawer.getByLabel('رقم الشغل').fill('01000000077');
+  await drawer.getByLabel('مبيعات', { exact: false }).first().check();
+  await drawer.getByRole('button', { name: 'ضيف الموظف' }).click();
+  await expect(drawer.getByText('لازم يبقى ليهم منطقة واحدة على الأقل')).toBeVisible();
+  await expectAccessible(page);
+  await drawer.getByLabel('مدينة نصر').check();
+  await drawer.getByRole('button', { name: 'ضيف الموظف' }).click();
+  await expect(page.getByText('تجربة منى اتضاف')).toBeVisible();
+  const row = team.getByRole('row', { name: /تجربة منى/ });
+  await expect(row).toContainText('مدينة نصر');
+  await expect(row).toContainText('مستني يدخل');
+
+  const person = await (await browser.newContext()).newPage();
+  await staffPassesCode(person, '+201000000077');
+  await staffSetsUpApp(person);
+  await person.waitForURL(`${STAFF}/`);
+  const theirs = person.getByRole('navigation', { name: 'القائمة الرئيسية' });
+  await expect(theirs.getByText('سجل التدقيق')).toHaveCount(0);
+  await person.goto(`${STAFF}/staff`);
+  await expect(person.getByText('الصفحة دي مش ضمن صلاحياتك')).toBeVisible();
+
+  // Change: works on the other person's very next page.
+  await row.getByRole('button', { name: 'عدّل تجربة منى' }).click();
+  await drawer.getByLabel('مالية', { exact: false }).check();
+  await drawer.getByRole('button', { name: 'احفظ' }).click();
+  await expect(row).toContainText('مالية');
+  await person.goto(STAFF);
+  await expect(theirs.getByText('العمولات والتحصيل')).toBeVisible();
+
+  // Reset: out of every device, then a new authenticator.
+  await row.getByRole('button', { name: 'عدّل تجربة منى' }).click();
+  await page.getByRole('button', { name: 'رجّع له الدخول' }).click();
+  const question = page.getByRole('dialog', { name: /نلغي تطبيق المصادقة/ });
+  await expectAccessible(page);
+  await question.getByRole('button', { name: 'رجّع له الدخول' }).click();
+  await expect(page.getByText('مستني يسجّل تطبيق جديد')).toBeVisible();
+  await person.goto(STAFF);
+  await person.waitForURL(`${STAFF}/login`);
+  await staffPassesCode(person, '+201000000077');
+  await staffSetsUpApp(person);
+  await person.waitForURL(`${STAFF}/`);
+
+  // Deactivate: the open session ends and the history stays.
+  await row.getByRole('button', { name: 'عدّل تجربة منى' }).click();
+  await page.getByRole('button', { name: 'أوقف الحساب' }).click();
+  await page
+    .getByRole('dialog', { name: /نوقف حساب/ })
+    .getByRole('button', { name: 'أوقف الحساب' })
+    .click();
+  await expect(page.getByRole('table', { name: 'الموظفين الموقوفين' })).toContainText('تجربة منى');
+  await person.goto(STAFF);
+  await person.waitForURL(`${STAFF}/login`);
+  // The browser itself logs the refusal of the first unauthenticated request.
+  expect(problems.filter((p) => !/40[13]/.test(p))).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(team).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectAccessible(page);
 });
 
 test('the home page design is accessible and fits the screen @layout', async ({ page }) => {

@@ -23,10 +23,12 @@ export interface Factor {
 
 export interface AuthService {
   /** Opens a session for a person whose code was already checked. Returns the auth user too. */
-  openSession(accountId: string): Promise<Session & { authUserId: string }>;
+  openSession(loginKey: string): Promise<Session & { authUserId: string }>;
   /** Null when the refresh token is no longer valid. */
   refresh(refreshToken: string): Promise<Session | null>;
   signOut(accessToken: string): Promise<void>;
+  /** Removes a login with all its sessions and factors. Fine when it is already gone. */
+  removeLogin(authUserId: string): Promise<void>;
   listTotpFactors(accessToken: string): Promise<Factor[]>;
   enrolTotp(
     session: Session,

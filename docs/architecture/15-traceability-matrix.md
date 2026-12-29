@@ -69,7 +69,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-59 | `scope_locks`<br>`contract_versions` | deals: lock release job | `POST /deals/{id}/early-termination` | deal.manage | ST-DEALS | AT-59 | R1 |
 | BR-60 | `availability_checks`<br>`listings` | listings: availability job | `GET /availability-checks` | property.update | ST-COLLECT | AT-60 | R3 |
 | BR-61 | `contacts`<br>`property_private`<br>`protections` | crm; properties | `POST /properties`<br>`POST /leads` | property.create; lead.write | ST-INBOX<br>ST-PROPERTIES | AT-61 | R1 |
-| BR-62 | `staff`<br>`staff_roles`<br>`staff_areas`<br>`staff_handovers` | identity | `GET /staff`<br>`POST /staff`<br>`POST /staff/{id}/deactivate` | staff.manage | ST-STAFF | AT-62 | R1 |
+| BR-62 | `staff`<br>`staff_roles`<br>`staff_areas`<br>`staff_handovers` | identity | `GET /staff`<br>`POST /staff`<br>`PATCH /staff/{id}`<br>`POST /staff/{id}/deactivate` | staff.manage | ST-STAFF | AT-62 | R1 |
 | BR-63 | `agreements`<br>`claim_evidence` | claims | `POST /claims/{id}/reveal-identity` | claim.decide | ST-CLAIMS | AT-63 | R1 clause; R2 action |
 | BR-64 | `privacy_consents`<br>`content_versions` | identity | `POST /otp/send`<br>`POST /requests` | public | PUB-VIEWING<br>PUB-LEGAL | AT-64 | R1 |
 | BR-65 | `referrals`<br>`contacts` | properties: anonymise job | `POST /referrals/{id}/outcome` | lead.write | ST-INBOX | AT-65 | R1 |

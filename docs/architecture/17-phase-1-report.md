@@ -67,7 +67,7 @@ Login was built before its spike was proven, which is not the order in the roadm
 | Lint, types, formatting, build, `next build`, public files | Clean |
 | Known vulnerabilities | 1 moderate, in a ZIP reader (`fflate`) inside vinext's image tool, which we do not use. No fix from vinext yet |
 
-**Not run:** the CI workflow (there is no remote repository), address forwarding on a cloud project, a screen reader, real phones, Safari and Firefox.
+**Not run:** the CI workflow (it passed later the same day, after the repository was created), address forwarding on a cloud project, a screen reader, real phones, Safari and Firefox.
 
 ## 7. Known limits
 
@@ -88,7 +88,7 @@ Login was built before its spike was proven, which is not the order in the roadm
 ## 9. Remaining before module 2.1
 
 1. ~~The owner's verdict on the design, D-24 and D-25.~~ Approved 28 December 2026.
-2. A remote repository, so that CI runs, with the real Supabase suite added to it.
+2. ~~A remote repository, so that CI runs.~~ Done after approval: a private GitHub repository, and the first CI run passed. The real Supabase suite was added to CI in 2.1.
 
 ## 10. Recommended next step
 

@@ -33,7 +33,7 @@
 | ST-FINANCE | `/finance` | ad-fees | R1 |
 | ST-PROTECTION | `/protections` | ad-protected | R1: list and prior-knowledge decisions (BR-51). R2: objections |
 | ST-CLAIMS | `/claims` | ad-protected | R2 open, R3 decide |
-| ST-STAFF | `/staff` | — | R1 |
+| ST-STAFF | `/staff` | — | R1, built in 2.1 |
 | ST-AUDIT | `/audit` | ad-audit | R1 |
 | ST-POLICY | `/policy` | ad-policy | R3. In R1 values change by an audited command (C-16) |
 | OW-PORTAL | `/owner/*` | ow-* | R2 |

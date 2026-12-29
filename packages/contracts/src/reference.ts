@@ -7,8 +7,11 @@ export const area = z.object({
   industrial: z.boolean(),
   commercial: z.boolean(),
 });
+export const segment = z.enum(['industrial', 'commercial']);
+export const propertyType = z.object({ code: z.string(), nameAr: z.string(), segment });
 export const referenceResponse = z.object({
   areas: z.array(area),
+  propertyTypes: z.array(propertyType),
   /** Null until the lawyer's text is published. Customer login stays closed until then. */
   privacyVersionId: z.uuid().nullable(),
 });

@@ -34,13 +34,13 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 
 | # | Module | Depends on |
 |---|---|---|
-| 2.1 | Reference data, areas, staff management | 1 |
+| 2.1 | Reference data, areas, staff management. **Approved on 28 December 2026:** [18-module-2.1-report.md](18-module-2.1-report.md) | 1 |
 | 2.2 | Documents and scanning | 1 |
 | 2.3 | Messaging core: SMS, WhatsApp transport, webhooks | 1 |
 | 2.4 | Properties, components, scopes, source, two-step review | 2.1, 2.2 |
 | 2.5 | Owner consent, agreements, broker terms, representation entered by staff | 2.3, 2.4 |
 | 2.6 | Listings and public site | 2.4 |
-| 2.7 | Requests, leads, ACK, protection, inbox | 2.3, 2.6 |
+| 2.7 | Requests, leads, ACK, protection, inbox. Also: request hand-over on deactivation (BR-62) | 2.3, 2.6 |
 | 2.8 | Viewings and attendance | 2.7 |
 | 2.9 | Referrals and external threads | 2.4, 2.7 |
 
@@ -48,7 +48,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 
 | # | Module | Needs decisions |
 |---|---|---|
-| 3.1 | Documented agreement, deal, component locks | D-06, D-08 |
+| 3.1 | Documented agreement, deal, component locks. Also: deal hand-over on deactivation (BR-62) | D-06, D-08 |
 | 3.2 | Contract versions, completion | D-15 |
 | 3.3 | Commission engine | D-01, D-02, D-04, D-05 |
 | 3.4 | Approval, receipts, reversal, settlement (stays disabled until D-03) | D-03, D-15, D-17 |

@@ -109,19 +109,19 @@ erDiagram
 ### Identity and reference
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|
-| `accounts` | ACC | S | `auth_user_id` unique, `kind` external or staff, `contact_id`, `status` |
+| `accounts` | ACC | S | `auth_user_id` unique, `login_key` unique (ADR-004), `kind` external or staff, `contact_id`, `status` |
 | `contacts` | — | E | `phone_e164` unique while not anonymised, `name`, `verified_at`, `anonymised_at` |
 | `account_roles` | — | S | unique (`account_id`, `role`): seeker, owner, broker, referrer; `verification_status`. Trigger: only on `kind=external` |
 | `role_verifications` | — | I | Type, document, reviewer, result, broker registration number and expiry |
 | `companies` | CO | S | Name, commercial register no. unique, tax card, verification state |
 | `company_members` | — | S | unique (`account_id`, `company_id`, `capacity`) |
-| `staff` | STF | S | `account_id` unique, `active`, `deactivated_at` |
+| `staff` | STF | S | `account_id` unique, `active`, `deactivated_at`, `version` |
 | `staff_roles` | — | S | unique (`staff_id`, `role`), granted by |
 | `staff_areas` | — | M | unique (`staff_id`, `area_id`) |
-| `staff_handovers` | — | I | From, to, record, time (BR-62) |
-| `areas` | — | M | Name, segment flags, active |
-| `property_types` | — | M | Segment, spec schema (JSON), active |
-| `lead_sources` | — | M | Code, label, active |
+| `staff_handovers` | — | I | From, to, record, time (BR-62). Arrives in 2.7 with the first thing to hand over |
+| `areas` | — | M | Name, segment flags, active. In R1 the list changes by migration; the settings screen is R3 (C-16) |
+| `property_types` | — | M | Code, name, segment, order, active. The spec schema arrives in 2.4 |
+| `lead_sources` | — | M | Code, label, active. Arrives in 2.7; the values come from the inbox section of the spec |
 | `policy_versions` | — | I | `version_no` unique, values, `effective_at`, issued by |
 | `content_versions` | — | I | Kind (ack, owner consent, privacy, terms), text, language, version |
 | `ref_counters` | — | S | (`prefix`, `year`) primary key, last number |
@@ -313,6 +313,7 @@ Each one: derive actor → check permission and `aal2` → lock → validate →
 
 | Function | Locks | Rejects with |
 |---|---|---|
+| `create_staff`, `update_staff`, `deactivate_staff`, `reset_staff_authenticator` | One lock for all staff commands | `SELF_CHANGE`, `PHONE_IN_USE`, `AREA_REQUIRED`, `STALE_VERSION`, `STAFF_INACTIVE`, `STAFF_HAS_OPEN_WORK` |
 | `submit_viewing_request` | Contact + property | Never on code failure |
 | `verify_otp` | Challenge row `FOR UPDATE` | Wrong, expired, attempts used |
 | `record_attendance` | Viewing | `ACK_PENDING`, wrong code |

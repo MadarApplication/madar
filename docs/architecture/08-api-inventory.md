@@ -33,17 +33,18 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /me/companies` | self | R1 | Link by capacity |
 | `POST /me/roles` | self | R1 | Request a role |
 | `POST /role-verifications/{id}/decide` | `role.verify` | R1 | |
-| `GET /staff` | `staff.manage` | R1 | |
-| `POST /staff` | `staff.manage` | R1 | |
-| `PATCH /staff/{id}` | `staff.manage` | R1 | Roles and areas |
-| `POST /staff/{id}/deactivate` | `staff.manage` | R1 | 409 until open work is handed over |
+| `GET /staff` | `staff.manage` | R1 | The whole team, without paging: the list is as long as the team |
+| `POST /staff` | `staff.manage` | R1 | 409 when the number is already known (D-11) |
+| `PATCH /staff/{id}` | `staff.manage` | R1 | Name, roles and areas, with `version` |
+| `POST /staff/{id}/deactivate` | `staff.manage` | R1 | 409 until open work is handed over. Ends every session |
+| `POST /staff/{id}/authenticator/reset` | `staff.manage` | R1 | Ends every session; the next login adds a new authenticator. Added in 2.1 |
 
 `GET /health` answers without a session. `GET /openapi.json` exists only outside production.
 
 ### Reference and policy
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `GET /reference` | public | R1 | Areas, types, sources |
+| `GET /reference` | public | R1 | Areas and property types. Request sources come in 2.7, for staff only |
 | `GET /policy/current` | self | R1 | |
 | `POST /policy/versions` | `policy.issue` | R1 | Numeric values only; settled rules are not fields. In R1 this is an audited command run by top management; the screen comes in R3 (C-16) |
 | `GET /content/{kind}/current` | public | R1 | The text to show before consent. Added in Phase 1 |

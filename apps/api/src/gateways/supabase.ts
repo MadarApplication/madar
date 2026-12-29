@@ -41,7 +41,7 @@ export function supabaseDatabase(env: Env, requestId: string): Database {
 
 /**
  * ADR-004 option A. Supabase needs an email to issue a session without its own phone codes, so
- * each account gets an internal address under `.invalid`, a domain that can never receive mail.
+ * each account gets an internal address from its login key under `.invalid`, a domain that can never receive mail.
  * Proven against a real Supabase by test-supabase/login.test.ts. Run that again after every update of
  * supabase-js or of the Supabase images.
  */
@@ -67,8 +67,8 @@ export function supabaseAuth(env: Env, clientIp: string | null): AuthService {
   });
 
   return {
-    async openSession(accountId) {
-      const email = `${accountId}@login.madar.invalid`;
+    async openSession(loginKey) {
+      const email = `${loginKey}@login.madar.invalid`;
       const created = await auth().admin.createUser({ email, email_confirm: true });
       if (created.error && created.error.code !== 'email_exists') {
         throw new Error('Creating the auth user failed', { cause: created.error });
@@ -94,6 +94,12 @@ export function supabaseAuth(env: Env, clientIp: string | null): AuthService {
       // An expired or unknown token is already signed out.
       if (error && (error.status === undefined || error.status >= 500)) {
         throw new Error('Signing out failed', { cause: error });
+      }
+    },
+    async removeLogin(authUserId) {
+      const { error } = await auth().admin.deleteUser(authUserId);
+      if (error && error.code !== 'user_not_found') {
+        throw new Error('Removing the login failed', { cause: error });
       }
     },
     async listTotpFactors(accessToken) {

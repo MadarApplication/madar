@@ -81,6 +81,7 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 
 - **Found in Phase 1:** Supabase counts abandoned authenticator setups towards its limit, so the API removes them before starting a new one.
 - **Found in Phase 1 (verified):** Supabase limits login calls [per IP address](https://supabase.com/docs/guides/auth/rate-limits), and all our calls leave from the server, so all customers would share one limit. The API therefore forwards the visitor's address with the secret key. "IP address forwarding" [must be switched on in the project](https://supabase.com/docs/guides/auth/rate-limits/ip-forwarding).
+- **Added in 2.1:** each account has a random login key, and the internal email is built from it. Deactivation and authenticator reset change the key and unlink the login in our database first, then delete the login at Supabase. If that deletion fails, the old login, its sessions and its authenticator are already useless. Failed deletions are logged, not yet retried.
 - **Second factor:** Supabase does not limit guesses per person, so our database does: five attempts in 15 minutes, cleared only by success (**proposed value**).
 - **Alternatives:** Option B above. A third-party verification service was not chosen: the code message must carry our disclosure text and rate, and its exact wording is evidence.
 - **Trade-offs:** We own security-sensitive code that Supabase would otherwise maintain. It needs its own tests and review.
@@ -92,7 +93,7 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 - **Reason:** BR-02 and BR-68. A phone number is unique among logins, so an employee who is also a customer needs another number.
 - **Alternatives:** A separate Supabase project for staff (strongest isolation, but doubles auth configuration and breaks foreign keys). Passkeys (better against phishing; add later).
 - **Trade-offs:** Staff need a second number if they are also customers, and login takes two steps.
-- **Risks:** Lost device. Recovery needs a second executive and is audited.
+- **Risks:** Lost device. Recovery needs a second executive and is audited (built in 2.1). After a reset, whoever holds the work SIM can add the new authenticator, so the executive must confirm the request in person or by call.
 
 ## ADR-006 — Component locks
 

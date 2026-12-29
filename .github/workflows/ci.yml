@@ -40,6 +40,26 @@ jobs:
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm test
 
+  # What the embedded database cannot show: real sessions, access around our API, and races.
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE: pnpm dlx --allow-build=supabase supabase@3.8.0
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: $SUPABASE start -x studio,imgproxy,realtime,storage-api,logflare,vector,edge-runtime,postgres-meta,supavisor,mailpit
+      - run: $SUPABASE db reset
+      # These keys belong to the throw-away database of this job.
+      - run: |
+          eval "$($SUPABASE status -o env | grep -E '^(PUBLISHABLE|SECRET)_KEY=')"
+          echo "::add-mask::$SECRET_KEY"
+          SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" SUPABASE_SECRET_KEY="$SECRET_KEY" \
+            pnpm --filter @madar/api test:supabase
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -145,6 +145,46 @@ export function CodeField(props: Omit<InputProps, 'type' | 'maxLength'>) {
   );
 }
 
+/** Several answers to one question. Give every option the same `name` through `register`. */
+export function CheckboxGroup({
+  label,
+  hint,
+  error,
+  options,
+  ...props
+}: Omit<ComponentProps<'input'>, 'type' | 'className' | 'value' | 'id'> &
+  FieldProps & { options: { value: string; label: string; hint?: string }[] }) {
+  const { id, control } = useField({ hint, error });
+  return (
+    <fieldset aria-describedby={control['aria-describedby']} className="flex flex-col gap-1.5">
+      <legend className="pb-1.5 text-body font-semibold">{label}</legend>
+      {hint && (
+        <p id={`${id}-hint`} className="text-caption text-muted">
+          {hint}
+        </p>
+      )}
+      <div className="divide-y divide-line rounded-control border border-control bg-surface">
+        {options.map((o) => (
+          <label key={o.value} className="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-2">
+            <input
+              type="checkbox"
+              {...props}
+              value={o.value}
+              aria-invalid={control['aria-invalid']}
+              className="mt-0.5 size-5 shrink-0 accent-action"
+            />
+            <span>
+              {o.label}
+              {o.hint && <span className="block text-caption text-muted">{o.hint}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </fieldset>
+  );
+}
+
 export function Checkbox({
   label,
   error,

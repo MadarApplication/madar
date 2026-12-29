@@ -3,7 +3,6 @@ import { type Me, me as meSchema } from '@madar/contracts';
 import { Button, cn, Drawer, ErrorState, OfflineBanner, Skeleton } from '@madar/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { LogOut, Menu } from 'lucide-react';
-import { usePathname } from 'next/navigation';
 import {
   createContext,
   type ReactNode,
@@ -125,8 +124,20 @@ export function Frame({ me, children }: { me: Me; children: ReactNode }) {
   );
 }
 
+const noChanges = () => () => {};
+/**
+ * The router may report the internal path, where every staff page starts with `/staff`, and that
+ * is also the address of the staff list. Links reload the page, so the address never changes here.
+ */
+const usePathInAddressBar = () =>
+  useSyncExternalStore(
+    noChanges,
+    () => window.location.pathname,
+    () => null,
+  );
+
 function Navigation({ me }: { me: Me }) {
-  const pathname = usePathname().replace(/^\/staff/, '') || '/';
+  const pathname = usePathInAddressBar();
   return (
     <nav aria-label="القائمة الرئيسية" className="flex-1 overflow-y-auto pb-6">
       {visibleNav(me.permissions).map((group) => (

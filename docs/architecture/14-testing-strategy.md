@@ -14,7 +14,7 @@ The spec is explicit: a passing prototype test does not prove a server rule. Eve
 | Component | Testing Library, axe | States, keyboard, RTL |
 | End to end | Playwright | Main journeys, mobile and desktop |
 
-**Since Phase 1** database and API tests run the real migrations on PGlite, an embedded PostgreSQL. They need nothing installed and finish in seconds. PGlite has one connection and its `auth` is a small stand-in, so a second suite, `test:supabase`, covers login, access through the Data API and the races on a **real Supabase**. Browser tests imitate Supabase Auth. CI must run the second suite before module 2.1.
+**Since Phase 1** database and API tests run the real migrations on PGlite, an embedded PostgreSQL. They need nothing installed and finish in seconds. PGlite has one connection and its `auth` is a small stand-in, so a second suite, `test:supabase`, covers login, access through the Data API and the races on a **real Supabase**. Browser tests imitate Supabase Auth. CI runs both.
 
 Important tests are themselves tested: one rule at a time is broken on purpose, and a test must fail.
 
@@ -108,7 +108,7 @@ Each runs 50 rounds with real parallel connections.
 | AT-59 | Lock released at contract end and on early termination; sale lock never released |
 | AT-60 | No confirmation for 30 days pauses the listing |
 | AT-61 | Same phone maps to one contact; duplicate property is reported |
-| AT-62 | Deactivation with open work returns 409 |
+| AT-62 | Deactivation with open work returns 409. *Open:* 2.1 proves only the gate, because requests (2.7) and deals (3.1) do not exist yet |
 | AT-63 | Identity reveal without the clause or without a claim is rejected; each use is logged |
 | AT-64 | No contact row without a consent row |
 | AT-65 | Refused owner's name and phone are gone from every table |
