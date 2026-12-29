@@ -1031,6 +1031,24 @@ describe('requests, the acknowledgment and protection', () => {
     expect((await call(mona, 'log_lead_activity', id, 'note', 'x', null)).code).toBe('LEAD_CLOSED');
   });
 
+  it('BR-64: a request taken by phone is recorded only after the client was told', async () => {
+    const manual = {
+      name: 'DEMO Caller',
+      phone: '+201200099999',
+      source: 'phone',
+      operation: 'rent',
+      segment: 'industrial',
+      areas: ['10th-of-ramadan'],
+      listingRef: null,
+    };
+    expect((await call(hoda, 'create_lead', { ...manual, informed: false })).code).toBe(
+      'PRIVACY_CONSENT_REQUIRED',
+    );
+    expect(await call(hoda, 'create_lead', { ...manual, informed: true })).toMatchObject({
+      ok: true,
+    });
+  });
+
   it('BR-62: a person with open requests hands them over before leaving', async () => {
     const lina = await db.staff('+201000000009', 'sales');
     await db.areas(lina, '10th-of-ramadan');
