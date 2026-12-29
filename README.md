@@ -31,14 +31,17 @@ For this preview, `.dev.vars` needs any text in `SUPABASE_PUBLISHABLE_KEY`, the 
 
 ## Against a real Supabase
 
-Needs Docker and about 2 GB of free memory. Run it after any change to migrations, login, or the Supabase version.
+Needs Docker and about 4 GB of free memory, half of it for the malware scanner. Run it after any change to migrations, login, files, or the versions of Supabase and ClamAV. CI runs it on every pull request.
 
 ```sh
-pnpm dlx --allow-build=supabase supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,edge-runtime,postgres-meta,supavisor,mailpit
+pnpm dlx --allow-build=supabase supabase start -x studio,imgproxy,realtime,logflare,vector,edge-runtime,postgres-meta,supavisor,mailpit
 pnpm dlx --allow-build=supabase supabase db reset
+docker build --tag madar-clamav infra/clamav
+docker run --detach --name madar-clamav --publish 127.0.0.1:3310:3310 madar-clamav   # ready after about a minute
 # Put the two keys that `start` prints into the environment, then:
 pnpm --filter @madar/api test:supabase
 pnpm dlx --allow-build=supabase supabase stop
+docker rm --force madar-clamav
 ```
 
 ## Layout
@@ -51,6 +54,7 @@ pnpm dlx --allow-build=supabase supabase stop
 | `packages/ui`        | Design tokens and components                                   |
 | `packages/messaging` | Message texts and channels                                     |
 | `supabase`           | Migrations, local settings, database tests                     |
+| `infra`              | The image of the malware scanner                               |
 
 ## Checks
 

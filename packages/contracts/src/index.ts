@@ -1,4 +1,6 @@
+export * from './audit';
 export * from './digits';
+export * from './documents';
 export * from './errors';
 export * from './identity';
 export * from './messages';

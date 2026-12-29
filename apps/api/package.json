@@ -7,7 +7,7 @@
     "dev": "wrangler dev",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "test:supabase": "vitest run --config vitest.supabase.config.ts"
+    "test:supabase": "vitest run --config vitest.supabase.config.ts login && vitest run --config vitest.supabase.config.ts documents"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.7.2",

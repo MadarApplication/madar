@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Env } from '../env';
-import type { AuthService, Database, Session } from './ports';
+import type { Bytes } from '../lib/file-check';
+import type { AuthService, Database, FileStore, Session } from './ports';
 
 const STATELESS = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
@@ -35,6 +36,44 @@ export function supabaseDatabase(env: Env, requestId: string): Database {
       if (error) throw new Error(`Reading ${view} failed (${error.code})`, { cause: error });
       const rows: unknown = data;
       return rows as T[];
+    },
+  };
+}
+
+/** Private buckets without any policy: only the secret key opens them (ADR-011). */
+export function supabaseFiles(env: Env): FileStore {
+  const storage = client(env, env.SUPABASE_SECRET_KEY, {}).storage;
+  const quarantine = storage.from('quarantine');
+  const failed = (what: string, cause: Error) => new Error(`${what} failed`, { cause });
+  const status = (error: Error) => Number((error as { statusCode?: string }).statusCode);
+  return {
+    async quarantine(id, file, type) {
+      // The library would otherwise allow an hour in any cache. A signed link ignores this and sends
+      // its own end instead, but every other way to the file obeys it. The copy inherits it.
+      const options = { contentType: type, cacheControl: '0', upsert: false };
+      const { error } = await quarantine.upload(id, file, options);
+      if (error) throw failed('Storing the file', error);
+    },
+    async readQuarantined(id) {
+      const { data, error } = await quarantine.download(id).asStream();
+      if (error && status(error) === 404) return null;
+      if (error) throw failed('Reading the file', error);
+      return data as Bytes;
+    },
+    async discardQuarantined(id) {
+      const { error } = await quarantine.remove([id]);
+      if (error) throw failed('Removing the file from quarantine', error);
+    },
+    async keep(id) {
+      const { error } = await quarantine.copy(id, id, { destinationBucket: 'documents' });
+      if (error && status(error) !== 409) throw failed('Keeping the file', error);
+    },
+    async link(id, fileName, seconds) {
+      const { data, error } = await storage
+        .from('documents')
+        .createSignedUrl(id, seconds, { download: fileName });
+      if (error) throw failed('Making the link', error);
+      return data.signedUrl;
     },
   };
 }

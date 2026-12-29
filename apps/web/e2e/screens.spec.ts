@@ -24,6 +24,7 @@ const SCREENS = [
   '/design/viewings?view=week',
   '/design/properties?property=DEMO-PROP-2026-001002',
   '/design/deals',
+  '/design/documents',
   `${DEAL}18`,
 ];
 

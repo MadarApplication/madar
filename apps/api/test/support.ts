@@ -3,8 +3,17 @@ import { TestDatabase } from '@madar/database/testing';
 import type { MessageChannel, OutgoingMessage } from '@madar/messaging';
 import { createApp } from '../src/app';
 import { readEnv } from '../src/env';
-import type { AuthService, Database, Session } from '../src/gateways/ports';
+import {
+  type AuthService,
+  type Database,
+  type FileStore,
+  type Scanner,
+  ScannerUnavailable,
+  type Session,
+} from '../src/gateways/ports';
+import type { Bytes } from '../src/lib/file-check';
 import { createLogger } from '../src/lib/logger';
+import { Buffer } from './buffer';
 
 export const PUBLIC = 'http://localhost:4300';
 export const STAFF = 'http://staff.localhost:4300';
@@ -111,7 +120,43 @@ export class FakeAuth implements AuthService {
   }
 }
 
+/** Stands in for Supabase Storage. */
+export class MemoryFiles implements FileStore {
+  readonly waiting = new Map<string, Buffer>();
+  readonly kept = new Map<string, Buffer>();
+  /** Makes the next call of this step fail, as a crash or an outage would. */
+  failNext: 'quarantine' | 'keep' | null = null;
+
+  private step(name: 'quarantine' | 'keep') {
+    if (this.failNext !== name) return;
+    this.failNext = null;
+    throw new Error('storage down');
+  }
+  async quarantine(id: string, file: Bytes) {
+    const content = Buffer.from(await new Response(file).arrayBuffer());
+    this.waiting.set(id, content);
+    this.step('quarantine');
+  }
+  async readQuarantined(id: string) {
+    const file = this.waiting.get(id);
+    return file ? (new Response(file).body as Bytes) : null;
+  }
+  async discardQuarantined(id: string) {
+    this.waiting.delete(id);
+  }
+  async keep(id: string) {
+    this.kept.set(id, this.waiting.get(id)!);
+    this.step('keep');
+  }
+  async link(id: string, fileName: string, seconds: number) {
+    if (!this.kept.has(id)) throw new Error('not kept');
+    return `http://files.test/${id}?download=${fileName}&seconds=${seconds}`;
+  }
+}
+
 export class TestApi {
+  readonly files = new MemoryFiles();
+  scanner: Scanner = { scan: () => Promise.reject(new ScannerUnavailable('off')) };
   readonly sent: OutgoingMessage[] = [];
   readonly logs: string[] = [];
   smsWorks = true;
@@ -140,6 +185,8 @@ export class TestApi {
     env: readEnv(testEnv),
     log: createLogger((_level, line) => this.logs.push(line)),
     sms: this.sms,
+    files: this.files,
+    scanner: { scan: (file) => this.scanner.scan(file) },
     database: () => realDatabase(this.db),
     auth: () => this.auth,
   });
@@ -176,6 +223,9 @@ export interface Reply<T = Record<string, unknown>> {
   cookies: string[];
 }
 
+const isFile = (body: unknown): body is BodyInit =>
+  body instanceof Uint8Array || body instanceof ReadableStream;
+
 /** Keeps cookies like a real browser would for one site. */
 export class Browser {
   readonly jar = new Map<string, string>();
@@ -199,10 +249,11 @@ export class Browser {
           'x-madar-client': 'web',
           'cf-connecting-ip': this.ip,
           cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join('; '),
-          ...(body !== undefined && { 'content-type': 'application/json' }),
+          ...(body !== undefined && !isFile(body) && { 'content-type': 'application/json' }),
           ...headers,
         },
-        ...(body !== undefined && { body: JSON.stringify(body) }),
+        ...(body !== undefined && { body: isFile(body) ? body : JSON.stringify(body) }),
+        ...(body instanceof ReadableStream && { duplex: 'half' }),
       }),
     );
     const cookies = response.headers.getSetCookie();
@@ -240,4 +291,28 @@ export class Browser {
       code: api.lastCode(phone),
     });
   }
+}
+
+/** Logs a staff member in with both steps. */
+export async function signInStaff(api: TestApi, phone: string) {
+  const browser = api.browser(STAFF);
+  await browser.login(api, phone, 'staff_login');
+  await raise(browser);
+  return browser;
+}
+/** The second step. Sets up an authenticator when there is none yet. */
+export async function raise(browser: Browser) {
+  const setup = await browser.call<{ factorId: string }>('POST', '/staff/session/totp/setup');
+  const { factorId } = setup.data ?? {};
+  const raised = await browser.call('POST', '/staff/session/totp', { code: GOOD_TOTP, factorId });
+  if (raised.status !== 200) throw new Error(`The second step failed: ${raised.code}`);
+}
+/** Adds a staff member whose login has not been used yet, as in real life. */
+export async function addStaff(api: TestApi, phone: string, ...roles: string[]) {
+  await api.db.staff(phone, ...roles);
+  await api.db.admin(
+    `update app.accounts set auth_user_id = null where contact_id =
+     (select id from app.contacts where phone_e164 = $1)`,
+    [phone],
+  );
 }

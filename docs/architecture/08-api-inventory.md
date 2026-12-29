@@ -156,8 +156,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### Documents, messaging, reporting, audit
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `POST /documents/uploads` | self | R1 | Permission is checked on the target record |
-| `POST /documents/{id}/finalize` | self | R1 | Starts checks and scan |
+| `POST /documents/uploads` | self | R1 | The body is the file. Permission is checked on the target record before the first byte. **Until 2.4 and 3.1 every record answers 404** |
+| `POST /documents/{id}/finalize` | self | R1 | Scans. `scanning` in the answer means: try again later |
+| `GET /documents/{id}` | self | R1 | State and details without the content |
 | `GET /documents/{id}/url` | self | R1 | 60-second link, audited |
 | `GET /messages` | `lead.read` | R1 | State only, never codes |
 | `GET /webhooks/whatsapp` | Meta challenge | R1 | |
@@ -165,7 +166,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /webhooks/sms` | Provider signature | R1 | |
 | `GET /reports/sales` | `report.sales` | R1 | |
 | `PUT /reports/ad-spend` | `report.sales` | R1 | Managers only |
-| `GET /audit` | `audit.read` | R1 | No write or delete exists |
+| `GET /audit` | `audit.read` | R1 | No write or delete exists. Newest first, up to 100 at a time, with filters |
 | `GET /notifications` | self | R1 | |
 
 ### R2 and R3 portals

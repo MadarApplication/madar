@@ -15,5 +15,6 @@
     "SMS_PROVIDER": "log",
     "SMS_PART_COST_PIASTRES": "30",
     "OTP_HMAC_KEY_ID": "dev-1",
+    "SCANNER_ADDRESS": "127.0.0.1:3310",
   },
 }

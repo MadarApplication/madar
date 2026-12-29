@@ -1,64 +1,23 @@
 import { totp } from '@madar/database/testing';
-import type { OutgoingMessage } from '@madar/messaging';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
-import { readEnv } from '../src/env';
-import { supabaseAuth, supabaseDatabase } from '../src/gateways/supabase';
-import { createLogger } from '../src/lib/logger';
-import { Browser, PUBLIC, STAFF, testEnv } from '../test/support';
+import { type Browser, PUBLIC, STAFF } from '../test/support';
+import {
+  addAuthenticator,
+  api,
+  auth,
+  browser,
+  db,
+  direct,
+  env,
+  logs,
+  newPhone,
+  sent,
+} from './real';
 
 /**
  * Pass criteria of ADR-004, and everything the embedded database cannot show, against a real
- * Supabase. Run on a freshly reset database: `supabase db reset`, then `pnpm test:supabase`.
+ * Supabase. Run on a freshly reset database: see README.
  */
-const env = readEnv({
-  ...testEnv,
-  SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
-  SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
-});
-const sent: OutgoingMessage[] = [];
-const logs: string[] = [];
-const app = createApp({
-  env,
-  log: createLogger((_level, line) => logs.push(line)),
-  sms: {
-    id: 'sms',
-    send: (m) => {
-      sent.push(m);
-      return Promise.resolve({ status: 'accepted', providerId: 'x' });
-    },
-  },
-  database: ({ requestId }) => supabaseDatabase(env, requestId),
-  auth: ({ clientIp }) => supabaseAuth(env, clientIp),
-});
-const api = {
-  async fetch(request: Request) {
-    const work: Promise<unknown>[] = [];
-    const response = await app.fetch(
-      request,
-      {},
-      {
-        waitUntil: (w: Promise<unknown>) => void work.push(w),
-        passThroughOnException() {},
-        props: {},
-      },
-    );
-    await Promise.all(work);
-    return response;
-  },
-  lastCode: (phone: string) => /\d{6}/.exec(sent.findLast((m) => m.to === phone)?.body ?? '')?.[0],
-};
-const browser = (origin: string) => new Browser(api, origin, '203.0.113.7');
-const db = supabaseDatabase(env, 'real-test');
-const auth = supabaseAuth(env, '203.0.113.7');
-const newPhone = () => `+2010${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
-
-const direct = (path: string, key: string, init: RequestInit = {}) =>
-  fetch(`${env.SUPABASE_URL}${path}`, {
-    ...init,
-    headers: { apikey: key, 'content-type': 'application/json', ...(init.headers as object) },
-  });
-
 let privacy: string;
 const issue = (phone: string, id: string) =>
   db.asService<{ ok: boolean; code?: string }>('issue_otp', {
@@ -199,19 +158,6 @@ describe('staff', () => {
     const second = browser(STAFF);
     const secondPhone = newPhone();
     const access = (b: Browser) => b.jar.get('__Host-access')!;
-    const addApp = async (b: Browser) => {
-      const setup = await b.call<{ factorId: string; secret: string }>(
-        'POST',
-        '/staff/session/totp/setup',
-      );
-      expect(setup.status, logs.join('\n')).toBe(200);
-      const { factorId } = setup.data;
-      const raised = await b.call('POST', '/staff/session/totp', {
-        code: totp(setup.data.secret),
-        factorId,
-      });
-      expect(raised.status, logs.join('\n')).toBe(200);
-    };
     const idOf = async (b: Browser, of: string) =>
       (await b.call<{ staff: { id: string; phone: string }[] }>('GET', '/staff')).data.staff.find(
         (s) => s.phone === of,
@@ -227,7 +173,7 @@ describe('staff', () => {
       expect(added.status, logs.join('\n')).toBe(200);
       const login = await second.login(api, secondPhone, 'staff_login');
       expect(login.data).toEqual({ next: 'totp_setup' });
-      await addApp(second);
+      await addAuthenticator(second);
     });
 
     it('resets a lost authenticator: old sessions die, and the next login adds a new one', async () => {
@@ -246,7 +192,7 @@ describe('staff', () => {
 
       const login = await staff.login(api, phone, 'staff_login');
       expect(login.data, logs.join('\n')).toEqual({ next: 'totp_setup' });
-      await addApp(staff);
+      await addAuthenticator(staff);
     });
 
     it('never lets two executives remove each other, 20 rounds', async () => {
@@ -331,7 +277,7 @@ describe('staff', () => {
       expect(back.status, logs.join('\n')).toBe(200);
       const login = await second.login(api, returned, 'staff_login');
       expect(login.data, logs.join('\n')).toEqual({ next: 'totp_setup' });
-      await addApp(second);
+      await addAuthenticator(second);
 
       const [token, refresh] = [access(second), second.jar.get('__Host-refresh')!];
       const { sub } = JSON.parse(atob(token.split('.')[1]!)) as { sub: string };

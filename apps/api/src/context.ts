@@ -1,6 +1,6 @@
 import type { MessageChannel } from '@madar/messaging';
 import type { Env } from './env';
-import type { AuthService, Database } from './gateways/ports';
+import type { AuthService, Database, FileStore, Scanner } from './gateways/ports';
 import type { Log } from './lib/logger';
 
 /** `public` is the customer site and `staff` the staff site. They never share cookies (ADR-014). */
@@ -16,6 +16,8 @@ export interface Services {
   env: Env;
   log: Log;
   sms: MessageChannel;
+  files: FileStore;
+  scanner: Scanner;
   database(request: RequestInfo): Database;
   auth(request: RequestInfo): AuthService;
 }

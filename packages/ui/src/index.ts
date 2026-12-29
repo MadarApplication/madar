@@ -5,6 +5,7 @@ export * from './components/button';
 export * from './components/charts';
 export * from './components/data-table';
 export * from './components/field';
+export * from './components/file';
 export * from './components/history';
 export * from './components/layout';
 export * from './components/menu';

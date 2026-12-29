@@ -66,7 +66,7 @@ export const NAV: NavGroup[] = [
     title: 'admin',
     items: [
       { label: 'staff', icon: UsersRound, needs: ['staff.manage'], href: '/staff' },
-      { label: 'audit', icon: ScrollText, needs: ['audit.read'] },
+      { label: 'audit', icon: ScrollText, needs: ['audit.read'], href: '/audit' },
     ],
   },
 ];

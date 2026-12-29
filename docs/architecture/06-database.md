@@ -190,8 +190,9 @@ erDiagram
 ### Platform
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|
-| `documents` | DOC | I | Kind, storage path, size, type, SHA-256, uploaded by |
-| `document_scans` | — | I | Document, result, engine |
+| `documents` | DOC | I | Property or deal (exactly one), kind, size, type, SHA-256, uploaded by, the version it replaces (one successor at most). The id is also the name of the file in Storage |
+| `document_uploads` | — | I | Permission to send one file, given before its first byte. Its id becomes the id of the document |
+| `document_scans` | — | I | Document, verdict (clean, infected, locked), finding, engine, date of the signatures. The state of a document is worked out from these rows and never stored |
 | `audit_log` | AUD | I | Actor, roles, action, record, request ID, result |
 | `audit_seals`, `audit_seal_items` | — | I | Batch hash that includes the previous seal, and the rows each seal covers (ADR-010) |
 | `second_factor_attempts` | — | S | Account, time; limits authenticator guesses. Cleared on success |
@@ -347,6 +348,7 @@ Lock order is always property → deal → line → receipt, which prevents dead
 | `leads`, `requests` | — | Own | Function without identity or budget | By area or assignment |
 | `deals` and money | — | — | — in R1 | By permission |
 | `audit_log` | — | — | — | `audit.read` |
+| `documents` and both buckets | — | — | — | Only through functions that check the property or deal |
 
 ## 8. Deletion and retention
 

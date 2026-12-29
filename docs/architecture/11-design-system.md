@@ -147,7 +147,15 @@ One easing and no bounce. Nothing repeats except loading. With reduced motion, e
 
 A window opened from a menu gives the focus back to the button of that menu.
 
-**Built with the first module that needs it:** file upload and document viewer (2.2), searchable list (2.4), date picker (2.8), money field (3.3), receipt ledger (3.4).
+**Added in module 2.2:**
+
+| Part | Rules |
+|---|---|
+| File row, file picker | One paper: name, state, what to do next. The rules for a file are written before anyone chooses one. An infected or locked file says why it is closed and takes a clean copy in the same place. A document is downloaded and never shown inside the page |
+| Choice chip | A filter with one answer, beside the one with several |
+| Table without an end | "Show older" adds rows below, for a log that has no last page |
+
+**Built with the first module that needs it:** searchable list (2.4), date picker (2.8), money field (3.3), receipt ledger (3.4).
 
 ## 7. The orbit
 
@@ -191,3 +199,5 @@ Allowed: the request map and small trend lines beside the four weekly numbers (D
 The browser suite opens each part of it in 2 languages × 2 themes × 3 widths with axe, and measures 10 widths from 360 to 1920 px for anything wider than the screen. The owner approved this page on 29 December 2026, which opened the core screens.
 
 **The core screens** (UI-2) are at `/design/today`, `/inbox`, `/viewings`, `/properties`, `/deals` and `/home` under `/design`. They share one invented data set, and what a person does on one shows on the others until the page is loaded again. See [21](21-ui-2-report.md).
+
+**`/design/documents`** (2.2) shows every state of a paper. Beside them is a place that uploads through the real API of the test server. There the scanner is an imitation.
