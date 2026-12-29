@@ -20,7 +20,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-10 | `broker_terms`<br>`commission_lines` | finance: recalculate_deal_lines | `POST /broker-terms` | agreement.manage | ST-DEALS | AT-10, T3, T4 | R1 |
 | BR-11 | `commission_events`<br>`contract_versions`<br>`documents` | finance: approve_line | `POST /commission-lines/{id}/approve`<br>`POST /deals/{id}/payment-proof` | contract.upload; commission.approve + non-participant | ST-FINANCE | AT-11, T8, T10 | R1 |
 | BR-12 | `policy_versions`<br>`deals`<br>`commission_lines` | deals: create_deal | `POST /deals`<br>`POST /policy/versions` | deal.manage; policy.issue | ST-DEALS | AT-12, S4 | R1 |
-| BR-13 | `leads`<br>`protections`<br>`acknowledgments` | protection: submit_viewing_request, lapse job | `POST /viewing-requests`<br>`GET /protections` | public; lead.read | PUB-VIEWING<br>ST-PROTECTION | AT-13, CC-10 | R1 |
+| BR-13 | `leads`<br>`protections`<br>`acknowledgments` | protection: submit_viewing_request, lapse job | `POST /public/listings/{slug}/viewing-requests`<br>`GET /protections` | public; lead.read | PUB-VIEWING<br>ST-PROTECTION | AT-13, CC-10 | R1 |
 | BR-14 | `protections`<br>`policy_versions` | protection | `GET /protections` | lead.read | ST-PROTECTION | AT-14 | R1 |
 | BR-15 | `otp_challenges`<br>`otp_sends` | identity: verify_otp | `POST /otp/send`<br>`POST /otp/verify` | public, rate limited | PUB-VIEWING | AT-15, CC-08 | R1 |
 | BR-16 | `leads`<br>`acknowledgments`<br>`documents` | protection | `POST /viewing-requests/{id}/continue-without-code`<br>`POST /leads/{id}/acknowledgment/complete` | ack.complete | PUB-VIEWING<br>ST-VIEWINGS | AT-16 | R1 |
@@ -58,7 +58,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-48 | `acknowledgments`<br>`messages`<br>`content_versions` | protection; messaging | `POST /otp/send`<br>`GET /content/{kind}/{version}` | public | PUB-VIEWING | AT-48 | R1 |
 | BR-49 | `content_versions` | listings | `GET /public/listings/{slug}` | public | PUB-LISTING<br>PUB-REQUEST | AT-49 | R1 |
 | BR-50 | `acknowledgments`<br>`messages` | protection; messaging | `POST /leads/{id}/acknowledgment/send`<br>`POST /leads/{id}/acknowledgment/complete` | ack.complete | ST-VIEWINGS | AT-50 | R1 |
-| BR-51 | `prior_knowledge_claims`<br>`protections` | protection | `POST /viewing-requests/{id}/prior-knowledge`<br>`POST /prior-knowledge/{id}/decide` | public with request token; protection.decide | PUB-VIEWING<br>ST-PROTECTION | AT-51 | R1 |
+| BR-51 | `prior_knowledge_claims`<br>`protections` | protection | `POST /public/listings/{slug}/viewing-requests`<br>`POST /leads/{id}/prior-knowledge` | public; protection.decide | PUB-VIEWING<br>ST-PROTECTION | AT-51 | R1 |
 | BR-52 | `staff_roles`<br>`commission_events`<br>`receipts` | finance: approve_line, record_receipt | `POST /commission-lines/{id}/approve`<br>`POST /commission-lines/{id}/receipts` | commission.approve, receipt.record | ST-FINANCE | AT-52, T9, S5, S7 | R1 |
 | BR-53 | `commission_lines`<br>`policy_versions` | finance | `GET /commission-lines` | commission.read | ST-FINANCE | AT-53 | R1 |
 | BR-54 | `receipts` | finance: record_receipt | `POST /commission-lines/{id}/receipts` | receipt.record | ST-FINANCE | AT-54 | R1 |
@@ -69,9 +69,9 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-59 | `scope_locks`<br>`contract_versions` | deals: lock release job | `POST /deals/{id}/early-termination` | deal.manage | ST-DEALS | AT-59 | R1 |
 | BR-60 | `availability_checks`<br>`listings` | listings: availability job | `GET /availability-checks` | property.update | ST-COLLECT | AT-60 | R3 |
 | BR-61 | `contacts`<br>`property_private`<br>`protections` | crm; properties | `POST /properties`<br>`POST /leads` | property.create; lead.write | ST-INBOX<br>ST-PROPERTIES | AT-61 | R1 |
-| BR-62 | `staff`<br>`staff_roles`<br>`staff_areas`<br>`staff_handovers` | identity | `GET /staff`<br>`POST /staff`<br>`PATCH /staff/{id}`<br>`POST /staff/{id}/deactivate` | staff.manage | ST-STAFF | AT-62 | R1 |
+| BR-62 | `staff`<br>`staff_roles`<br>`staff_areas`<br>`staff_handovers` | identity | `GET /staff`<br>`POST /staff`<br>`PATCH /staff/{id}`<br>`POST /staff/{id}/deactivate`<br>`POST /staff/{id}/hand-over` | staff.manage | ST-STAFF | AT-62 | R1 |
 | BR-63 | `agreements`<br>`claim_evidence` | claims | `POST /claims/{id}/reveal-identity` | claim.decide | ST-CLAIMS | AT-63 | R1 clause; R2 action |
-| BR-64 | `privacy_consents`<br>`content_versions` | identity | `POST /otp/send`<br>`POST /requests` | public | PUB-VIEWING<br>PUB-LEGAL | AT-64 | R1 |
+| BR-64 | `privacy_consents`<br>`content_versions` | identity | `POST /otp/send`<br>`POST /public/requests`<br>`POST /leads` | public | PUB-VIEWING<br>PUB-LEGAL | AT-64 | R1 |
 | BR-65 | `referrals`<br>`contacts` | properties: anonymise job | `POST /referrals/{id}/outcome` | lead.write | ST-INBOX | AT-65 | R1 |
 | BR-66 | `otp_sends`<br>`messages` | identity; messaging: within_budget | `POST /otp/send` | public, rate limited | PUB-LOGIN | AT-66, S8 | R1 |
 | BR-67 | `documents`<br>`document_uploads`<br>`document_scans` | documents | `POST /documents/uploads`<br>`POST /documents/{id}/finalize`<br>`GET /documents/{id}`<br>`GET /documents/{id}/url` | self + target record permission | ST-PROPERTIES<br>ST-DEALS | AT-67, S10 | R1 |

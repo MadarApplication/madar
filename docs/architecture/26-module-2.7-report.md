@@ -61,7 +61,11 @@ One migration, not applied to any hosted database: close reasons, requests, lead
 | Types, lint, format, bundle | Clean; largest script 66 KB compressed |
 | Real Supabase and PostgreSQL 17 | In CI: two simultaneous requests make one lead and one protection; a signed reply completes it |
 
+The browser journey covers a viewing request with a prior-knowledge claim, a general request, the inbox, recording the acknowledgment, qualifying, manual entry, closing, assigning, deciding the claim, a notice that leads to its request, the hand-over before stopping an account, and both staff screens in English at three widths.
+
 Four rules were broken on purpose. Three failed a test each. The fourth, a request by phone without informing the client, passed every test; a test was added and now fails as it should.
+
+A review before merging found two faults, now fixed: the example on the viewing form showed the total with VAT as if it were the commission, and a request taken by phone was stored as industrial when no area said otherwise.
 
 One full browser run failed once in the sign-in journey of the staff. It passed alone and in the next full run; the cause was not captured.
 
@@ -71,7 +75,8 @@ Screens: [viewing form](module-2.7/viewing-form.png), [sent, on a phone](module-
 
 - **No WhatsApp is connected.** The reply was tested only with imitated Meta messages, and the template is not approved by Meta.
 - **Online viewing requests stay off in production** until VAT (D-04) and the acknowledgment text (L-04) exist.
-- Not clicked in a browser test (the database rules behind them are tested): hand-over, assigning, closing, the prior-knowledge claim and sending the message again.
+- Not clicked in a browser test: sending the message again. Its database rule has no test of its own either.
+- The browser test uses one account that is both coordinator and top management. Who may do each act is tested in the database.
 - The inbox filters by open or closed and by "mine" only. No search.
 - A general request is not matched to listings. No suggesting a property (2.9).
 - The home page of the team does not list waiting requests.

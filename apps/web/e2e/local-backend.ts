@@ -34,7 +34,9 @@ export const DEMO = {
     '+201000000008': ['data_collector'],
     '+201000000010': ['executive'],
     '+201000000012': ['sales_manager'],
-    '+201000000013': ['coordinator'],
+    // Both, so that one sign-in covers the inbox, the claim and the hand-over. No more people:
+    // the team list shows twelve to a page.
+    '+201000000013': ['coordinator', 'executive'],
   } as Record<string, string[]>,
 };
 

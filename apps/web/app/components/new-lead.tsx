@@ -4,7 +4,7 @@ import { Drawer, DrawerForm, Button, SelectField, TextField, useToast } from '@m
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
-import { useFieldText, useWords } from '../i18n/words';
+import { useAreaName, useFieldText, useWords } from '../i18n/words';
 import { api } from '../lib/api';
 import { Failure, requestResolver } from './form-parts';
 import { useReference } from './staff-view';
@@ -15,6 +15,7 @@ interface Draft {
   source: 'phone' | 'whatsapp' | 'walk_in';
   listingRef: string;
   operation: (typeof OPERATIONS)[number];
+  segment: 'industrial' | 'commercial';
   area: string;
   activity: string;
   informed: boolean;
@@ -39,13 +40,13 @@ function Form({
 }) {
   const { inbox: words } = useWords();
   const fieldText = useFieldText();
+  const areaName = useAreaName();
   const reference = useReference();
   const router = useRouter();
   const toast = useToast();
   const client = useQueryClient();
   const form = useForm<Draft, unknown, unknown>({
     resolver: requestResolver<Draft, typeof manualLead>(manualLead, (d) => {
-      const area = reference?.areas.find((a) => a.code === d.area);
       return {
         name: d.name,
         phone: d.phone,
@@ -53,7 +54,7 @@ function Form({
         informed: d.informed,
         listingRef: d.listingRef.trim() || null,
         operation: d.operation,
-        segment: area && !area.industrial ? 'commercial' : 'industrial',
+        segment: d.segment,
         types: [],
         areas: d.area ? [d.area] : [],
         minArea: null,
@@ -69,6 +70,7 @@ function Form({
       source: 'phone',
       listingRef: '',
       operation: 'rent',
+      segment: 'industrial',
       area: '',
       activity: '',
       informed: false,
@@ -130,10 +132,18 @@ function Form({
         {...form.register('operation')}
       />
       <SelectField
+        label={words.segment}
+        options={(['industrial', 'commercial'] as const).map((value) => ({
+          value,
+          label: words.segments[value],
+        }))}
+        {...form.register('segment')}
+      />
+      <SelectField
         label={words.area}
         options={[
           { value: '', label: words.anyArea },
-          ...(reference?.areas ?? []).map((a) => ({ value: a.code, label: a.nameAr })),
+          ...(reference?.areas ?? []).map((a) => ({ value: a.code, label: areaName(a) })),
         ]}
         {...form.register('area')}
       />

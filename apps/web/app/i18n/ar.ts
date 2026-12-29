@@ -874,6 +874,8 @@ export const ar = {
       repeat: 'العميل طلب تاني',
     },
     listingRef: 'رقم العرض',
+    segment: 'صناعي ولا تجاري',
+    segments: { industrial: 'صناعي', commercial: 'تجاري' },
     listingRefHint: 'سيبه فاضي لو الطلب عام',
     operation: 'إيجار ولا شراء',
     informed: 'قرأنا له سياسة الخصوصية ووافق نسجل بياناته',

@@ -945,6 +945,8 @@ export const en: Words = {
       repeat: 'The client asked again',
     },
     listingRef: 'Listing number',
+    segment: 'Industrial or commercial',
+    segments: { industrial: 'Industrial', commercial: 'Commercial' },
     listingRefHint: 'Leave empty for a general request',
     operation: 'Rent or buy',
     informed: 'The privacy policy was read to them and they agree',

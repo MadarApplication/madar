@@ -161,7 +161,12 @@ export function ViewingForm({
         dueWhen="بعد توقيع العقد وأول دفعة"
         vat={disclosure.vatLine}
         exampleOf={rent ? 'إيجار شهري' : 'عقد'}
-        example={{ pricePiastres: disclosure.base, commissionPiastres: disclosure.total }}
+        example={{
+          pricePiastres: disclosure.base,
+          commissionPiastres: disclosure.commission,
+          vatPiastres: disclosure.vat,
+          totalPiastres: disclosure.total,
+        }}
       />
       <Checkbox label="أنا أعرف العقار ده من قبل" {...form.register('knew')} />
       {knew && (

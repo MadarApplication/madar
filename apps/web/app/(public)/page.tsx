@@ -179,10 +179,11 @@ function Cost({ terms }: { terms: NonNullable<z.output<typeof publicTerms>['term
           ))}
         </dl>
         <p className="pt-3 text-caption text-muted">
-          {terms.vatRate &&
-            (terms.vatMode === 'added'
+          {!terms.vatRate
+            ? 'المبالغ هنا من غير حساب ضريبة القيمة المضافة، ولسه بتتحدد. '
+            : terms.vatMode === 'added'
               ? `ضريبة القيمة المضافة ${Number((Number(terms.vatRate) * 100).toFixed(2))}% تتضاف على العمولة. `
-              : 'العمولة شاملة ضريبة القيمة المضافة. ')}
+              : 'العمولة شاملة ضريبة القيمة المضافة. '}
           الدفع بعد توقيع العقد وأول دفعة.
         </p>
       </div>

@@ -19,7 +19,13 @@ export function DisclosurePanel({
   base: string;
   dueWhen: string;
   vat: string;
-  example: { pricePiastres: string; commissionPiastres: string };
+  example: {
+    pricePiastres: string;
+    commissionPiastres: string;
+    /** With both, the tax and what is paid in all are said apart from the commission. */
+    vatPiastres?: string;
+    totalPiastres?: string;
+  };
   /** What the example's price is: a contract, or a month's rent. */
   exampleOf?: string;
 }) {
@@ -46,7 +52,15 @@ export function DisclosurePanel({
       </dl>
       <p className="rounded-control bg-sunken px-3 py-2">
         مثال: {exampleOf} بـ <Money piastres={example.pricePiastres} className="font-semibold" />،
-        عمولتك <Money piastres={example.commissionPiastres} className="font-semibold" />.
+        عمولتك <Money piastres={example.commissionPiastres} className="font-semibold" />
+        {example.vatPiastres && example.totalPiastres ? (
+          <>
+            ، الضريبة <Money piastres={example.vatPiastres} className="font-semibold" />، الإجمالي{' '}
+            <Money piastres={example.totalPiastres} className="font-semibold" />.
+          </>
+        ) : (
+          '.'
+        )}
       </p>
     </section>
   );
