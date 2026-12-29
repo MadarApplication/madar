@@ -1,6 +1,6 @@
 # 21 — UI-2 Report: Core Screens
 
-Built on 29 December 2026 on the branch `feat/ui-2-core-screens`, on the development machine only. **Waiting for the owner's approval of each screen.** Scope: [19](19-ui-audit-and-direction.md) §7.
+Built on 29 December 2026 on the branch `feat/ui-2-core-screens`, on the development machine only. **The owner approved the six screens and D-38 to D-42 on 29 December 2026.** Scope: [19](19-ui-audit-and-direction.md) §7.
 
 These are designs that work, not modules. Every screen is under `/design` on the staff site, is marked "بيانات تجريبية", uses invented data, and does not exist in production. Nothing is saved: loading the page again brings the first state back.
 
@@ -67,7 +67,7 @@ The demo **shows** these rules in the browser. They are enforced only when the s
 | BR-47 disclosure | Unchanged component |
 | BR-58 state of the listing | Property, and after a deal |
 
-**Not in the specification, and waiting for you: D-38 to D-42** in [03](03-open-decisions.md). They cover how a request moves, reasons as a list, the states of a viewing in R1, when a general request gets its protection, and the public headline.
+**Not in the specification, and decided by the owner on 29 December 2026: D-38 to D-42** in [03](03-open-decisions.md). They cover how a request moves, reasons as a list, the states of a viewing in R1, when a general request gets its protection, and the public headline.
 
 ## 6. Checks
 

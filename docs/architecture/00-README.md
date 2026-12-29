@@ -1,6 +1,6 @@
 # Madar — Architecture and Decisions
 
-**Status: Phase 0 approved by the owner on 28 December 2026.** Phase 1 is authorised for **local development only**: no cloud or production resource may be created or changed. Decisions approved so far: D-10, D-11, D-19, D-22 to D-27, D-29 to D-37. Every other open decision stays open.
+**Status: Phase 0 approved by the owner on 28 December 2026.** Phase 1 is authorised for **local development only**: no cloud or production resource may be created or changed. Decisions approved so far: D-10, D-11, D-19, D-22 to D-27, D-29 to D-42. Every other open decision stays open.
 
 **Phase 1 and its design were approved on 28 December 2026, and module 2.1 was authorised, local only.** Phase 1 results and what is still unproven: [17-phase-1-report.md](17-phase-1-report.md).
 
@@ -36,7 +36,7 @@
 | — | Module 2.1 report | [18](18-module-2.1-report.md) |
 | — | UI audit and design direction, approved on 28 December 2026 with D-29 to D-37 | [19](19-ui-audit-and-direction.md) |
 | — | UI-1 report, approved on 29 December 2026 | [20](20-ui-1-report.md) |
-| — | UI-2 report, waiting for review | [21](21-ui-2-report.md) |
+| — | UI-2 report, approved on 29 December 2026 with D-38 to D-42 | [21](21-ui-2-report.md) |
 
 ## Sources read
 

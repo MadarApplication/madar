@@ -28,7 +28,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 
 **Status:** built locally, all four spikes answered; see [17-phase-1-report.md](17-phase-1-report.md). The owner approved the design on 28 December 2026.
 
-**New design:** the same day the owner adopted a new visual direction, in stages UI-0 to UI-5 ([19](19-ui-audit-and-direction.md) §7). UI-1 was approved on 29 December 2026: [20-ui-1-report.md](20-ui-1-report.md). UI-2 was authorised the same day, on the development machine only, and is built and waiting for review: [21-ui-2-report.md](21-ui-2-report.md). Module 2.2 follows it.
+**New design:** the same day the owner adopted a new visual direction, in stages UI-0 to UI-5 ([19](19-ui-audit-and-direction.md) §7). UI-1 was approved on 29 December 2026: [20-ui-1-report.md](20-ui-1-report.md). UI-2 was authorised the same day, on the development machine only, and was approved on 29 December 2026: [21-ui-2-report.md](21-ui-2-report.md). Module 2.2 was authorised with it, on the development machine only.
 
 **Exit:** a staff member logs in with two factors and sees navigation for their role; the showcase page is approved.
 
