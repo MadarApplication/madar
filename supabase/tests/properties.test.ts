@@ -678,3 +678,164 @@ describe('notifications', () => {
     expect(await db.admin(waiting)).toEqual([]);
   });
 });
+
+interface Listing {
+  id: string;
+  state: string;
+  slug: string;
+  price: string;
+  askedPrice: string;
+  version: number;
+  blockers: string[];
+  media: { id: string; documentId: string }[];
+}
+const listings = async (id: string, caller = noha) =>
+  (await call<Result & { listings: Listing[] }>(caller, 'property_listings', id)).listings;
+const one = async (id: string) => (await listings(id))[0]!;
+const VISITOR: Caller = { role: 'anon' };
+const visit = async (slug: string) =>
+  call<{ available: boolean; listing?: Record<string, unknown>; similar?: unknown[] } | null>(
+    VISITOR,
+    'public_listing',
+    slug,
+  );
+const onSale = async () => (await call<{ total: number }>(VISITOR, 'public_listings')).total;
+
+async function verified(change: object = {}) {
+  const id = await submitted(change);
+  expect(await review(dina, id)).toMatchObject({ ok: true });
+  expect(await review(noha, id)).toMatchObject({ ok: true });
+  return id;
+}
+/** A verified property with a listing of its one offer, ready to publish. */
+async function drafted(change: object = {}) {
+  const id = await verified(change);
+  const scope = (await read(id)).scopes[0]!.id;
+  expect(await call(noha, 'create_listing', id, scope)).toMatchObject({ ok: true });
+  return { id, scope, listing: (await one(id)).id };
+}
+const publish = async (caller: Caller, id: string, agreed = true) => {
+  const l = await one(id);
+  return call(caller, 'publish_listing', l.id, l.version, agreed);
+};
+
+describe('listings', () => {
+  it('BR-29: exist only for a verified property', async () => {
+    const id = await submitted();
+    const scope = (await read(id)).scopes[0]!.id;
+    expect((await call(noha, 'create_listing', id, scope)).code).toBe('NOT_VERIFIED');
+  });
+
+  it('are published by the sales manager, with the owner’s agreement and the version seen', async () => {
+    const { id, scope, listing } = await drafted();
+    expect((await call(noha, 'create_listing', id, scope)).code).toBe('LISTING_EXISTS');
+    expect((await publish(mona, id)).code).toBe('FORBIDDEN');
+    expect((await publish(noha, id, false)).code).toBe('OWNER_NOT_AGREED');
+    expect((await call(noha, 'publish_listing', listing, 99, true)).code).toBe('STALE_VERSION');
+    const before = await onSale();
+    expect(await publish(noha, id)).toMatchObject({ ok: true });
+    expect(await onSale()).toBe(before + 1);
+    expect((await publish(noha, id)).code).toBe('LISTING_LIVE');
+    expect(await visit((await one(id)).slug)).toMatchObject({ available: true });
+  });
+
+  it('AT-30, BR-30: show the public nothing about the owner or the exact place', async () => {
+    const secret = {
+      address: 'SECRET-ADDRESS',
+      plot: 'SECRET-PLOT-91',
+      ownerName: 'SECRET-OWNER',
+      ownerPhone: '+201155555551',
+      name: 'SECRET-NAME',
+    };
+    const { id } = await drafted(secret);
+    await publish(noha, id);
+    const slug = (await one(id)).slug;
+    const all = JSON.stringify([await visit(slug), await call(VISITOR, 'public_listings')]);
+    for (const value of Object.values(secret)) expect(all).not.toContain(value);
+    expect(all).not.toContain('P-2026');
+    expect(all).not.toContain('C-2026');
+    await expect(db.as(VISITOR, 'select * from app.listings')).rejects.toThrow(/permission denied/);
+  });
+
+  it('keep their own price when the owner asks another (D-46)', async () => {
+    const { id, scope, listing } = await drafted();
+    await publish(noha, id);
+    await call(noha, 'set_scope_price', id, scope, 9900000);
+    expect(await one(id)).toMatchObject({ price: '9500000', askedPrice: '9900000' });
+    await call(amr, 'set_listing_price', listing, 9700000);
+    expect(await visit((await one(id)).slug)).toMatchObject({ listing: { price: '9700000' } });
+  });
+
+  it('BR-72: let a collector pause, confirm and reprice, but not write one', async () => {
+    const { id, scope, listing } = await drafted();
+    expect((await call(amr, 'create_listing', id, scope)).code).toBe('FORBIDDEN');
+    await publish(noha, id);
+    expect(await call(amr, 'confirm_listing', listing)).toMatchObject({ ok: true });
+    expect(await call(amr, 'pause_listing', listing)).toMatchObject({ ok: true });
+    expect((await call(far, 'pause_listing', listing)).code).toBe('NOT_FOUND');
+  });
+
+  it('leave the site when the property is reopened, and say so at their address', async () => {
+    const { id } = await drafted();
+    await publish(noha, id);
+    const slug = (await one(id)).slug;
+    await call(noha, 'reopen_property', id, (await read(id)).version, 'DEMO reason');
+    expect((await one(id)).state).toBe('paused');
+    expect(await visit(slug)).toMatchObject({ available: false });
+    expect((await publish(noha, id)).code).toBe('LISTING_NOT_READY');
+    expect(await visit('nosuchaddres')).toBeNull();
+  });
+
+  it('leave the site when their offer is removed', async () => {
+    const { id, scope } = await drafted();
+    await publish(noha, id);
+    expect(await call(noha, 'remove_scope', id, scope)).toMatchObject({ ok: true });
+    expect((await one(id)).state).toBe('paused');
+    expect((await one(id)).blockers).toContain('offer_removed');
+  });
+
+  it('D-07, BR-75: publish nothing that came from a broker or from elsewhere', async () => {
+    const { id } = await drafted();
+    await db.admin(
+      `update app.properties set source = 'broker', source_staff_id = null
+      where id = $1`,
+      [id],
+    );
+    expect((await publish(noha, id)).code).toBe('LISTING_NOT_READY');
+  });
+
+  it('show a photo only while published, and never change photos while public', async () => {
+    const { id, listing } = await drafted();
+    const photo = await paper(noha, id, 'photo');
+    const begun = await call(noha, 'begin_listing_photo', listing, photo.id);
+    expect(begun.ok).toBe(true);
+    await expect(
+      call(noha, 'register_listing_photo', begun.id, 'b'.repeat(64), 10, 4, 3),
+    ).rejects.toThrow(/permission denied/);
+    const seen = (await one(id)).version;
+    await call(SERVER, 'register_listing_photo', begun.id, 'b'.repeat(64), 10, 4, 3);
+    // A photo that arrived after the publisher looked is not published unseen.
+    expect((await call(noha, 'publish_listing', listing, seen, true)).code).toBe('STALE_VERSION');
+    const shown = () => call(VISITOR, 'public_media', begun.id);
+    expect(await shown()).toBe(false);
+    await publish(noha, id);
+    expect(await shown()).toBe(true);
+    expect((await call(noha, 'begin_listing_photo', listing, photo.id)).code).toBe('LISTING_LIVE');
+    expect((await call(noha, 'remove_listing_photo', listing, begun.id)).code).toBe('LISTING_LIVE');
+    await call(noha, 'pause_listing', listing);
+    expect(await shown()).toBe(false);
+    expect(await call(noha, 'remove_listing_photo', listing, begun.id)).toMatchObject({ ok: true });
+    expect((await one(id)).media).toEqual([]);
+  });
+
+  it('filter by door, operation, type, area and size', async () => {
+    const found = async (...args: unknown[]) =>
+      (await call<{ total: number }>(VISITOR, 'public_listings', ...args)).total;
+    const all = await found();
+    expect(await found('industrial')).toBe(all);
+    expect(await found('commercial')).toBe(0);
+    expect(await found(null, 'sale')).toBe(0);
+    expect(await found(null, null, 'warehouse', '10th-of-ramadan', 399, 401)).toBe(all);
+    expect(await found(null, null, null, null, 500)).toBe(0);
+  });
+});

@@ -39,7 +39,8 @@
 | — | UI-2 report, approved on 29 December 2026 with D-38 to D-42 | [21](21-ui-2-report.md) |
 | — | Module 2.2 report, approved on 29 December 2026 with D-28 | [22](22-module-2.2-report.md) |
 | — | Module 2.3 report, approved on 29 December 2026 | [23](23-module-2.3-report.md) |
-| — | Module 2.4 report, waiting for approval | [24](24-module-2.4-report.md) |
+| — | Module 2.4 report, approved on 29 December 2026 with D-46 to D-49 | [24](24-module-2.4-report.md) |
+| — | Module 2.6 report, waiting for approval with D-50 to D-53 | [25](25-module-2.6-report.md) |
 
 ## Sources read
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { DEMO_PROPERTY } from './local-backend.ts';
+import { DEMO_PROPERTY, DEMO_VERIFIED, PRIVATE_FACTS } from './local-backend.ts';
 import { totp } from '../../../supabase/tests/harness.ts';
 import { infectedPdf, lockedPdf, officeFile, pdf, png } from '../../api/test/files.ts';
 import {
@@ -59,7 +59,7 @@ test('public pages render on the server, in Arabic, with a strict policy @layout
   const response = await request.get('/');
   const html = await response.text();
   expect(html).toContain('<html lang="ar" dir="rtl"');
-  expect(html).toContain('من المصنع للمحل،');
+  expect(html).toContain('عقارات الشغل الموثقة:');
   const policy = response.headers()['content-security-policy']!;
   const nonce = /'nonce-([^']+)'/.exec(policy)![1]!;
   expect(policy).not.toContain('unsafe-eval');
@@ -72,7 +72,7 @@ test('public pages render on the server, in Arabic, with a strict policy @layout
   const again = (await request.get('/')).headers()['content-security-policy'];
   expect(again).not.toBe(policy);
 
-  for (const path of ['/', '/login', '/legal/privacy']) {
+  for (const path of ['/', '/listings', '/login', '/legal/privacy']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await expectAccessible(page);
@@ -226,7 +226,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(nav.getByRole('link', { name: 'الموظفين' })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: 'الرئيسية' })).not.toHaveAttribute('aria-current');
   const team = page.getByRole('table', { name: 'الموظفين الشغالين' });
-  await expect(team.getByRole('row')).toHaveCount(10);
+  await expect(team.getByRole('row')).toHaveCount(11);
   await expectAccessible(page);
 
   // Add: the form explains what is missing before anything is sent.
@@ -267,7 +267,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(team.getByRole('row')).toHaveCount(2);
   await expect(page.locator('body[data-same-page]')).toHaveCount(1);
   await page.getByRole('button', { name: 'شيل الفلاتر' }).click();
-  await expect(team.getByRole('row')).toHaveCount(11);
+  await expect(team.getByRole('row')).toHaveCount(12);
 
   const person = await (await browser.newContext()).newPage();
   await staffPassesCode(person, '+201000000077');
@@ -841,4 +841,113 @@ test('a property goes from the field to verified through three people', async ({
   await page.goto(`${STAFF}/properties/${DEMO_PROPERTY}`);
   await expect(page.getByText('العقار ده مش متاح ليك')).toBeVisible();
   expect([...problems, ...hers, ...his].filter((p) => !/40[134]/.test(p))).toEqual([]);
+});
+
+/** Saved only when the report needs its pictures: SHOTS is the folder for them. */
+const shot = async (page: Page, name: string, panel?: string) => {
+  if (!process.env.SHOTS) return;
+  const path = `${process.env.SHOTS}/${name}.png`;
+  if (!panel) return void (await page.screenshot({ path }));
+  const heading = page.getByRole('heading', { name: panel });
+  await page.locator('section').filter({ has: heading }).last().screenshot({ path });
+};
+const loaded = (page: Page) =>
+  page
+    .locator('main img')
+    .evaluateAll((all: HTMLImageElement[]) => all.every((i) => i.complete && i.naturalWidth > 0));
+
+test('a listing goes public with its photo, and leaves when it is paused', async ({
+  browser,
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const staff = await (await browser.newContext()).newPage();
+  const problems = watchConsole(staff);
+  await staffPassesCode(staff, '+201000000012');
+  await staffSetsUpApp(staff);
+  await staff.waitForURL((url) => !url.pathname.startsWith('/login'));
+
+  // A photo of the property, taken through the same upload as any paper.
+  await staff.goto(`${STAFF}/properties/${DEMO_VERIFIED}`);
+  // A drawing of a street stands in for a photograph of the building.
+  await page.goto('/');
+  const photo = await page.locator('section svg').first().screenshot({ type: 'jpeg' });
+  await expect(staff.getByRole('heading', { level: 1 })).toBeVisible();
+  await staff
+    .locator('input[type=file]')
+    .last()
+    .setInputFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await staff.getByRole('button', { name: 'جهّز للنشر' }).click();
+  await staff.getByRole('button', { name: /^ضيف صورة 1/ }).click();
+  await expect(staff.getByRole('img', { name: 'صورة العرض 1' })).toBeVisible();
+  await expectAccessible(staff);
+  await expect
+    .poll(() =>
+      staff
+        .getByRole('img', { name: 'صورة العرض 1' })
+        .evaluate((i: HTMLImageElement) => i.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await shot(staff, 'staff-listing', 'العرض على الموقع');
+
+  await staff.getByRole('button', { name: 'انشر', exact: true }).click();
+  const confirmation = staff.getByRole('dialog');
+  await expect(confirmation.getByRole('button', { name: 'انشر', exact: true })).toBeDisabled();
+  await expect(confirmation.getByRole('img', { name: 'صورة 1 بالكامل' })).toBeVisible();
+  await confirmation.getByRole('checkbox').check();
+  await shot(staff, 'staff-publish');
+  await confirmation.getByRole('button', { name: 'انشر', exact: true }).click();
+  await expect(staff.getByText('منشور', { exact: true })).toBeVisible();
+  const href = await staff.getByRole('link', { name: 'افتح صفحته' }).getAttribute('href');
+  expect(problems).toEqual([]);
+
+  // The visitor, who is not signed in.
+  const visitor = watchConsole(page);
+  await page.goto('/');
+  await shot(page, 'home');
+  await page.getByRole('radio', { name: /^صناعي/ }).check({ force: true });
+  await page.getByRole('button', { name: 'دوّر' }).click();
+  await expect.poll(() => loaded(page)).toBe(true);
+  await shot(page, 'results');
+  await page.locator(`a[href="${href}"]`).first().click();
+  await page.waitForURL(`**${href}`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('للبيع');
+  const picture = page.getByRole('img', { name: 'صورة 1 من 1' });
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0);
+  const source = (await picture.getAttribute('src'))!;
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  expect(visitor).toEqual([]);
+  await shot(page, 'listing');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'listing-phone');
+  await page.goto('/');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'home-phone');
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto(href!);
+
+  // Nothing private, anywhere a search engine or a shared link reads.
+  for (const path of [href!, '/', '/listings', '/sitemap.xml']) {
+    const body = await (await request.get(path)).text();
+    for (const secret of PRIVATE_FACTS) expect(body, path).not.toContain(secret);
+  }
+  const html = await (await request.get(href!)).text();
+  expect(html).toContain('application/ld+json');
+  expect(html).toContain('rel="canonical"');
+  expect(html).toContain(`property="og:image" content="http://localhost:4300${source}"`);
+  expect(await (await request.get('/sitemap.xml')).text()).toContain(href);
+  expect((await request.get('/listings/never-was-here')).status()).toBe(404);
+
+  await staff.getByRole('button', { name: 'وقّف العرض' }).click();
+  await expect(staff.getByText('موقوف', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('العقار ده مش متاح دلوقتي');
+  expect((await request.get(source)).status()).toBe(404);
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain(href);
 });

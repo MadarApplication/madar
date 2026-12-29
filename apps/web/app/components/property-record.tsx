@@ -38,6 +38,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useFailureText, useWords } from '../i18n/words';
 import { ApiFailure } from '../lib/api';
 import { DocumentSlot } from './document-slot';
+import { ListingsPanel } from './property-listings';
 import { Failure } from './form-parts';
 import { PropertyWindow, type Task } from './property-windows';
 import {
@@ -152,6 +153,7 @@ function Record({ property: p }: { property: Property }) {
         <Columns>
           <div className="flex min-w-0 flex-col gap-4">
             <Offers property={p} go={setTask} />
+            <ListingsPanel property={p} />
             <Parts property={p} go={setTask} />
             <Papers property={p} />
             <Photos property={p} />

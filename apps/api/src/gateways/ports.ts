@@ -51,6 +51,8 @@ export interface FileStore {
   discardQuarantined(id: string): Promise<void>;
   /** Copies a clean file to where links can be made. Repeating it is safe. */
   keep(id: string): Promise<void>;
+  /** A kept file itself, for a picture that is served from our own address. */
+  read(id: string): Promise<Bytes | null>;
   /** A link that downloads a kept file under this name, for a short time. */
   link(id: string, fileName: string, seconds: number): Promise<string>;
 }

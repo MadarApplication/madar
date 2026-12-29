@@ -315,9 +315,9 @@ export function StreetDrawing({
 }
 
 export type DrawnProperty =
-  | { kind: 'factory' | 'warehouse'; heightM: number; gates: number }
-  | { kind: 'shop'; frontageM: number }
-  | { kind: 'land'; frontageM: number };
+  | { kind: 'factory' | 'warehouse'; heightM: number | null; gates: number }
+  | { kind: 'shop'; frontageM: number | null }
+  | { kind: 'land'; frontageM: number | null };
 
 export function PropertyDrawing({
   property: p,
@@ -326,13 +326,16 @@ export function PropertyDrawing({
   property: DrawnProperty;
   className?: string;
 }) {
+  // The shape needs a size. A label needs a recorded one, and is left out without it.
+  const front = p.kind === 'shop' || p.kind === 'land' ? (p.frontageM ?? 6) : 0;
+  const clear = p.kind === 'factory' || p.kind === 'warehouse' ? (p.heightM ?? 6) : 0;
   const width =
     p.kind === 'shop'
-      ? Math.max(9, p.frontageM + 3)
+      ? Math.max(9, front + 3)
       : p.kind === 'land'
-        ? p.frontageM
+        ? front
         : Math.min(30, Math.max(18, p.gates * 7.5));
-  const height = p.kind === 'shop' ? 5.1 + 2 * 3.2 : p.kind === 'land' ? 6 : p.heightM + 2.4;
+  const height = p.kind === 'shop' ? 5.1 + 2 * 3.2 : p.kind === 'land' ? 6 : clear + 2.4;
   const m = Math.min(232 / width, 128 / height);
   // The building and its measurements sit in the middle of the picture.
   const ground = Math.min(178, 110 + (height * m) / 2);
@@ -351,24 +354,28 @@ export function PropertyDrawing({
         <>
           <Shed
             {...{ x, ground, m, width, gates: p.gates }}
-            height={p.heightM}
+            height={clear}
             sawtooth={p.kind === 'factory'}
           />
-          <Dimension
-            from={[x - 10, ground - p.heightM * m]}
-            to={[x - 10, ground]}
-            label={`${p.heightM} م`}
-          />
+          {p.heightM !== null && (
+            <Dimension
+              from={[x - 10, ground - clear * m]}
+              to={[x - 10, ground]}
+              label={`${p.heightM} م`}
+            />
+          )}
         </>
       )}
       {p.kind === 'shop' && (
         <>
-          <Block {...{ x, ground, m, width }} floors={2} frontage={p.frontageM} />
-          <Dimension
-            from={[164 - (p.frontageM * m) / 2, top - 8]}
-            to={[164 + (p.frontageM * m) / 2, top - 8]}
-            label={`واجهة ${p.frontageM} م`}
-          />
+          <Block {...{ x, ground, m, width }} floors={2} frontage={front} />
+          {p.frontageM !== null && (
+            <Dimension
+              from={[164 - (front * m) / 2, top - 8]}
+              to={[164 + (front * m) / 2, top - 8]}
+              label={`واجهة ${p.frontageM} م`}
+            />
+          )}
         </>
       )}
       {p.kind === 'land' && (

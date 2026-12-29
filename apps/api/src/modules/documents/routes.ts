@@ -122,6 +122,32 @@ export const documentRoutes = createRouter()
   .openapi(
     createRoute({
       method: 'get',
+      path: '/documents/{id}/content',
+      summary: 'The bytes of a photo, so that the browser can make its public copy. Recorded.',
+      request: { params },
+      responses: {
+        200: {
+          description: 'The picture',
+          content: { 'image/*': { schema: anyFile } },
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const seen = await read(c, id);
+      // Papers are downloaded and never read into a page. Only a photo may be.
+      if (seen.kind !== 'photo') throw new ApiError('FORBIDDEN');
+      const { mediaType } = await runAsUser<{ mediaType: DocumentType }>(c, 'open_document', {
+        p_document: id,
+      });
+      const file = await c.var.services.files.read(id);
+      if (!file) throw new ApiError('NOT_FOUND');
+      return c.body(file, 200, { 'content-type': mediaType, 'x-content-type-options': 'nosniff' });
+    },
+  )
+  .openapi(
+    createRoute({
+      method: 'get',
       path: '/documents/{id}/url',
       summary: 'A link that downloads the file, for one minute. Every call is recorded.',
       request: { params },

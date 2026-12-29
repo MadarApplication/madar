@@ -13,6 +13,15 @@ import { startFakeClamd } from '../../api/test/fake-clamd.ts';
 /** A draft that the browser tests upload papers to. */
 export const DEMO_PROPERTY = '00000000-0000-4000-8000-00000000000a';
 
+/** Verified and on offer, with private facts that must never reach the public site. */
+export const DEMO_VERIFIED = '00000000-0000-4000-8000-00000000000b';
+export const PRIVATE_FACTS = [
+  'PRIVATE-ADDRESS-7',
+  'PRIVATE-PLOT-91',
+  'PRIVATE-OWNER-NAME',
+  'PRIVATE-PROPERTY-NAME',
+];
+
 export const DEMO = {
   staff: {
     '+201000000001': ['executive'],
@@ -24,6 +33,7 @@ export const DEMO = {
     '+201000000007': ['executive', 'sales_manager'],
     '+201000000008': ['data_collector'],
     '+201000000010': ['executive'],
+    '+201000000012': ['sales_manager'],
   } as Record<string, string[]>,
 };
 
@@ -37,6 +47,7 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000007': 'ليلى تجربة',
   '+201000000008': 'سيف تجربة',
   '+201000000010': 'ماجد تجربة',
+  '+201000000012': 'رنا تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -61,6 +72,31 @@ export async function startLocalBackend(port: number): Promise<void> {
     id: DEMO_PROPERTY,
     area: 'nasr-city',
   });
+  await db.property(await db.staff('+201000000011', 'data_collector'), {
+    id: DEMO_VERIFIED,
+    area: 'nasr-city',
+    state: 'verified',
+  });
+  const [address, plot, owner, name] = PRIVATE_FACTS;
+  await db.admin(
+    `update app.components set area_m2 = 1200, height_m = 7, loading_doors = 4, power_kva = 150
+     where property_id = $1`,
+    [DEMO_VERIFIED],
+  );
+  await db.admin(`update app.properties set name = $2 where id = $1`, [DEMO_VERIFIED, name]);
+  await db.admin(
+    `update app.property_private set address = $2, plot = $3, owner_name = $4
+     where property_id = $1`,
+    [DEMO_VERIFIED, address, plot, owner],
+  );
+  await db.admin(
+    `with s as (
+       insert into app.scopes (property_id, operation, whole, price_piastres, price_at)
+       values ($1, 'sale', true, 9500000000, now()) returning id, property_id)
+     insert into app.scope_components (scope_id, component_id, property_id)
+     select s.id, c.id, s.property_id from s join app.components c using (property_id)`,
+    [DEMO_VERIFIED],
+  );
   await db.admin(`update app.staff set active = false, deactivated_at = now()`);
   await db.admin(`update app.property_private set represented = true`);
   for (const [phone, roles] of Object.entries(DEMO.staff)) {

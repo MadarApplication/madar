@@ -57,7 +57,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 |---|---|---|---|
 | `GET /public/listings` | public | R1 | Fixed columns |
 | `GET /public/listings/{slug}` | public | R1 | Unavailable: state + similar items |
-| `GET /public/listings/{slug}/disclosure` | public | R1 | Rate, payer, due time, VAT, example |
+| `GET /public/counts` | public | R1 | Listings on offer, by segment |
+| `GET /public/photos/{id}` | public | R1 | Only while its listing is published |
+| `GET /public/listings/{slug}/disclosure` | public | R1, with 2.7 | Rate, payer, due time, VAT, example |
 | `POST /viewing-requests` | public | R1 **I** | Saves LD first, then sends the code |
 | `POST /viewing-requests/{id}/continue-without-code` | public | R1 | Signed request token |
 | `POST /viewing-requests/{id}/prior-knowledge` | public | R1 | Signed request token |
@@ -100,12 +102,16 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### Listings
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `GET /listings` | `property.update` | R1 | |
-| `POST /listings` | `property.update` | R1 | |
-| `PATCH /listings/{id}` | `property.update` | R1 | |
-| `POST /listings/{id}/publish` | `listing.publish` | R1 | Needs two approvals |
-| `POST /listings/{id}/pause` | `property.update` | R1 | |
-| `POST /listings/{id}/media` | `property.update` | R1 | |
+| `GET /properties/{id}/listings` | `property.update` or `property.source_approve` | R1 | With the public preview and what blocks publishing |
+| `POST /properties/{id}/listings` | `property.update` | R1 | One live listing per offer, verified properties only |
+| `POST /listings/{id}/price` | `property.update`, also a collector | R1 | The price the public sees (D-46) |
+| `POST /listings/{id}/photos?documentId=` | `property.update` | R1 | Body is the reduced JPEG; draft or paused only (D-52) |
+| `POST /listings/{id}/photos/{photoId}/remove` | `property.update` | R1 | |
+| `GET /listing-photos/{id}` | staff who may see the property | R1 | |
+| `GET /documents/{id}/content` | as for opening the document | R1 | Photos only, audited; used to make the public copy |
+| `POST /listings/{id}/publish` | `listing.publish` | R1 | Carries the version seen and the owner's agreement (D-50) |
+| `POST /listings/{id}/pause` | `listing.publish` or `property.update` | R1 | |
+| `POST /listings/{id}/confirm` | `listing.publish` or `property.update` | R1 | Still available (BR-72) |
 
 ### CRM and evidence
 | Endpoint | Access | Rel. | Notes |

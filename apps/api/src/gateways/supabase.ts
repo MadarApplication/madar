@@ -77,6 +77,12 @@ export function supabaseFiles(env: WorkerEnv): FileStore {
       const { error } = await quarantine.copy(id, id, { destinationBucket: 'documents' });
       if (error && status(error) !== 409) throw failed('Keeping the file', error);
     },
+    async read(id) {
+      const { data, error } = await storage.from('documents').download(id).asStream();
+      if (error && status(error) === 404) return null;
+      if (error) throw failed('Reading the file', error);
+      return data as Bytes;
+    },
     async link(id, fileName, seconds) {
       const { data, error } = await storage
         .from('documents')

@@ -1,9 +1,10 @@
+import { cn } from '@madar/ui';
 import type { ReactNode } from 'react';
 import { Brand } from './brand';
 
 /** Header and footer of the public site. Links appear here only once their pages exist. */
 export function PublicFrame({
-  links = [],
+  links = [{ href: '/listings', label: 'العقارات' }],
   children,
 }: {
   links?: { href: string; label: string }[];
@@ -23,7 +24,11 @@ export function PublicFrame({
             <Brand />
           </a>
           {links.length > 0 && (
-            <nav aria-label="أقسام الموقع" className="flex gap-6 max-md:hidden">
+            // One link fits beside the brand on any screen. More of them wait for room.
+            <nav
+              aria-label="أقسام الموقع"
+              className={cn('flex gap-6', links.length > 1 && 'max-md:hidden')}
+            >
               {links.map((l) => (
                 <a
                   key={l.label}

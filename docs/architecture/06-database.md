@@ -141,7 +141,7 @@ erDiagram
 | `scope_components` | — | M | Primary key (`scope_id`, `component_id`); both must belong to one property |
 | `listings` | L | S | Scope, price, `status` (BR-58), `public_slug` unique, public specs, `availability_confirmed_at` |
 | `listing_status_events` | — | I | From, to, cause, actor |
-| `listing_media` | — | M | Public variant path, order, review state (BR-30) |
+| `listing_media` | — | M | Public copy of one photo: checksum, size, dimensions, `pending`, `ready` or `removed` (BR-30, D-52) |
 | `external_leads` | — | E | Link, where found, owner phone, state (BR-75) |
 | `referrals` | REF | E | Referrer, property hints, owner contact, state; first proven source kept |
 | `owner_consents` | — | S | Property, state: not requested, agreed, verbal, refused; sent text version, rate, expiry |

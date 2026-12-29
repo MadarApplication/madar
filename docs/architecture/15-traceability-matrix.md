@@ -94,3 +94,11 @@ RLS applies to every table listed; the authorization column shows the additional
 - BR-42: in R1 top management changes values through an audited command; the settings screen is R3 (C-16).
 - BR-25: the settlement command exists but always refuses until D-03 is decided.
 - Tables not listed above support the platform (queues, counters, jobs), CRM work, or economics rather than a numbered rule.
+
+## Where 2.6 proves its rules
+
+| Rule | Tests |
+|---|---|
+| BR-29, BR-30, BR-58, BR-72 | `supabase/tests/properties.test.ts` (listings), `apps/api/test/listings.test.ts`, `apps/api/test-supabase/listings.test.ts`, `apps/web/e2e/site.spec.ts` |
+| BR-49 | `apps/web/app/(public)/listings/[slug]/page.tsx`; the wording has no test of its own |
+

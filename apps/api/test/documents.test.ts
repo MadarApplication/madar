@@ -284,6 +284,7 @@ it('AT-37, AT-38: has no way to change or delete a document or an audit entry', 
   expect(served.sort()).toEqual([
     'get /api/v1/audit',
     'get /api/v1/documents/{id}',
+    'get /api/v1/documents/{id}/content',
     'get /api/v1/documents/{id}/url',
     'post /api/v1/documents/uploads',
     'post /api/v1/documents/{id}/finalize',
