@@ -1,13 +1,45 @@
-import { describe, expect, it } from 'vitest';
-import { readEnv } from '../src/env';
+import { render } from '@madar/messaging';
+import { describe, expect, it, vi } from 'vitest';
+import { channelsOf } from '../src/channels';
+import { readEnv, readWorkerEnv } from '../src/env';
 import { hmacHex, randomCode } from '../src/lib/crypto';
 import { createLogger } from '../src/lib/logger';
 import { testEnv } from './support';
 
 describe('configuration', () => {
   it('refuses to print login codes outside development', () => {
-    expect(() => readEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/SMS_PROVIDER/);
-    expect(() => readEnv({ ...testEnv, APP_ENV: 'staging' })).toThrow(/SMS_PROVIDER/);
+    expect(() => readEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/WHATSAPP_PROVIDER/);
+    expect(() => readEnv({ ...testEnv, APP_ENV: 'staging' })).toThrow(/WHATSAPP_PROVIDER/);
+  });
+  it('names what a chosen provider still needs, and gives the worker no login key', () => {
+    const meta = { ...testEnv, WHATSAPP_PROVIDER: 'meta', EMAIL_PROVIDER: 'resend' };
+    expect(() => readEnv(meta)).toThrow(/META_ACCESS_TOKEN.*RESEND_API_KEY.*META_APP_SECRET/);
+    expect(() => readWorkerEnv(meta)).toThrow(/META_ACCESS_TOKEN/);
+    expect(readWorkerEnv(testEnv)).not.toHaveProperty('OTP_HMAC_KEY');
+    expect(() => readWorkerEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/log is for/);
+  });
+  it('lets a real provider reach only the listed people outside production', async () => {
+    const meta = { WHATSAPP_PROVIDER: 'meta', META_PHONE_NUMBER_ID: '1', META_ACCESS_TOKEN: 'x' };
+    expect(() => readWorkerEnv({ ...testEnv, ...meta })).toThrow(/MESSAGE_ALLOW_LIST/);
+    const env = readWorkerEnv({
+      ...testEnv,
+      ...meta,
+      MESSAGE_ALLOW_LIST: '+201000000000, me@example.com',
+    });
+    expect(env.MESSAGE_ALLOW_LIST).toEqual(['+201000000000', 'me@example.com']);
+
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', (_url: string, init: { body: string }) => {
+      calls.push(init.body);
+      return Promise.resolve(Response.json({ messages: [{ id: 'w1' }] }));
+    });
+    const { whatsapp } = channelsOf(env, () => undefined);
+    const content = render('login_code', 'whatsapp', { code: '123456' });
+    const to = (phone: string) => whatsapp.send({ id: 'x', to: phone, content });
+    expect(await to('+201123456789')).toMatchObject({ status: 'failed', retryable: false });
+    expect(calls).toEqual([]);
+    expect(await to('+201000000000')).toEqual({ status: 'accepted', providerId: 'w1' });
+    vi.unstubAllGlobals();
   });
   it('refuses a cloud database in development', () => {
     expect(() => readEnv({ ...testEnv, SUPABASE_URL: 'https://abc.supabase.co' })).toThrow(

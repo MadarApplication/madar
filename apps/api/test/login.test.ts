@@ -11,7 +11,7 @@ beforeAll(async () => {
 beforeEach(() => {
   api.sent.length = 0;
   api.logs.length = 0;
-  api.smsWorks = true;
+  api.answer = ({ id }) => ({ status: 'accepted', providerId: `provider-${id}` });
 });
 
 let next = 0;
@@ -90,7 +90,9 @@ describe('customer login', () => {
   });
 
   it('answers normally when the message provider is down, and logs no personal data', async () => {
-    api.smsWorks = false;
+    api.answer = ({ to }) => {
+      throw new Error(`provider down for ${to}`);
+    };
     const phone = newPhone();
     const reply = await api
       .browser(PUBLIC)

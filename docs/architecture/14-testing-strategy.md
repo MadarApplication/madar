@@ -17,6 +17,8 @@ The spec is explicit: a passing prototype test does not prove a server rule. Eve
 
 **Since Phase 1** database and API tests run the real migrations on PGlite, an embedded PostgreSQL. They need nothing installed and finish in seconds. PGlite has one connection and its `auth` is a small stand-in, so a second suite, `test:supabase`, covers login, access through the Data API and the races on a **real Supabase**. Browser tests imitate Supabase Auth. CI runs both.
 
+**Since 2.3** both message adapters pass the same contract tests against answers copied from the providers' documentation, the background worker has its own workerd project, and `test:supabase` also covers races between dispatchers, consumers and the budget. **No test talks to Meta or Resend.** That the real services behave as documented is shown by the first real message, not by CI.
+
 Important tests are themselves tested: one rule at a time is broken on purpose, and a test must fail.
 
 Database tests never use a mock. Time-based rules take the clock as a parameter inside tests, so "day 8" is exact.

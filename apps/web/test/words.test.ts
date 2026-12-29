@@ -60,7 +60,7 @@ describe('the audit log', () => {
     const permissions = /has_permission\('[^']+'\)|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
     const actions = sql
       .replace(permissions, '')
-      .matchAll(/'((?!app\.|request\.|alert\.)[a-z_]+\.[a-z_]+)'/g);
+      .matchAll(/'((?!app\.|request\.|alert\.|queue\.)[a-z_]+\.[a-z_]+)'/g);
     const names = [...new Set([...actions].map((m) => m[1]!))];
     expect(names).toContain('staff.create');
     expect(names).toContain('document.open');

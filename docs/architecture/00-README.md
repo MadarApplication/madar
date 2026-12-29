@@ -37,7 +37,8 @@
 | — | UI audit and design direction, approved on 28 December 2026 with D-29 to D-37 | [19](19-ui-audit-and-direction.md) |
 | — | UI-1 report, approved on 29 December 2026 | [20](20-ui-1-report.md) |
 | — | UI-2 report, approved on 29 December 2026 with D-38 to D-42 | [21](21-ui-2-report.md) |
-| — | Module 2.2 report, waiting for approval | [22](22-module-2.2-report.md) |
+| — | Module 2.2 report, approved on 29 December 2026 with D-28 | [22](22-module-2.2-report.md) |
+| — | Module 2.3 report, waiting for approval | [23](23-module-2.3-report.md) |
 
 ## Sources read
 
@@ -58,6 +59,6 @@ Main specification → appendix → prototype. Conflicts are recorded, never sil
 ## Evidence quality
 
 - Vendor statements link to their documentation. Some were read through documentation search extracts rather than whole pages.
-- Legal and SMS regulatory points come from law firm and vendor summaries. They are prompts for the lawyer and provider, not legal conclusions.
+- Legal points come from law firm summaries. They are prompts for the lawyer, not legal conclusions.
 - Items marked **Spike** in the ADRs are unproven unless their "Phase 1 result" says otherwise.
 - Prototype logic was read from source code; its test results were not re-run.

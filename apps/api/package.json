@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:worker": "wrangler dev --config wrangler.worker.jsonc --test-scheduled",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "test:supabase": "vitest run --config vitest.supabase.config.ts login && vitest run --config vitest.supabase.config.ts documents"
+    "test:supabase": "vitest run --config vitest.supabase.config.ts login && vitest run --config vitest.supabase.config.ts documents && vitest run --config vitest.supabase.config.ts messages"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.7.2",

@@ -20,3 +20,10 @@ export function randomCode(): string {
   while (buffer[0]! >= limit);
   return String(buffer[0]! % 1_000_000).padStart(6, '0');
 }
+
+/** Compares two secrets without showing, by the time it takes, where they differ. */
+export async function sameText(a: string, b: string): Promise<boolean> {
+  const key = crypto.randomUUID();
+  const [one, two] = await Promise.all([hmacHex(key, a), hmacHex(key, b)]);
+  return one === two;
+}

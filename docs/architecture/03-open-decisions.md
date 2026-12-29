@@ -10,7 +10,11 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 29 December 2026, as recommended:** D-38 to D-42, found while drawing the core screens in UI-2 ([21](21-ui-2-report.md)), together with the screens themselves. D-39 still needs one thing from you: the list of reasons in your own words, before module 2.7.
 
-**Waiting for your answer:** D-28, found in module 2.2. The specification asks for allowed file types and a maximum size and gives neither. The module is built with the recommended answer.
+**Approved on 29 December 2026, as built:** D-28, together with module 2.2 ([22](22-module-2.2-report.md)).
+
+**Decided by you on 29 December 2026:** D-43, no SMS at all. It replaces the parts of the specification that name SMS (§1.2, §1.3, BR-16, BR-48, BR-66, BR-69 and the messages table) and closes D-20.
+
+**Approved on 29 December 2026, as recommended:** D-44 and D-45, found in module 2.3. Neither is built yet: D-44 comes before launch and D-45 with 2.7.
 
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
@@ -32,8 +36,8 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-17** | Block approval while a prior-knowledge claim is open? (C-41) | Yes. | Phase 3 |
 | **D-18** | How long does owner consent last? (C-43) | No recommendation: this is a commercial choice. | Phase 2 |
 | **D-19** ✅ | Approve the revised phase order (C-48, C-49). | Yes; see [16-roadmap.md](16-roadmap.md). | Phase 1 |
-| **D-20** | SMS provider. (C-50) | Choose one that registers an Egyptian sender name for **one-time codes** and gives delivery reports. | Start now |
-| **D-21** | When SMS fails, WhatsApp cannot carry code + rate + link in one message. (C-51) | Send the full disclosure with a "موافق" reply and no code. | Phase 2 |
+| **D-20** ✅ | SMS provider. (C-50) | **Closed by D-43:** there is none. | — |
+| **D-21** | WhatsApp cannot carry code + rate + link in one message. (C-51) **Since D-43 this is the only way, not a fallback.** | Send the full disclosure with a "موافق" button and no code. The lawyer must confirm that this reply is enough evidence (L-02), and Meta must approve the text. | 2.5 |
 | **D-22** ✅ | Malware scanning method. (C-52) | ClamAV in a small container. | Phase 2 |
 | **D-24** ✅ | Limits the spec asks for without numbers (found in Phase 1). Codes per device and per address per hour; daily SMS budget for public, operations and staff login; guesses of the authenticator code; session length for customers and staff. | 6 and 60; 500, 300 and 100 EGP; 5 in 15 minutes; 30 days and 12 hours since the last renewal. All except the last two are policy values and can change without a release. | Launch |
 | **D-25** ✅ | A property without reviewed photographs shows an illustration built from its height, gates and frontage (found in Phase 1). Accept it, and confirm that these three are collected for each type as in the prototype? One street plus frontage can identify a unit (C-32), so the public number may need rounding; decide with D-14. | Accept; show frontage rounded to the metre and never beside a street name. | 2.4 |
@@ -44,8 +48,11 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-40** ✅ | States of a viewing in R1 (found in UI-2). The specification has a state, proposed times, a chosen time and an attendance code. It does not list the states or mention a client who does not come. **Shown this way in the demo.** | In R1 staff set the time by hand (§1.3), so three states are enough: scheduled, attended, cancelled. "Times proposed, none chosen yet" comes with the client portal in R2, where the client chooses, cancels or asks for another time. "Attendance not recorded" is worked out from the date and never stored. Attendance opens on the day of the viewing. Cancelling needs a reason and returns the request to "qualified". A client who does not come is a cancellation with that reason. | 2.8 |
 | **D-41** ✅ | A general request has no property, so there is nothing to acknowledge and no protection yet. When do they start? **Shown this way in the demo.** | When a viewing is set. The request is then linked to one listing, and the acknowledgment (ACK), the 7 days and the 12 months of BR-13 and BR-14 count from that moment, not from the older date of the general request. From then on the request keeps that listing. Another property is a new request, with its own ACK and protection. | 2.7 |
 | **D-42** ✅ | Headline of the public home. You approved "من المصنع للمحل، كل عقار متراجع قبل ما تشوفه". The specification (§1.1) has the slogan «من المصنع للمحل» and the title «عقارات الشغل الموثقة: مصانع، مخازن، محلات». The live page has the first and the demo has the second. | The specification's title. It says what the site offers, in words people search for. | 2.6 |
-| **D-28** | Uploaded files (BR-67, found in 2.2): which types, what maximum size, and what about a file with a password or a virus? **Built this way.** | PDF, JPEG and PNG, up to **20 MB** each. No Word or Excel: they can carry programs, and a signed contract is a scan. A PDF that needs a password to open is refused, because nothing can check what is inside. A file with a virus is never opened by anyone and is kept locked, because deleting a document is forbidden; the person uploads a clean copy. | 2.4 |
+| **D-28** ✅ | Uploaded files (BR-67, found in 2.2): which types, what maximum size, and what about a file with a password or a virus? **Built this way.** | PDF, JPEG and PNG, up to **20 MB** each. No Word or Excel: they can carry programs, and a signed contract is a scan. A PDF that needs a password to open is refused, because nothing can check what is inside. A file with a virus is never opened by anyone and is kept locked, because deleting a document is forbidden; the person uploads a clean copy. | 2.4 |
 | **D-23** ✅ | Dark theme in R1? | No. Tokens support it; the staff dashboard may follow. | Phase 1 |
+| **D-43** ✅ | How messages leave Madar. Your decision: **WhatsApp for codes and email through Resend. No SMS.** | Consequences: a person without WhatsApp cannot log in or confirm alone, and staff help them (BR-16). While WhatsApp is down nobody new can log in, staff included; open sessions keep working. | — |
+| **D-44** ✅ | What is email for? An email does not prove who holds a phone, and the phone is the identity of an account (BR-03). The specification collects no email address. | A second way to receive a login code, only at an address that was confirmed earlier on the same account, and never for a first login. Start with staff, so that a WhatsApp outage does not lock the team out. | Launch |
+| **D-45** ✅ | Someone answered "إيقاف". How do they start again, and which messages count as asked for? **Built:** after "stop" only messages that the person asked for a moment ago are sent, such as a login code. Nothing can undo a stop yet. | Only the person can undo it, by writing "ابدأ" or by a switch in their account. Staff cannot. | 2.7 |
 
 ### Minimum people, not roles
 
@@ -85,6 +92,6 @@ Sources for L-01: [Kennedys](https://www.kennedyslaw.com/en/thought-leadership/a
 
 These depend on third parties and can delay launch even if the code is ready.
 
-1. SMS sender name registration. Vendors quote roughly 10–15 business days, and disagree on whether one-time codes are permitted for domestic senders ([AWS](https://docs.aws.amazon.com/sms-voice/latest/userguide/registrations-egypt.md), [Twilio](https://www.twilio.com/en-us/guidelines/eg/sms)).
-2. Meta business verification, phone number and template approval.
+1. Meta business verification, a phone number used for nothing else, and approval of the login code template. **Without them nobody can log in**, because there is no second way (D-43).
+2. A domain verified at Resend, before the first real email.
 3. L-01, L-02 and L-05 above.

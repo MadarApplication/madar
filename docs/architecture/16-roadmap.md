@@ -1,6 +1,6 @@
 # 16 — Implementation Roadmap
 
-Nothing below starts without the owner's approval. Order is by dependency. No dates are given, because outside parties (lawyer, accountant, SMS sender, Meta) set the critical path.
+Nothing below starts without the owner's approval. Order is by dependency. No dates are given, because outside parties (lawyer, accountant, Meta) set the critical path.
 
 ## 1. Engineering phases and product releases
 
@@ -37,8 +37,8 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 | # | Module | Depends on |
 |---|---|---|
 | 2.1 | Reference data, areas, staff management. **Approved on 28 December 2026:** [18-module-2.1-report.md](18-module-2.1-report.md) | 1 |
-| 2.2 | Documents and scanning. Also: audit log screen (D-37). **Built on the development machine, waiting for approval:** [22-module-2.2-report.md](22-module-2.2-report.md) | 1 |
-| 2.3 | Messaging core: SMS, WhatsApp transport, webhooks | 1 |
+| 2.2 | Documents and scanning. Also: audit log screen (D-37). **Approved on 29 December 2026:** [22-module-2.2-report.md](22-module-2.2-report.md) | 1 |
+| 2.3 | Messaging core: WhatsApp and email transport, webhooks, queue (no SMS: D-43). **Built on the development machine, waiting for approval:** [23-module-2.3-report.md](23-module-2.3-report.md) | 1 |
 | 2.4 | Properties, components, scopes, source, two-step review. Also: notifications (D-37) | 2.1, 2.2 |
 | 2.5 | Owner consent, agreements, broker terms, representation entered by staff | 2.3, 2.4 |
 | 2.6 | Listings and public site | 2.4 |
@@ -63,8 +63,8 @@ This phase carries the highest risk and gets the concurrency suite.
 | Risk | Effect | Response |
 |---|---|---|
 | Law 151 requires a permit, or hosting in Egypt | Blocks launch, or invalidates managed Supabase | Ask the lawyer now; keep standard Postgres and avoid needless vendor features |
-| SMS sender name refused for codes | No login | Ask providers before signing; WhatsApp authentication template as a second path |
-| Meta rejects consent templates | Slower ACK completion | SMS with link; coordinator |
+| WhatsApp is the only way to receive a code (D-43). Meta refuses the template, blocks the number or is down | No new login, for customers and staff | Verify the business early; use a number for nothing else; email as a second way (D-44) |
+| Meta rejects consent templates | No ACK or owner consent by message | A link to a page with the text; coordinator; paper |
 | vinext gap | Rework of the web runtime | Gate and OpenNext fallback |
 | Session exchange unsupported or changed | Rework of login | Option B |
 | Too few staff for separation of duties | Deals cannot be approved | D-15 before launch |

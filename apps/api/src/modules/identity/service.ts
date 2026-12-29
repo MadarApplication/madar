@@ -1,11 +1,13 @@
 import type { otpSendRequest, otpVerifyRequest } from '@madar/contracts';
-import { loginCodeText, smsParts } from '@madar/messaging';
+import { render } from '@madar/messaging';
 import type { z } from 'zod';
 import type { RequestInfo, Services, Surface } from '../../context';
 import type { AuthService, Database, Session } from '../../gateways/ports';
+import { costOf } from '../../channels';
 import { ApiError } from '../../lib/api-error';
 import { hmacHex, randomCode } from '../../lib/crypto';
 import { expectOk, type Outcome } from '../../lib/outcome';
+import { finishSend } from '../messages/service';
 
 export interface Caller extends RequestInfo {
   services: Services;
@@ -32,10 +34,10 @@ export async function sendCode(
   afterResponse: (work: Promise<unknown>) => void,
 ) {
   requirePurpose(caller, input.purpose);
-  const { env, sms, log } = caller.services;
+  const { env, channels, log } = caller.services;
+  // WhatsApp only (D-43). An email would not prove who holds this phone.
   const challengeId = crypto.randomUUID();
   const code = randomCode();
-  const body = loginCodeText(code);
 
   const issued = expectOk(
     await caller.db.asService<Outcome<{ deliver: boolean; expiresAt: string }>>('issue_otp', {
@@ -46,25 +48,27 @@ export async function sendCode(
       p_key_id: env.OTP_HMAC_KEY_ID,
       p_device_hash: await hmacHex(env.OTP_HMAC_KEY, `device:${deviceId}`),
       p_ip_hash: await hmacHex(env.OTP_HMAC_KEY, `ip:${caller.clientIp ?? 'unknown'}`),
-      p_channel: sms.id,
-      p_cost_piastres: smsParts(body) * env.SMS_PART_COST_PIASTRES,
+      p_channel: 'whatsapp',
+      p_cost_piastres: costOf('whatsapp', env),
       p_privacy_version_id: input.privacyVersionId ?? null,
     }),
   );
 
   // Sent after the reply: waiting only for real numbers would reveal which numbers are staff.
   if (issued.deliver) {
+    const send = async () => {
+      const content = render('login_code', 'whatsapp', { code });
+      const result = await channels.whatsapp.send({ id: challengeId, to: input.phone, content });
+      if (result.status !== 'accepted') {
+        // Never tried again: the person can ask for a new code, and this one is already forgotten.
+        log('error', 'otp.send_failed', { requestId: caller.requestId, reason: result.reason });
+      }
+      await finishSend(caller.db, challengeId, result);
+    };
     afterResponse(
-      sms
-        .send({ to: input.phone, body, idempotencyKey: challengeId })
-        .then((result) => {
-          if (result.status === 'failed') {
-            log('error', 'otp.send_failed', { requestId: caller.requestId, reason: result.reason });
-          }
-        })
-        .catch((error: unknown) =>
-          log('error', 'otp.send_failed', { requestId: caller.requestId, reason: error }),
-        ),
+      send().catch((error: unknown) =>
+        log('error', 'otp.send_failed', { requestId: caller.requestId, reason: error }),
+      ),
     );
   }
   return { challengeId, expiresAt: issued.expiresAt };

@@ -121,7 +121,7 @@ export const en: Words = {
     promise: 'Every step here is recorded with your name and the time',
     device: 'Do not sign in on a device that is not yours.',
     customerTitle: 'Sign in',
-    customerIntro: 'We send a code to your mobile. There is no password.',
+    customerIntro: 'We send a code to your WhatsApp. There is no password.',
     staffTitle: 'Madar team sign-in',
     staffIntro: 'Use the work number registered in your name.',
     closed: 'Sign-in is not available yet.',
@@ -134,7 +134,8 @@ export const en: Words = {
     send: 'Send the code',
     codeTitle: 'Enter the code',
     sentBefore: 'If the number',
-    sentAfter: 'is registered, a 6-digit code is on its way. It works for 5 minutes.',
+    sentAfter:
+      'is registered, a 6-digit code is on its way to its WhatsApp. It works for 5 minutes.',
     code: 'Code',
     enter: 'Sign in',
     resend: 'Send a new code',
@@ -242,7 +243,7 @@ export const en: Words = {
     newPhoneHint: (phone) =>
       `The current number is ${phone}. The new one must not have a customer account on Madar.`,
     checkPhone: 'Check the number',
-    codeGoesTo: 'Sign-in codes will go to',
+    codeGoesTo: 'Sign-in codes will go to WhatsApp on',
     moveWarn: (name) =>
       `${name} is signed out everywhere now. They sign in with this number and set up the authenticator again. The old number stops working for them.`,
     moveDo: 'Move sign-in to this number',

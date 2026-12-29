@@ -1,7 +1,8 @@
 import type { ErrorCode } from '@madar/contracts';
 import { TestDatabase } from '@madar/database/testing';
-import type { MessageChannel, OutgoingMessage } from '@madar/messaging';
+import type { OutgoingMessage, SendResult } from '@madar/messaging';
 import { createApp } from '../src/app';
+import type { Channels, Webhooks } from '../src/channels';
 import { readEnv } from '../src/env';
 import {
   type AuthService,
@@ -28,8 +29,9 @@ export const testEnv = {
   SUPABASE_SECRET_KEY: 'secret-test',
   OTP_HMAC_KEY: 'test-key-that-is-long-enough-to-pass-validation',
   OTP_HMAC_KEY_ID: 'test',
-  SMS_PROVIDER: 'log',
-  SMS_PART_COST_PIASTRES: '30',
+  WHATSAPP_PROVIDER: 'log',
+  WHATSAPP_COST_PIASTRES: '30',
+  EMAIL_PROVIDER: 'log',
 };
 
 type Claims = { sub: string; aal: 'aal1' | 'aal2'; exp: number };
@@ -38,8 +40,12 @@ export const token = (claims: Partial<Claims> & { sub: string }) =>
   `h.${encode({ aal: 'aal1', exp: Date.now() / 1000 + 3600, ...claims })}.s`;
 const claimsOf = (t: string) => JSON.parse(atob(t.split('.')[1]!)) as Claims;
 
+/** The login code inside a message. */
+export const codeIn = (message: OutgoingMessage | undefined) =>
+  /"(\d{6})"/.exec(JSON.stringify(message?.content) ?? '')?.[1];
+
 /** The real SQL functions, called with the same roles and claims as the Data API uses. */
-function realDatabase(db: TestDatabase): Database {
+export function realDatabase(db: TestDatabase): Database {
   const call = async <T>(
     caller: Parameters<TestDatabase['as']>[0],
     fn: string,
@@ -159,37 +165,47 @@ export class TestApi {
   scanner: Scanner = { scan: () => Promise.reject(new ScannerUnavailable('off')) };
   readonly sent: OutgoingMessage[] = [];
   readonly logs: string[] = [];
-  smsWorks = true;
+  /** What the message provider does next. */
+  answer: (message: OutgoingMessage) => SendResult = ({ id }) => ({
+    status: 'accepted',
+    providerId: `provider-${id}`,
+  });
   private background: Promise<unknown>[] = [];
 
   private constructor(
     readonly db: TestDatabase,
     readonly auth: FakeAuth,
-  ) {}
+    env: Record<string, string>,
+  ) {
+    this.app = createApp({
+      env: readEnv(env),
+      log: createLogger((_level, line) => this.logs.push(line)),
+      channels: this.channels,
+      webhooks: this.webhooks,
+      files: this.files,
+      scanner: { scan: (file) => this.scanner.scan(file) },
+      database: () => realDatabase(this.db),
+      auth: () => this.auth,
+    });
+  }
 
-  static async create() {
-    const api = new TestApi(await TestDatabase.create(), new FakeAuth());
+  static async create(env: Record<string, string> = testEnv) {
+    const api = new TestApi(await TestDatabase.create(), new FakeAuth(), env);
     return api;
   }
 
-  private readonly sms: MessageChannel = {
-    id: 'sms',
-    send: async (message) => {
-      if (!this.smsWorks) throw new Error(`provider down for ${message.to}`);
-      this.sent.push(message);
-      return { status: 'accepted', providerId: 'x' };
-    },
+  private readonly send = async (message: OutgoingMessage) => {
+    const result = this.answer(message);
+    this.sent.push(message);
+    return result;
   };
+  readonly channels: Channels = {
+    whatsapp: { id: 'whatsapp', send: this.send },
+    email: { id: 'email', send: this.send },
+  };
+  readonly webhooks: Webhooks = {};
 
-  readonly app = createApp({
-    env: readEnv(testEnv),
-    log: createLogger((_level, line) => this.logs.push(line)),
-    sms: this.sms,
-    files: this.files,
-    scanner: { scan: (file) => this.scanner.scan(file) },
-    database: () => realDatabase(this.db),
-    auth: () => this.auth,
-  });
+  readonly app: ReturnType<typeof createApp>;
 
   browser(origin: string, ip = crypto.randomUUID()) {
     return new Browser(this, origin, ip);
@@ -211,7 +227,7 @@ export class TestApi {
 
   lastCode(phone: string) {
     const message = this.sent.findLast((m) => m.to === phone);
-    return /\d{6}/.exec(message?.body ?? '')?.[0];
+    return codeIn(message);
   }
 }
 

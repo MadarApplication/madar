@@ -8,6 +8,15 @@ export default defineConfig({
       {
         plugins: [
           cloudflareTest({
+            wrangler: { configPath: './wrangler.worker.jsonc' },
+            miniflare: { bindings: { SUPABASE_SECRET_KEY: 'test' } },
+          }),
+        ],
+        test: { name: 'worker', include: ['test-worker/**/*.test.ts'] },
+      },
+      {
+        plugins: [
+          cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc' },
             miniflare: {
               bindings: {

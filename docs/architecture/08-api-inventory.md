@@ -160,10 +160,10 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /documents/{id}/finalize` | self | R1 | Scans. `scanning` in the answer means: try again later |
 | `GET /documents/{id}` | self | R1 | State and details without the content |
 | `GET /documents/{id}/url` | self | R1 | 60-second link, audited |
-| `GET /messages` | `lead.read` | R1 | State only, never codes |
-| `GET /webhooks/whatsapp` | Meta challenge | R1 | |
-| `POST /webhooks/whatsapp` | HMAC signature | R1 | |
-| `POST /webhooks/sms` | Provider signature | R1 | |
+| `GET /messages` | `lead.read` | R1 | State only, never codes. **Comes with 2.7:** a message is shown on its request, and there are no requests yet |
+| `GET /webhooks/whatsapp` | Meta challenge | R1 | 404 while the provider is not in use |
+| `POST /webhooks/whatsapp` | HMAC signature | R1 | Up to 3 MB. Stores and answers 200 |
+| `POST /webhooks/resend` | Svix signature, 5 minutes | R1 | Replaces `/webhooks/sms` (D-43) |
 | `GET /reports/sales` | `report.sales` | R1 | |
 | `PUT /reports/ad-spend` | `report.sales` | R1 | Managers only |
 | `GET /audit` | `audit.read` | R1 | No write or delete exists. Newest first, up to 100 at a time, with filters |

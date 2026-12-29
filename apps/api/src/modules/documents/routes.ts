@@ -10,27 +10,17 @@ import {
 } from '@madar/contracts';
 import type { Context } from 'hono';
 import type { AppContext } from '../../context';
-import { ScannerUnavailable } from '../../gateways/ports';
 import { ApiError } from '../../lib/api-error';
 import { type Bytes, detectType, measure } from '../../lib/file-check';
 import { createRouter, reply, responses } from '../../lib/openapi';
 import { expectOk, type Outcome, runAsUser } from '../../lib/outcome';
+import { discard, scanWaiting } from './scan';
 
 const params = z.object({ id: z.uuid() });
 type View = z.input<typeof documentView>;
 
 const read = (c: Context<AppContext>, id: string) =>
   runAsUser<View>(c, 'get_document', { p_document: id });
-
-/** Tidying up may fail without harm: nobody can open what is in quarantine. */
-async function discard(c: Context<AppContext>, id: string) {
-  const { files, log } = c.var.services;
-  await files
-    .discardQuarantined(id)
-    .catch((error: unknown) =>
-      log('error', 'document.quarantine_not_cleared', { requestId: c.var.requestId, id, error }),
-    );
-}
 
 /** Refuses before it stores, and stores before it registers, so a document always has its file. */
 async function receive(c: Context<AppContext>, id: string, body: Bytes) {
@@ -47,48 +37,21 @@ async function receive(c: Context<AppContext>, id: string, body: Bytes) {
     const args = { p_upload: id, p_media_type: type, p_size: size, p_sha256: sha256 };
     expectOk(await c.var.db.asService<Outcome<object>>('register_document', args));
   } catch (error) {
-    await discard(c, id);
+    await discard(c.var.services, c.var.requestId, id);
     throw measured.exceeded() ? new ApiError('FILE_TOO_LARGE') : error;
   }
 }
 
-/** Scans what waits in quarantine. Safe to repeat from any point where it stopped. */
+/** Scans now if it is still needed, and says how the document stands afterwards. */
 async function check(c: Context<AppContext>, document: View): Promise<View> {
-  const { files, log, scanner } = c.var.services;
-  const { id } = document;
-  const waiting = await files.readQuarantined(id);
-  if (!waiting) {
-    // Another request finished the scan a moment ago and cleared it.
-    const now = await read(c, id);
-    if (now.state === 'scanning') throw new Error('The file is missing from quarantine');
-    return now;
+  const { requestId, services, db } = c.var;
+  const outcome = await scanWaiting(services, db, requestId, document);
+  if (outcome === 'unavailable') return document;
+  const now = await read(c, document.id);
+  if (outcome === 'missing' && now.state === 'scanning') {
+    throw new Error('The file is missing from quarantine');
   }
-  const measured = measure(waiting, DOCUMENT_MAX_BYTES);
-  let report;
-  try {
-    report = await scanner.scan(measured.stream);
-  } catch (error) {
-    if (!(error instanceof ScannerUnavailable)) throw error;
-    // The file stays closed, and the next call tries again.
-    const { cause } = error;
-    log('error', 'document.scan_unavailable', { requestId: c.var.requestId, id, error, cause });
-    return document;
-  }
-  const { sha256 } = measured.result();
-  if (report.verdict === 'clean' && sha256 === document.sha256) await files.keep(id);
-  // The database compares the fingerprint again, and refuses a verdict about other bytes.
-  expectOk(
-    await c.var.db.asService<Outcome<object>>('record_document_scan', {
-      p_document: id,
-      p_sha256: sha256,
-      p_verdict: report.verdict,
-      p_finding: report.finding,
-      p_engine: report.engine,
-      p_signatures_at: report.signaturesAt,
-    }),
-  );
-  if (report.verdict === 'clean') await discard(c, id);
-  return read(c, id);
+  return now;
 }
 
 const anyFile = z.string().openapi({ format: 'binary' });

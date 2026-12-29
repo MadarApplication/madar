@@ -83,6 +83,6 @@ The specification wins on every row.
 |---|---|---|---|---|
 | C-48 | High | The prompt puts WhatsApp in **Phase 4**. The spec needs SMS and WhatsApp in **R1**; login, ACK and owner consent depend on them. | Build the messaging core in Phase 2 and finish WhatsApp journeys before the first launch. | D-19 |
 | C-49 | High | The prompt puts portals (Phase 4) before production readiness (Phase 5). The spec forbids launching portals before R1 runs live. | Run Phase 5 twice: once for R1 and again after the portals. | D-19 |
-| C-50 | High | The approved stack names only Meta for messaging. The spec's primary channel is **SMS**, so a provider is missing. | Choose an SMS provider; it sits behind an adapter. | D-20 |
+| C-50 | High | The approved stack names only Meta for messaging. The spec's primary channel is **SMS**, so a provider is missing. | Closed: the owner decided against SMS on 29 December 2026. | D-20, D-43 |
 | C-51 | High | The prompt allows OTP over WhatsApp. Meta requires fixed-text authentication templates for codes, which cannot carry the rate and link required by BR-48/69. | See [10-messaging-whatsapp.md](10-messaging-whatsapp.md) §3. | D-21 |
 | C-52 | Medium | The stack has no malware scanner; BR-67 requires one. | See ADR-011. | D-22 |

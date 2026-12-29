@@ -1,4 +1,4 @@
-import type { MessageChannel } from '@madar/messaging';
+import type { Channels, Webhooks } from './channels';
 import type { Env } from './env';
 import type { AuthService, Database, FileStore, Scanner } from './gateways/ports';
 import type { Log } from './lib/logger';
@@ -15,7 +15,8 @@ export interface RequestInfo {
 export interface Services {
   env: Env;
   log: Log;
-  sms: MessageChannel;
+  channels: Channels;
+  webhooks: Webhooks;
   files: FileStore;
   scanner: Scanner;
   database(request: RequestInfo): Database;

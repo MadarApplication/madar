@@ -25,6 +25,8 @@ pnpm preview
 
 `pnpm preview` prints the staff phone numbers and every login code, because nothing is really sent. The second step asks for an authenticator app: add the key that the page shows by hand. Data lives in memory and disappears when you stop it.
 
+The preview does not run the background worker, which sends queued messages and finishes interrupted scans. `pnpm --filter @madar/api dev:worker` starts it, and needs a local Supabase.
+
 For this preview, `.dev.vars` needs any text in `SUPABASE_PUBLISHABLE_KEY`, the exact text `local-secret` in `SUPABASE_SECRET_KEY`, and at least 32 random characters in `OTP_HMAC_KEY`.
 
 > The preview runs our real migrations and functions in an embedded PostgreSQL, but **imitates** Supabase Auth. It proves our code, not Supabase's behaviour.

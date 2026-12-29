@@ -25,7 +25,7 @@ Rule: a new dependency must pass a test **inside workerd**, not only in Node.
 | `madar-web-public` | `madar.example` | Service binding to API |
 | `madar-web-staff` | `staff.madar.example` | Service binding to API |
 | `madar-api` | `/api/*` on both hosts | Secrets, queue producers |
-| `madar-worker` | none | Queue consumers, schedules, R2, scan container |
+| `madar-worker` | none | Queue consumers, schedules, scan container; later R2. *Built in 2.3* as a second entry of `apps/api` (`src/worker.ts`, `wrangler.worker.jsonc`), so that both share the gateways. It gets no login key |
 
 Cloudflare Access in front of the staff hostname is recommended as an extra gate. It does not replace BR-68.
 
@@ -50,9 +50,13 @@ Per-pull-request previews use the staging API and are not indexed by search engi
 | `SUPABASE_PUBLISHABLE_KEY` | Secret (never sent to the browser) | API |
 | `SUPABASE_SECRET_KEY` | Secret | API code module, worker |
 | `OTP_HMAC_KEY`, `REQUEST_TOKEN_KEY` | Secret | API |
-| `META_APP_SECRET`, `META_ACCESS_TOKEN`, `META_VERIFY_TOKEN` | Secret | API webhook, worker |
-| `META_PHONE_NUMBER_ID` | Variable | Worker |
-| `SMS_PROVIDER_KEY`, `SMS_WEBHOOK_SECRET` | Secret | API, worker |
+| `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | Variable. `log` prints messages and is refused outside development | API, worker |
+| `MESSAGE_ALLOW_LIST` | Secret. Required for a real provider outside production, refused in production | API, worker |
+| `META_ACCESS_TOKEN` | Secret | API, worker |
+| `META_APP_SECRET`, `META_VERIFY_TOKEN` | Secret | API |
+| `META_PHONE_NUMBER_ID`, `WHATSAPP_COST_PIASTRES`, `EMAIL_FROM` | Variable | API, worker |
+| `RESEND_API_KEY` | Secret, limited to sending | API, worker |
+| `RESEND_WEBHOOK_SECRET` | Secret | API |
 | `TURNSTILE_SECRET` | Secret | API |
 | `BACKUP_ENCRYPTION_KEY` | Secret | Worker |
 
@@ -72,7 +76,9 @@ Production: manual approval → backup → migration → deploy → smoke tests.
 
 | Job | Frequency | Rule |
 |---|---|---|
-| Outbox sweep | 1 min | One-minute inbox promise |
+| Outbox to queue; stuck, late and repeated messages; waiting webhook events | 1 min | One-minute inbox promise. *Built in 2.3* |
+| Used login codes | 1 min | Removed after 24 hours. *Built in 2.3* |
+| Scans that did not finish | 1 min, up to 5 files | BR-67. *Built in 2.3* |
 | Lapse provisional protections | 15 min | BR-13 |
 | Expire protections, agreements, listings | Hourly | BR-20, 58, 71 |
 | Release ended rent locks | Daily | BR-59 |

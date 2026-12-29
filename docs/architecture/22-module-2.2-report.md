@@ -1,6 +1,6 @@
 # 22 — Module 2.2 Report: Documents, Scanning and the Audit Log
 
-Built on 29 December 2026 on the branch `feat/2.2-documents`, on the development machine only. **Waiting for the owner's approval, together with D-28** in [03](03-open-decisions.md).
+Built on 29 December 2026 on the branch `feat/2.2-documents`, on the development machine only. **Approved by the owner on 29 December 2026, together with D-28** in [03](03-open-decisions.md).
 
 | What to look at | Address | Pictures |
 |---|---|---|
