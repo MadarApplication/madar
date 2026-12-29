@@ -84,7 +84,7 @@ No letter-spacing on Arabic, because it breaks joined letters. No italics, no ca
 |---|---|
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64 |
 | Radius | 6 controls, 8 panels, 10 sheet and dialogs, 12 top corners on phones |
-| Layers | Sticky, drawer, dialog, message, tooltip, in that order |
+| Layers | Sticky, windows, message, tooltip, in that order. A window opened over another darkens it |
 | Targets | 36 px with a mouse, 44 px on phones |
 | Widths | Sidebar 248, collapsed 64, side panel 360, form drawer 440, dialog 480 |
 | Screens | Full layout from 1180 px. From 860 px the sidebar is icons and a record opens from the bottom. Below 860 px a phone layout |
@@ -134,7 +134,20 @@ One easing and no bounce. Nothing repeats except loading. With reduced motion, e
 
 **Drawings of properties** (D-25) are for the public site only (D-36). Only collected numbers are written on them, and each is marked "رسم توضيحي".
 
-**Built with the first module that needs it:** file upload and document viewer (2.2), searchable list (2.4), request map and board (2.7), date picker and calendar (2.8), money field (3.3), receipt ledger (3.4).
+**Added in UI-2, for the core screens:**
+
+| Part | Rules |
+|---|---|
+| Board | Lanes of cards. A drag and the menu of a card run the same command, and the server decides (D-34). Without a mouse everything is in the menu. On phones one lane shows at a time. Never used for deals |
+| Week strip | Seven days with what is on each. Saturday comes first |
+| Request map | A ring for each stage, a quarter for each area, a dot for each open request. Late and unassigned requests have their own marks and are never the ones left out when a quarter is full. For three areas and five stages |
+| Trend chart, trend line | See §10 |
+| Text area | For a reason or a note |
+| Table | A name can open a panel beside the list or lead to a page of its own |
+
+A window opened from a menu gives the focus back to the button of that menu.
+
+**Built with the first module that needs it:** file upload and document viewer (2.2), searchable list (2.4), date picker (2.8), money field (3.3), receipt ledger (3.4).
 
 ## 7. The orbit
 
@@ -169,10 +182,12 @@ Each module adds one map from its states to a word and a tone, in the catalogues
 
 ## 10. Charts
 
-Allowed: the request map and small trend lines beside the four weekly numbers (D-35). Everything else is a number with its comparison, or a table. Each chart has a written summary and a table view. None is built yet.
+Allowed: the request map and small trend lines beside the four weekly numbers (D-35). Everything else is a number with its comparison, or a table. Each chart has a written summary and a table view. All are plain SVG and HTML, with no library. Time runs left to right in both languages.
 
 ## 11. Review page and tests
 
 `/design` shows the foundations, every component in every state, the patterns, Madar's own parts and links to whole screens, in both languages and both themes. Its data is invented and marked, and the page does not exist in production.
 
-The browser suite opens each part of it in 2 languages × 2 themes × 3 widths with axe, and measures 10 widths from 360 to 1920 px for anything wider than the screen. The owner approved this page on 29 December 2026, which opened the core screens (UI-2).
+The browser suite opens each part of it in 2 languages × 2 themes × 3 widths with axe, and measures 10 widths from 360 to 1920 px for anything wider than the screen. The owner approved this page on 29 December 2026, which opened the core screens.
+
+**The core screens** (UI-2) are at `/design/today`, `/inbox`, `/viewings`, `/properties`, `/deals` and `/home` under `/design`. They share one invented data set, and what a person does on one shows on the others until the page is loaded again. See [21](21-ui-2-report.md).

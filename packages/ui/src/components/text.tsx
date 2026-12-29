@@ -32,10 +32,13 @@ const STYLES = {
   time: { dateStyle: 'long', timeStyle: 'short' },
   short: { day: 'numeric', month: 'long' },
   day: { weekday: 'long', day: 'numeric', month: 'long' },
+  clock: { hour: 'numeric', minute: '2-digit' },
+  weekday: { weekday: 'short' },
+  number: { day: 'numeric' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 const formats = new Map<string, Intl.DateTimeFormat>();
-/** `day` is "Monday 28 December", `short` leaves out the year. Always Cairo time. */
+/** `day` is "Monday 28 December", `short` leaves out the year, `clock` is the hour. Cairo time. */
 export function formatDate(value: string | Date, lang: Lang, style: keyof typeof STYLES = 'date') {
   const key = `${lang}:${style}`;
   let format = formats.get(key);

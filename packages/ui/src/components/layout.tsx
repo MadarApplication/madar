@@ -121,14 +121,28 @@ export interface Figure {
   value: ReactNode;
   /** What the number is compared with, in words. */
   note?: ReactNode;
+  /** Across from the number, such as a Sparkline. */
+  aside?: ReactNode;
 }
 
 /** The dashboard's few numbers in one row, divided by hairlines. They never count up. */
-export function Figures({ items, label }: { items: Figure[]; label: string }) {
+export function Figures({
+  items,
+  label,
+  framed = true,
+}: {
+  items: Figure[];
+  label: string;
+  /** False inside a panel, which has a frame already. */
+  framed?: boolean;
+}) {
   return (
     <dl
       aria-label={label}
-      className="grid grid-cols-2 rounded-panel border border-line bg-surface lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
+      className={cn(
+        'grid grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none',
+        framed ? 'rounded-panel border border-line bg-surface' : 'border-t border-line',
+      )}
     >
       {items.map((f, i) => (
         <div
@@ -138,10 +152,15 @@ export function Figures({ items, label }: { items: Figure[]; label: string }) {
             i % 2 === 1 && 'max-lg:border-s',
             i > 1 && 'max-lg:border-t',
             i > 0 && 'lg:border-s',
+            // The last of an odd number takes the whole row.
+            i % 2 === 0 && i === items.length - 1 && 'max-lg:col-span-2',
           )}
         >
           <dt className="text-caption text-muted">{f.label}</dt>
-          <dd className="tabular text-title font-semibold sm:text-figure">{f.value}</dd>
+          <dd className="flex items-center justify-between gap-3">
+            <span className="tabular text-title font-semibold sm:text-figure">{f.value}</span>
+            {f.aside}
+          </dd>
           {f.note && <dd className="text-caption text-muted">{f.note}</dd>}
         </div>
       ))}

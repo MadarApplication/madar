@@ -103,6 +103,8 @@ test('the staff site is not reachable from the public hostname', async ({ reques
     '/design',
     '/design/home',
     '/design/staff',
+    '/design/today',
+    '/design/deals/DEMO-DEAL-2026-000018',
     '/%73taff/login',
   ]) {
     expect((await request.get(path)).status(), path).toBe(404);

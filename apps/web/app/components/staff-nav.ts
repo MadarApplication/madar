@@ -24,6 +24,8 @@ export interface NavItem {
   needs: Permission[];
   /** Absent until the module is built. The item then shows as text, not as a dead link. */
   href?: string;
+  /** How much in there waits for someone. */
+  count?: { value: number; text: string };
 }
 export interface NavGroup {
   title: Label;

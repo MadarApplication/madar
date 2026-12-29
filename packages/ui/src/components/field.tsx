@@ -71,6 +71,20 @@ export function TextField({ label, hint, error, ...props }: InputProps) {
   );
 }
 
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  ...props
+}: Omit<ComponentProps<'textarea'>, 'className'> & FieldProps) {
+  const { id, control } = useField({ hint, error }, props.id);
+  return (
+    <FieldFrame {...{ id, label, hint, error }}>
+      <textarea rows={3} {...props} {...control} className={cn(controlStyles, 'py-2')} />
+    </FieldFrame>
+  );
+}
+
 /** The browser's own list: on phones it opens the system picker, which people already know. */
 export function SelectField({
   label,

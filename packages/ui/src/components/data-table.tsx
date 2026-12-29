@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role --
    on phones these elements are not laid out as a table, which removes their built-in roles in some browsers */
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ElementType, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { useUiText } from '../lib/lang';
 import { Button } from './button';
@@ -75,10 +75,13 @@ export function DataTable<Row>({
   open?: {
     /** Read before the first cell, such as "open the record of". */
     verb: string;
-    onOpen: (row: Row) => void;
     /** The row whose record is open now. */
     current?: string | null;
-  };
+  } & (
+    | { onOpen: (row: Row) => void }
+    /** For a record with a page of its own. `as` takes the router's own link. */
+    | { href: (row: Row) => string; as?: ElementType }
+  );
   selection?: Selection<Row>;
   /** In place of the table when there are no rows. */
   empty?: ReactNode;
@@ -204,17 +207,9 @@ export function DataTable<Row>({
                           </span>
                         )}
                         {open && i === 0 ? (
-                          <button
-                            type="button"
-                            data-row={id}
-                            aria-current={current || undefined}
-                            onClick={() => open.onOpen(row)}
-                            // It covers its whole row.
-                            className="block w-full text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
-                          >
-                            <span className="sr-only">{open.verb} </span>
+                          <Opener open={open} row={row} id={id} current={current}>
                             {c.cell(row)}
-                          </button>
+                          </Opener>
                         ) : (
                           <div className={cn(phone === 'line' && 'max-md:text-end')}>
                             {c.cell(row)}
@@ -235,6 +230,49 @@ export function DataTable<Row>({
         </div>
       )}
     </div>
+  );
+}
+
+/** What opens the record: a button beside the list, or a link to its page. It covers its whole row. */
+function Opener<Row>({
+  open,
+  row,
+  id,
+  current,
+  children,
+}: {
+  open: NonNullable<Parameters<typeof DataTable<Row>>[0]['open']>;
+  row: Row;
+  id: string;
+  current: boolean;
+  children: ReactNode;
+}) {
+  const className =
+    'block w-full text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus';
+  const content = (
+    <>
+      <span className="sr-only">{open.verb} </span>
+      {children}
+    </>
+  );
+  if ('href' in open) {
+    const Link = open.as ?? 'a';
+    return (
+      <Link href={open.href(row)} className={className}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-row={id}
+      aria-current={current || undefined}
+      onClick={() => open.onOpen(row)}
+      className={className}
+    >
+      {content}
+    </button>
   );
 }
 

@@ -9,6 +9,13 @@ function focusPageTitle() {
   title.focus({ preventScroll: true });
 }
 
+/** What had the focus. For an item of a menu that is about to close, the button of that menu. */
+function whatHasFocus() {
+  const active = document.activeElement;
+  const button = active?.closest('[role=menu]')?.getAttribute('aria-labelledby');
+  return button ? document.getElementById(button) : active;
+}
+
 /**
  * Remembers what had the focus and gives it back. Radix does this only for a window that has its
  * own trigger; opened from code, it leaves a keyboard user at the top of the page.
@@ -18,19 +25,23 @@ export function useReturnFocus(fallback?: () => HTMLElement | null) {
   const around = useRef<Element | null>(null);
   return {
     remember() {
-      const active = document.activeElement;
+      const active = whatHasFocus();
       opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
       around.current = active?.closest('[role=dialog]') ?? null;
     },
     giveBack() {
       // The window this one was opened from closed with it, and gives the focus back itself.
       if (around.current && !around.current.isConnected) return;
+      // A card that moved to another stage is a new element with the same `data-return`.
+      const again = opener.current?.dataset.return;
       const target = opener.current?.isConnected
         ? opener.current
-        : around.current
-          ? // The button is gone, because the action worked. The record it was in is still open.
-            around.current.querySelector<HTMLElement>('h2')
-          : fallback?.();
+        : again
+          ? document.querySelector<HTMLElement>(`[data-return="${CSS.escape(again)}"]`)
+          : around.current
+            ? // The button is gone, because the action worked. The record it was in is still open.
+              around.current.querySelector<HTMLElement>('h2')
+            : fallback?.();
       if (!target) return focusPageTitle();
       if (target.tagName === 'H2') target.tabIndex = -1;
       target.focus({ preventScroll: target.tagName === 'H2' });

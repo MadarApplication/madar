@@ -19,13 +19,16 @@ import {
   NextStep,
   Panel,
   RecordHeader,
+  RequestMap,
   SearchField,
   SidePanel,
   type Sort,
   SortMenu,
+  Sparkline,
   StatusTag,
   Timeline,
   Toolbar,
+  TrendChart,
   useLang,
   useToast,
   WithPanel,
@@ -356,6 +359,54 @@ function RecordPage() {
   );
 }
 
+/** A ring for each stage and a quarter for each area. Late and unassigned have their own shapes. */
+function OpenMap() {
+  const say = useSay();
+  const areas = [
+    { id: 'a', label: say('العاشر من رمضان', '10th of Ramadan') },
+    { id: 'b', label: say('التجمع الخامس', 'Fifth Settlement') },
+    { id: 'c', label: say('مدينة نصر', 'Nasr City') },
+  ];
+  const stages = [
+    { id: '1', label: say('جديد وتواصل', 'New, contacted'), counts: [6, 4, 2] },
+    { id: '2', label: say('مؤهل', 'Qualified'), counts: [3, 2, 1] },
+    { id: '3', label: say('معاينة', 'Viewing'), counts: [2, 1, 0] },
+    { id: '4', label: say('تفاوض', 'Negotiation'), counts: [1, 0, 0] },
+    { id: '5', label: say('صفقة', 'Deal'), counts: [1, 0, 0] },
+  ];
+  return (
+    <section className="on-frame rounded-panel bg-frame p-4.5 text-on-frame">
+      <h3 className="pb-3 text-section font-semibold">
+        {say('الطلبات المفتوحة', 'Open requests')}
+      </h3>
+      <RequestMap
+        summary={say(
+          '23 طلب مفتوح، منهم 12 في الجديد والتواصل.',
+          '23 open requests, 12 of them new or contacted.',
+        )}
+        areas={areas}
+        marks={{
+          onTime: say('في ميعاده', 'On time'),
+          late: say('متأخر', 'Late'),
+          free: say('من غير مسؤول', 'Nobody in charge'),
+        }}
+        rings={stages.map((s, ring) => ({
+          id: s.id,
+          label: s.label,
+          requests: areas.flatMap((area, a) =>
+            Array.from({ length: s.counts[a]! }, (_, i) => ({
+              id: `${s.id}${area.id}${i}`,
+              name: say('طلب تجريبي', 'Demo request'),
+              area: area.id,
+              mark: ring < 2 && i === 0 ? 'late' : ring === 0 && i === 1 ? 'free' : 'onTime',
+            })),
+          ),
+        }))}
+      />
+    </section>
+  );
+}
+
 function Dashboard() {
   const say = useSay();
   return (
@@ -367,6 +418,7 @@ function Dashboard() {
             label: say('طلبات مفتوحة', 'Open requests'),
             value: '23',
             note: say('الشهر اللي فات 19', '19 last month'),
+            aside: <Sparkline values={[12, 15, 14, 19, 23]} />,
           },
           {
             label: say('متابعات متأخرة', 'Late follow-ups'),
@@ -389,6 +441,26 @@ function Dashboard() {
           },
         ]}
       />
+      <Columns split="even">
+        <Panel title={say('الطلبات والمعاينات في الأسبوع', 'Requests and viewings by week')}>
+          <TrendChart
+            summary={say(
+              'الطلبات المؤهلة من 6 لـ13 في الأسبوع، والمعاينات من 3 لـ8.',
+              'Qualified requests went from 6 to 13 a week, and viewings from 3 to 8.',
+            )}
+            points={[1, 2, 3, 4, 5, 6].map((n) => say(`أسبوع ${n}`, `Week ${n}`))}
+            series={[
+              {
+                id: 'requests',
+                label: say('طلبات مؤهلة', 'Qualified'),
+                values: [6, 9, 8, 12, 10, 13],
+              },
+              { id: 'viewings', label: say('معاينات', 'Viewings'), values: [3, 5, 4, 7, 7, 8] },
+            ]}
+          />
+        </Panel>
+        <OpenMap />
+      </Columns>
       <Panel title={say('آخر اللي حصل', 'Latest activity')}>
         <ActivityList
           label={say('آخر اللي حصل', 'Latest activity')}

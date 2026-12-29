@@ -7,7 +7,7 @@ import { DesignFrame } from '../design-frame';
 export function StaffPreview() {
   const { staff } = useWords();
   return (
-    <DesignFrame title={staff.title} current="/staff">
+    <DesignFrame title={staff.title} current="/design/staff">
       <StaffPage
         staff={DEMO_STAFF}
         areas={DEMO_AREAS}

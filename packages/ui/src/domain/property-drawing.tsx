@@ -262,14 +262,20 @@ export function StreetDrawing({
   className,
   measured = true,
   night = false,
+  about,
 }: {
   className?: string;
+  /** Which of the two buildings the page is about now. The other one steps back. */
+  about?: 'factory' | 'shop';
   /** Off where the street is only a view, not an example of what we record. */
   measured?: boolean;
   /** On navy, with the lights on. */
   night?: boolean;
 }) {
   const [m, ground] = [16, 300];
+  const steps = (which: 'factory' | 'shop') => about !== undefined && about !== which;
+  const side = (which: 'factory' | 'shop') =>
+    cn('[&_*]:transition-[fill,stroke] [&_*]:duration-200', steps(which) && 'far');
   return (
     <Drawing
       viewBox="0 0 1200 300"
@@ -286,18 +292,24 @@ export function StreetDrawing({
         d="M0 300V214h70v-34h64v52h52v-70h58v96h230v-60l60-26 60 26v60h80v-92h26v92h200v-58l50-22 50 22v28h100v-50h60v122z"
         className="fill-draw-haze"
       />
-      <Block x={250} ground={ground} m={m} width={12} floors={2} frontage={6} />
-      <Person x={230} ground={ground} m={m} />
-      <Shed x={644} ground={ground} m={m} width={33} height={9} gates={3} sawtooth />
-      <Truck x={488} ground={ground} m={m} />
-      <Person x={748} ground={ground} m={m} />
-      {measured && (
-        <>
-          <Dimension from={[626, 156]} to={[626, 300]} label="9 م" />
+      <g className={side('shop')}>
+        <Block x={250} ground={ground} m={m} width={12} floors={2} frontage={6} />
+        <Person x={230} ground={ground} m={m} />
+        {measured && !steps('shop') && (
           <Dimension from={[298, 106]} to={[394, 106]} label="واجهة 6 م" />
-          <Dimension from={[644, 104]} to={[1172, 104]} label="عرض 33 م" labelX={732} />
-        </>
-      )}
+        )}
+      </g>
+      <g className={side('factory')}>
+        <Shed x={644} ground={ground} m={m} width={33} height={9} gates={3} sawtooth />
+        <Truck x={488} ground={ground} m={m} />
+        <Person x={748} ground={ground} m={m} />
+        {measured && !steps('factory') && (
+          <>
+            <Dimension from={[626, 156]} to={[626, 300]} label="9 م" />
+            <Dimension from={[644, 104]} to={[1172, 104]} label="عرض 33 م" labelX={732} />
+          </>
+        )}
+      </g>
     </Drawing>
   );
 }

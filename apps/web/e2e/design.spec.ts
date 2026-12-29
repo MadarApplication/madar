@@ -219,17 +219,3 @@ test('the sidebar keeps its size, and a phone has every section behind its menu'
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'القائمة' })).toBeFocused();
 });
-
-test('the home page design is accessible and fits the screen @layout', async ({ page }) => {
-  const problems = watchConsole(page);
-  await page.goto(`${STAFF}/design/home`);
-  await page.waitForLoadState('networkidle');
-  await expectNoSidewaysScroll(page);
-  for (const sector of ['صناعي', 'تجاري']) {
-    await page.getByText(sector, { exact: true }).click();
-    await expect(page.getByRole('radio', { name: sector })).toBeChecked();
-    await expectAccessible(page);
-  }
-  await expect(page.getByRole('heading', { name: 'محل بواجهة 6 متر' })).toBeVisible();
-  expect(problems).toEqual([]);
-});
