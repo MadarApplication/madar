@@ -1,6 +1,6 @@
 # 24 — Module 2.4 Report: Properties, Two Reviews and Notifications
 
-Built on 29 December 2026 on the branch `feat/2.4-properties`, on the development machine only. **Waiting for the owner's approval**, together with D-46 to D-49 and the six details in §3.
+Built on 29 December 2026 on the branch `feat/2.4-properties`, on the development machine only. **The owner approved it on 29 December 2026**, together with D-46 to D-49 and the six details in §3.
 
 Nothing was created or changed in Cloudflare, Supabase or Meta. All properties, people and papers in the tests and previews are invented and marked "تجربة".
 
