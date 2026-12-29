@@ -72,3 +72,15 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | A photo shows the place | Hidden data is stripped by the server; the publisher sees every photo whole and confirms | Only a person can see a sign or a plot number |
 | A withdrawn photo stays reachable | Served by the API, which asks the database each time | Browsers may keep what they already loaded |
 | Heavy automated reading | None in the application | Edge rate limit with deployment |
+
+## Public request forms, built in 2.7
+
+| Threat | Control | Left open |
+|---|---|---|
+| Flooding the team or a person's WhatsApp | Limit per phone, device and address; one submission per filled form | No bot check; edge limits come with deployment |
+| Asking whether a number is a client | The same answer for known and unknown numbers | |
+| Changing another client's record | A form never renames a contact; a different name shows only to staff | |
+| Requesting for someone else's number | Protection is provisional until that number replies to that message (BR-50) | The reply was tested only with imitated Meta messages |
+| Agreeing to other figures than shown | The form returns a hash of the text; the database compares it | |
+| Staff reading client details | Permission and area scope in the database; every list and record read is audited | |
+

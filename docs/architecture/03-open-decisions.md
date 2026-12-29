@@ -63,6 +63,8 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-51** ✅ | The public title and text of a listing. (found in 2.6) **Built this way.** | Nobody types them: the title is made from type, size and district, and the page shows only reviewed facts (measures, activity, utilities, floor and similar). No name of a property, part or facility. | Launch |
 | **D-52** ✅ | How is the public copy of a photo made, and where is it kept? (found in 2.6, differs from ADR-011) **Built this way.** | The staff browser makes a copy of at most 1600 px; the server strips everything but the picture, scans it and keeps it in the private bucket; our own address serves it only while the listing is public. No public bucket. | Launch |
 | **D-53** ✅ | What may change while a listing is public? (found in 2.6) **Built this way.** | The price, by one action. Photos need a pause first. A reopened property or a removed offer takes the listing off by itself. | Launch |
+| **D-54** | An acknowledgment arrives after the 7 days of temporary protection ran out (found in 2.7). The specification says nothing. **Built this way.** | It is accepted, and a new 12-month protection starts from the day it was completed. The lapsed one stays in the record. | 2.8 |
+| **D-55** | Evidence of a paper or phone acknowledgment (found in 2.7). **Built:** a written note only, with no uploaded file. | Require a photo of the signed paper once the lawyer answers L-02. A phone note stays text. | Launch |
 
 ### Minimum people, not roles
 

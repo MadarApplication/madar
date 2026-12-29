@@ -60,10 +60,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /public/counts` | public | R1 | Listings on offer, by segment |
 | `GET /public/photos/{id}` | public | R1 | Only while its listing is published |
 | `GET /public/listings/{slug}/disclosure` | public | R1, with 2.7 | Rate, payer, due time, VAT, example |
-| `POST /viewing-requests` | public | R1 **I** | Saves LD first, then sends the code |
-| `POST /viewing-requests/{id}/continue-without-code` | public | R1 | Signed request token |
-| `POST /viewing-requests/{id}/prior-knowledge` | public | R1 | Signed request token |
-| `POST /requests` | public | R1 **I** | RQ |
+| `POST /public/listings/{slug}/viewing-requests` | public | R1 **I**, built in 2.7 | Lead, provisional protection and WhatsApp message in one step; prior knowledge is a field (D-21: no code) |
+| `POST /public/requests` | public | R1 **I**, built in 2.7 | General request |
+| `GET /public/terms` | public | R1, built in 2.7 | Rates and VAT of the policy in force |
 | `POST /referrals` | public | R1 **I** | |
 
 ### Properties and supply
@@ -116,16 +115,18 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### CRM and evidence
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `GET /inbox` | `lead.read` | R1 | RQ, LD and referrals together |
+| `GET /leads` | `lead.read` | R1, built in 2.7 | The inbox. General and listing requests; referrals join in 2.9 |
+| `GET /lead-assignees` | `lead.assign` or `staff.manage` | R1, built in 2.7 | |
 | `POST /leads` | `lead.write` | R1 **I** | Manual entry |
 | `GET /leads/{id}` | `lead.read` | R1 | |
-| `PATCH /leads/{id}` | `lead.write` | R1 | Stage, next follow-up |
+| `POST /leads/{id}/close` | `lead.write` | R1, built in 2.7 | With a reason (D-39). Follow-up is set with an activity |
+| `POST /staff/{id}/hand-over` | `staff.manage` | R1, built in 2.7 | Open requests to another person (BR-62) |
 | `POST /leads/{id}/assign` | `lead.assign` | R1 | |
 | `POST /leads/{id}/qualify` | `lead.qualify` | R1 | |
 | `POST /leads/{id}/activities` | `lead.write` | R1 | |
 | `POST /leads/{id}/acknowledgment/send` | `ack.complete` | R1 | Full disclosure |
 | `POST /leads/{id}/acknowledgment/complete` | `ack.complete` | R1 | Reply, code or paper, with evidence |
-| `POST /prior-knowledge/{id}/decide` | `protection.decide` | R1 | |
+| `POST /leads/{id}/prior-knowledge` | `protection.decide` | R1, built in 2.7 | |
 | `GET /protections` | `lead.read` | R1 | |
 | `POST /objections/{id}/decide` | `protection.decide` | R2 | |
 | `POST /leads/{id}/viewings` | `viewing.schedule` | R1 | |

@@ -150,3 +150,8 @@ Secrets go into `apps/api/.dev.vars` on the development machine, which is never 
 ## Added in 2.6
 
 `property.ready_to_publish` is a notice inside the workspace only, to those who hold `listing.publish` for the area, when a property becomes verified. It sends no message.
+
+## Added in 2.7
+
+`ack_disclosure` (template `madar_viewing_ack`) carries the property, the commission and an example, with a quick-reply button. A reply of «موافق» from the same number to that message completes the acknowledgment; a bare word only notifies the coordinators. «ابدأ» or "start" removes a stop (D-45). The template has not been submitted to Meta.
+
