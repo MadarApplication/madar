@@ -15,7 +15,7 @@ The spec is explicit: a passing prototype test does not prove a server rule. Eve
 | Words and colours | Vitest | Both catalogues complete, no Arabic left in English, contrast of every pair in both themes |
 | End to end | Playwright | Main journeys, mobile and desktop |
 
-**Since Phase 1** database and API tests run the real migrations on PGlite, an embedded PostgreSQL. They need nothing installed and finish in seconds. PGlite has one connection and its `auth` is a small stand-in, so a second suite, `test:supabase`, covers login, access through the Data API and the races on a **real Supabase**. Browser tests imitate Supabase Auth. CI runs both.
+**Since Phase 1** database and API tests run the real migrations on PGlite, an embedded PostgreSQL. They need nothing installed and finish in seconds. **PGlite is PostgreSQL 19 and Supabase runs 17**, so what happens at commit and with permissions is proved only on the real Supabase in CI: module 2.4 passed here and failed there on a deferred trigger. PGlite has one connection and its `auth` is a small stand-in, so a second suite, `test:supabase`, covers login, access through the Data API and the races on a **real Supabase**. Browser tests imitate Supabase Auth. CI runs both.
 
 **Since 2.3** both message adapters pass the same contract tests against answers copied from the providers' documentation, the background worker has its own workerd project, and `test:supabase` also covers races between dispatchers, consumers and the budget. **No test talks to Meta or Resend.** That the real services behave as documented is shown by the first real message, not by CI.
 

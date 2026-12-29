@@ -155,7 +155,7 @@ A window opened from a menu gives the focus back to the button of that menu.
 | Choice chip | A filter with one answer, beside the one with several |
 | Table without an end | "Show older" adds rows below, for a log that has no last page |
 
-**Built with the first module that needs it:** searchable list (2.4), date picker (2.8), money field (3.3), receipt ledger (3.4).
+**Built with the first module that needs it:** searchable list (2.7, for choosing a client or a property), date picker (2.8), money field (3.3), receipt ledger (3.4).
 
 ## 7. The orbit
 

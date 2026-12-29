@@ -16,7 +16,7 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 29 December 2026, as recommended:** D-44 and D-45, found in module 2.3. Neither is built yet: D-44 comes before launch and D-45 with 2.7.
 
-**Waiting for you since 29 December 2026:** D-46 to D-49, found and built in module 2.4, with five smaller details in [24](24-module-2.4-report.md) §3.
+**Waiting for you since 29 December 2026:** D-46 to D-49, found and built in module 2.4, with six smaller details in [24](24-module-2.4-report.md) §3.
 
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|

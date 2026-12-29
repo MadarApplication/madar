@@ -1,6 +1,6 @@
 # 24 — Module 2.4 Report: Properties, Two Reviews and Notifications
 
-Built on 29 December 2026 on the branch `feat/2.4-properties`, on the development machine only. **Waiting for the owner's approval**, together with D-46 to D-49 and the five details in §3.
+Built on 29 December 2026 on the branch `feat/2.4-properties`, on the development machine only. **Waiting for the owner's approval**, together with D-46 to D-49 and the six details in §3.
 
 Nothing was created or changed in Cloudflare, Supabase or Meta. All properties, people and papers in the tests and previews are invented and marked "تجربة".
 
@@ -9,7 +9,7 @@ Nothing was created or changed in Cloudflare, Supabase or Meta. All properties, 
 - **A property from the field to verified.** A collector adds it on a phone as a draft. The team completes the details and uploads the papers. It is then checked by a system reviewer and by a sales manager, who must be two different people.
 - **Parts and offers.** Every property has at least one part. An offer covers the whole property or, for rent only, chosen parts. A sale is always the whole.
 - **Private data stands apart.** Address, plot, map point and owner never appear in a list. A collector sees the owner only on properties they entered.
-- **Duplicates are shown, not blocked.** The same plot in the same area, or the same owner number, is named on the record.
+- **Duplicates are shown, not blocked.** The same plot or the same owner number, within the same area, is named on the record.
 - **Source of a property** with its date. A change is a request with a reason, and someone else decides it.
 - **Notifications** in the workspace, with the number of unread ones. They also show the alerts of 2.3, which nobody could see before.
 - **Home page** now lists the properties that wait for the person.
@@ -45,6 +45,7 @@ Nothing was created or changed in Cloudflare, Supabase or Meta. All properties, 
 3. A change of source cannot be approved by the person who would gain from it.
 4. Each reviewer confirms the ownership paper, the owner's name, the licence (checked or not needed), and the authority paper when someone represents the owner.
 5. A collector changes only properties they entered, except for the price, which they may update anywhere in their area. Top management can read properties, because it approves their source.
+6. **Offers can be added or removed at any time, also during the reviews and after verification, without a new review.** The reviews check the property and its owner, not what is offered. If an offer should reopen the property, say so.
 
 **Different from the prototype:** the record opens on a page of its own and not in a side panel, because it holds more than a panel can show. The separate "street" field is gone: the address covers it.
 
@@ -84,11 +85,15 @@ Run on the development machine on the final code:
 
 The tests on a real Supabase (`apps/api/test-supabase`) cannot run on this machine. They run in CI, and the branch is merged only if they pass.
 
+**A review found one hole, now closed.** If the ownership paper was replaced while the approval window was open, the ticks stayed and the new paper was sent as seen. The window now starts again when a paper changes.
+
 **CI caught one fault that this machine could not show.** Adding a property failed on the real Supabase: the local test database is PostgreSQL 19 and Supabase runs 17, where the deferred check of the parts runs with the rights of the signed-in user. The check now runs with its owner's rights, and a local test refuses any deferred trigger without them.
 
-One browser test walks the whole way with four people: field entry on a phone, papers, a return with notes, both reviews, a price change, reopening, dividing the property and a rent offer for one part. It also checks accessibility and width in Arabic and English.
+One browser test walks the whole way with four people (collector, system reviewer, sales manager, top management): field entry on a phone with the location, papers and a photo, a return with notes, both reviews, a paper replaced while the approval window is open, a price change, reopening, dividing the property, a facility, a rent offer for one part and its removal, a change of source, and the audit entries. It also checks accessibility and width in Arabic and English.
 
 Six rules were broken on purpose, one at a time: the adder reviewing, an editor reviewing, a partial sale, a collector changing another person's property, a paper arriving after approval, and an owner who was not told. A test failed each time.
+
+**Screens** (all data invented): [field entry](module-2.4/field-entry-phone.png), [draft on a phone](module-2.4/record-draft-phone.png), [home](module-2.4/home.png), [approval](module-2.4/approve.png), [notifications](module-2.4/notifications-phone.png), [verified record](module-2.4/record-verified.png), [parts](module-2.4/parts.png), [list](module-2.4/list.png), [record in English](module-2.4/record-english.png).
 
 ## 7. Known limitations
 
@@ -103,18 +108,18 @@ Six rules were broken on purpose, one at a time: the adder reviewing, an editor 
 
 ## 8. Security concerns
 
-- **T-07 is only partly closed.** The owner's number cannot be a staff work number, and the same number on several properties is shown. The check by a call to the owner comes with consent in 2.5.
+- **T-07 is only partly closed.** The owner's number cannot be a staff work number, and the same number on several properties of one area is shown, not across areas. The check by a call to the owner comes with consent in 2.5.
 - A photo can show a sign or a street, and staff in the area can see the original. The review before publishing is in 2.6.
 - An owner's name and number are personal data without a retention period (L-03). They have no stored consent of their own yet, only the word of the person who entered them.
 - Two people who agree to cheat can still verify a false property. Both names stay on record.
 
 ## 9. Remaining tasks
 
-1. Your answer on D-46 to D-49 and on the five details in §3.
+1. Your answer on D-46 to D-49 and on the six details in §3.
 2. L-02 from the lawyer (is "موافق" on WhatsApp enough evidence?), **before 2.5**.
 3. The number for Madar's WhatsApp.
 4. Prototype v1.6, if it exists (D-13).
 
 ## 10. Recommended next step
 
-Module 2.5: owner consent, agreements, broker terms and representation. It needs L-02 first. If the answer takes time, 2.6 (listings and the public site) depends only on this module and can go before it.
+Module 2.6: listings and the public site. It depends only on this module. Module 2.5 (consent and agreements) waits for the lawyer's answer on L-02, and goes first if that answer is already there.
