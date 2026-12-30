@@ -246,6 +246,7 @@ export const ar = {
       contract: 'العقد',
       payment_proof: 'إثبات الدفع',
       authority: 'توكيل أو تفويض',
+      owner_agreement: 'عقد المالك الموقّع',
       photo: 'صورة',
     } as Record<DocumentKind, string>,
     upload: (kind: string) => `ارفع ${kind}`,

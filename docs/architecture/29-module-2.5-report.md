@@ -37,15 +37,19 @@ BR-10 (sale only), BR-35, BR-48 (text and template version kept), BR-69, BR-70, 
 |---|---|
 | Type check, lint, format, build, bundle limit | Pass |
 | Messaging, contracts, UI | 25, 36, 122 pass |
-| Database | 175 pass |
+| Database | 178 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
 | CI on pull request #13 | All four jobs pass |
+
+**Found in review and fixed before merging:** the owner’s viewing message was skipped by the client’s own announcement before it could be sent, and the test hid it; a signed paper used the `authority` kind and could not be added to a verified property (there is now a kind `owner_agreement`, outside the two reviews); a negotiated rate on paper was shown as a changed rate.
 
 **Found and fixed:** `test:supabase` ran only the login, documents and messages files. The properties, listings and requests tests against a real Supabase had never run in CI, so earlier reports that relied on them (two requests at once, two attendance codes, two referrals) overstated what was proven. They run now; two of the three files had a mistake in the test itself, and the rules they check held.
 
 ## 7. Known limitations
 
+- A confirmed representation has no expiry and nobody can end it, although [06](06-database.md) plans an expiry.
+- After a withdrawal or an expiry the panel shows «مفيش رد», which does not say that the owner cancelled.
 - No WhatsApp is connected: nothing has reached a real owner, and Meta has not seen the three texts.
 - Nothing can be sent until top management sets the consent term (D-18), the tax treatment (D-04) and the reviewed wording (L-04).
 - The message has no link to the full terms, which BR-69 asks for.

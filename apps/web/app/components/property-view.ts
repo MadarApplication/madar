@@ -77,7 +77,9 @@ export const latestPaper = (p: Property, kind: string) =>
   p.documents.findLast((d) => d.kind === kind) ?? null;
 /** What the reviewers answer for. Photos are not part of it. */
 export const openPapers = (p: Property) =>
-  p.documents.filter((d) => d.kind !== 'photo' && d.state === 'available');
+  p.documents.filter(
+    (d) => d.kind !== 'photo' && d.kind !== 'owner_agreement' && d.state === 'available',
+  );
 export const hasOwnership = (p: Property) => openPapers(p).some((d) => d.kind === 'ownership');
 
 export function useScopeName() {

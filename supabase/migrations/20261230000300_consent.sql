@@ -83,6 +83,100 @@ begin
     'params', m.params);
 end $$;
 
+-- ---------------------------------------------------------------- the signed paper
+
+-- The paper an owner signed (BR-69: optional). Not the `authority` paper of someone acting for them.
+-- It may arrive at any time, also on a verified property, and is no part of the two reviews.
+alter table app.documents
+  drop constraint documents_kind_check,
+  add constraint documents_kind_check check (kind in
+    ('ownership', 'licence', 'contract', 'payment_proof', 'authority', 'owner_agreement', 'photo'));
+
+create or replace function app.takes_papers(p_state text, p_kind text) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_kind in ('photo', 'owner_agreement') or p_state in ('draft', 'returned', 'first_review')
+$$;
+
+create or replace function app.document_gate(p_property uuid, p_deal uuid, p_kind text, p_write boolean)
+returns text language plpgsql stable set search_path = '' as $$
+declare p app.properties;
+begin
+  select * into p from app.properties where id = p_property;
+  return case
+    when p.id is null or not app.can_read_property(p.area_id) then 'NOT_FOUND'
+    -- The papers name the owner, and a collector knows only the owners they entered.
+    when p_kind <> 'photo' and app.only_collects() and p.added_by <> authz.staff_id() then 'FORBIDDEN'
+    when not p_write then null
+    when p_kind = 'owner_agreement' then
+      case when not app.allowed_in('agreement.manage', p.area_id) then 'FORBIDDEN' end
+    when not app.allowed_in('property.update', p.area_id) then 'FORBIDDEN'
+    when p_kind not in ('ownership', 'licence', 'authority', 'photo') then 'FORBIDDEN'
+    when not app.takes_papers(p.state, p_kind) then 'PROPERTY_LOCKED' end;
+end $$;
+
+-- As before, without the owner's agreement among the papers a reviewer answers for.
+create or replace function api.review_property(
+  p_property uuid, p_version int, p_decision text, p_checklist jsonb, p_documents jsonb, p_notes text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_state text := (select x.state from app.properties x where x.id = p_property);
+  v_refusal jsonb;
+  p app.properties;
+  v_seen uuid[] := array(select jsonb_array_elements_text(p_documents)::uuid order by 1);
+  v_open uuid[];
+  v_kinds text[];
+  v_code text;
+begin
+  -- Someone may be a reviewer and yet not of this step: the permission follows from the state.
+  v_refusal := app.refuse_property_command('property.review', p_property,
+    coalesce(app.review_permission(v_state), case when authz.has_permission('property.review_first')
+      then 'property.review_first' else 'property.review_second' end), false, p_version);
+  if v_refusal is not null then return v_refusal; end if;
+  select * into p from app.properties where id = p_property;
+  select coalesce(array_agg(d.id order by d.id), '{}'), coalesce(array_agg(d.kind), '{}')
+    into v_open, v_kinds
+    from app.current_papers(p_property) d where d.kind not in ('photo', 'owner_agreement') and app.document_state(d.id) = 'available';
+  v_code := case
+    when p.state is distinct from v_state then 'STALE_VERSION'
+    when p.state not in ('first_review', 'second_review') then 'PROPERTY_NOT_IN_REVIEW'
+    when app.review_blocked(p) is not null then app.review_blocked(p)
+    when p_decision = 'return' then
+      case when coalesce(length(btrim(p_notes)), 0) not between 3 and 1000 then 'INVALID_PROPERTY' end
+    -- A paper that arrived after they opened the page is one they have not seen.
+    when v_seen <> v_open then 'STALE_VERSION'
+    when not 'ownership' = any (v_kinds) then 'OWNERSHIP_MISSING'
+    when (select x.represented from app.property_private x where x.property_id = p_property)
+      and (not 'authority' = any (v_kinds) or p_checklist -> 'authority' is distinct from 'true')
+      or p_checklist -> 'ownership' is distinct from 'true' or p_checklist -> 'owner' is distinct from 'true'
+      or p_checklist ->> 'licence' is null or p_checklist ->> 'licence' not in ('checked', 'not_needed')
+      or p_checklist ->> 'licence' = 'checked' and not 'licence' = any (v_kinds)
+      then 'CHECKLIST_INCOMPLETE' end;
+  if v_code is not null then
+    return app.refuse(v_code, 'property.review', 'property', p_property::text);
+  end if;
+  insert into app.property_reviews
+    (property_id, round, step, reviewer_id, decision, checklist, document_ids, notes)
+  values (p.id, p.round, case p.state when 'first_review' then 1 else 2 end, authz.staff_id(), p_decision,
+    p_checklist, v_seen, nullif(btrim(p_notes), ''));
+  perform app.write_audit('property.review', 'property', p_property::text, p_detail => jsonb_build_object(
+    'step', case p.state when 'first_review' then 1 else 2 end, 'decision', p_decision, 'round', p.round));
+  if p_decision = 'return' then
+    perform app.move_property(p_property, 'returned', true);
+    perform app.notify(array[p.added_by], 'property.returned', 'property', p_property::text);
+  elsif p.state = 'first_review' then
+    perform app.move_property(p_property, 'second_review');
+    perform app.notify(array(select s from unnest(app.staff_with('property.review_second', p.area_id)) s
+        where s <> p.added_by and s <> authz.staff_id()
+          and not exists (select 1 from app.property_editors e where e.property_id = p.id and e.staff_id = s)),
+      'property.second_review', 'property', p_property::text);
+  else
+    perform app.move_property(p_property, 'verified');
+    delete from app.property_editors where property_id = p_property;
+    perform app.notify(array[p.added_by], 'property.verified', 'property', p_property::text);
+  end if;
+  return jsonb_build_object('ok', true, 'id', p_property);
+end $$;
+
 -- ---------------------------------------------------------------- tables
 
 -- One question to an owner, or one answer that staff wrote down. It belongs to the number it was
@@ -329,7 +423,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 create function app.revoke_agreement(p_agreement uuid, p_kind text, p_channel text, p_reply text,
-  p_reason text, p_staff uuid) returns boolean
+  p_reason text, p_staff uuid, p_about uuid default null) returns boolean
 language plpgsql set search_path = '' as $$
 declare a app.agreements;
 begin
@@ -338,8 +432,10 @@ begin
   insert into app.agreement_events (agreement_id, kind, channel, phone, reply, reason, staff_id)
     values (a.id, p_kind, p_channel, a.owner_phone, p_reply, p_reason, p_staff);
   -- What is already public stays until a person decides (pending decision D-68).
-  perform app.notify(app.staff_with('agreement.manage'), 'agreement.ended', 'property',
-    a.property_id::text);
+  if p_reason is distinct from 'replaced' then
+    perform app.notify(app.staff_with('agreement.manage'), 'agreement.ended', 'property',
+      coalesce(a.property_id, p_about)::text);
+  end if;
   return true;
 end $$;
 
@@ -357,6 +453,8 @@ begin
   select * into m from app.messages
     where id = new.message_id and type in ('owner_consent', 'owner_representation');
   if m.id is null then
+    -- An answer to some other message of ours is not the owner's business.
+    if new.message_id is not null then return null; end if;
     -- A bare word could answer anything, so a person has to look.
     select * into c from app.owner_consents o
       where o.phone = new.sender
@@ -459,6 +557,20 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- the owner hears of a viewing (D-57)
+
+-- Announcing a viewing drops the client's waiting messages, and must leave the owner's alone: the
+-- trigger below looks after that one.
+create or replace function app.drop_viewing_messages(p_viewing uuid) returns void
+language plpgsql set search_path = '' as $$
+declare v_id uuid;
+begin
+  for v_id in select id from app.messages
+    where type = 'viewing_confirmed' and record_type = 'viewing' and record_id = p_viewing::text
+      and state = 'queued' for update
+  loop
+    perform app.move_message(v_id, 'skipped', 'viewing_changed');
+  end loop;
+end $$;
 
 -- Day and hour only: never who is coming (BR-21).
 create function app.tell_owner_of_viewing() returns trigger
@@ -595,8 +707,9 @@ begin
     when v_terms is null then 'CONSENT_NOT_READY'
     when exists (select 1 from app.message_stops s where s.recipient = v_phone) then 'OWNER_STOPPED'
     -- One question a day to one owner about one property is enough.
-    when exists (select 1 from app.owner_consents c where c.property_id = p_property
-      and c.operation = p_operation and c.phone = v_phone and c.state = 'sent'
+    when exists (select 1 from app.owner_consents c join app.messages m on m.id = c.message_id
+      where c.property_id = p_property and c.operation = p_operation and c.phone = v_phone
+      and c.state = 'sent' and m.state not in ('failed', 'skipped', 'expired')
       and c.created_at > now() - interval '1 day') then 'CONSENT_WAITING' end);
   if v_code is not null then
     return app.refuse(v_code, 'consent.send', 'property', p_property::text);
@@ -658,7 +771,7 @@ declare
 begin
   if v_refusal is not null then return v_refusal; end if;
   select * into d from app.documents where id = p_document and property_id = p_property
-    and kind = 'authority';
+    and kind = 'owner_agreement';
   v_phone := app.owner_phone(p_property);
   v_code := coalesce(app.owner_problem(p_property), case
     when d.id is null or app.document_state(d.id) <> 'available' then 'DOCUMENT_NOT_CLEAN'
@@ -698,7 +811,8 @@ begin
   if p_kind not in ('revoked', 'voided') or coalesce(length(btrim(p_reason)), 0) < 3 then
     return app.refuse('VALIDATION_FAILED', 'agreement.end', 'property', p_property::text);
   end if;
-  if not app.revoke_agreement(a.id, p_kind, 'staff', null, btrim(p_reason), authz.staff_id()) then
+  if not app.revoke_agreement(a.id, p_kind, 'staff', null, btrim(p_reason), authz.staff_id(),
+      p_property) then
     return app.refuse('AGREEMENT_ENDED', 'agreement.end', 'property', p_property::text);
   end if;
   perform app.write_audit('agreement.end', 'property', p_property::text,
@@ -725,8 +839,9 @@ begin
     when coalesce(length(btrim(p_name)), 0) < 2 or coalesce(length(btrim(p_registration)), 0) < 2
       or coalesce(p_phone, '') !~ '^\+[1-9][0-9]{7,14}$' then 'VALIDATION_FAILED'
     when exists (select 1 from app.message_stops s where s.recipient = v_phone) then 'OWNER_STOPPED'
-    when exists (select 1 from app.representations r where r.property_id = p_property
-      and r.state = 'sent' and r.phone = v_phone and r.created_at > now() - interval '1 day')
+    when exists (select 1 from app.representations r join app.messages m on m.id = r.message_id
+      where r.property_id = p_property and r.state = 'sent' and r.phone = v_phone
+      and m.state not in ('failed', 'skipped', 'expired') and r.created_at > now() - interval '1 day')
       then 'CONSENT_WAITING' end);
   if v_code is not null then
     return app.refuse(v_code, 'representation.send', 'property', p_property::text);
@@ -866,7 +981,7 @@ begin
             'startsAt', a.starts_at, 'endsAt', a.ends_at, 'allProperties', a.property_id is null,
             'channel', case when a.consent_id is null then 'paper' else 'whatsapp' end,
             -- BR-71: a changed rate is asked again.
-            'rateChanged', a.rate <> (select (v.values ->> case o.operation when 'sale' then 'sale_rate'
+            'rateChanged', a.consent_id is not null and a.rate <> (select (v.values ->> case o.operation when 'sale' then 'sale_rate'
               else 'rent_months' end)::numeric from app.current_policy() v))
           from app.live_agreement(p_property, o.operation) a where a.id is not null)
       ) order by o.operation), '[]')
@@ -875,7 +990,7 @@ begin
     'papers', case when v_manage then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id,
         'refNo', d.ref_no) order by d.uploaded_at), '[]')
       from app.current_papers(p_property) d
-      where d.kind = 'authority' and app.document_state(d.id) = 'available') else '[]' end,
+      where d.kind = 'owner_agreement' and app.document_state(d.id) = 'available') else '[]' end,
     'representation', (select jsonb_build_object('id', r.id, 'refNo', r.ref_no, 'brokerName', r.broker_name,
         'registrationNo', r.registration_no,
         'state', case when r.phone is distinct from v_phone then 'superseded' else r.state end,

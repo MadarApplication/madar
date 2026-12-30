@@ -337,6 +337,7 @@ export const en: Words = {
       contract: 'Contract',
       payment_proof: 'Proof of payment',
       authority: 'Power of attorney',
+      owner_agreement: 'Owner’s signed agreement',
       photo: 'Photo',
     },
     upload: (kind) => `Upload: ${kind}`,

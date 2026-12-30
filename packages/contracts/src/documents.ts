@@ -7,6 +7,7 @@ export const DOCUMENT_KINDS = [
   'contract',
   'payment_proof',
   'authority',
+  'owner_agreement',
   'photo',
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];

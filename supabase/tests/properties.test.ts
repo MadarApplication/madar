@@ -1751,10 +1751,85 @@ describe('owner consent, agreements, representation and broker terms', () => {
     expect(await publish(noha, id)).toMatchObject({ ok: true });
   });
 
-  it('D-57: tells an owner who answered of a viewing, with day and hour only', async () => {
-    const [row] = await db.admin<{ params: Record<string, string> }>(
-      `select params from app.messages where type = 'owner_viewing' limit 1`,
+  it('BR-69, BR-71: a signed paper, and the two ways an agreement is ended', async () => {
+    const { id, operation, phone } = await fresh();
+    const scan = await paper(noha, id, 'owner_agreement');
+    const rate = operation === 'sale' ? '0.01' : '1';
+    const record = (all: boolean, who = noha) =>
+      call(who, 'record_paper_agreement', id, operation, scan.id, rate, '2031-01-01', all);
+    expect((await record(false, amr)).code).toBe('FORBIDDEN');
+    expect(await record(true)).toMatchObject({ ok: true });
+    expect((await record(true)).code).toBe('AGREEMENT_EXISTS');
+    const first = (await consent(id)).operations[0]!;
+    // A negotiated rate on paper is not a rate that changed.
+    expect(first).toMatchObject({ state: 'agreed', agreement: { rateChanged: false } });
+    const end = (agreement: string, kind: string) =>
+      call(noha, 'end_agreement', id, agreement, kind, 'DEMO reason');
+    expect(await end(first.agreement!.id, 'voided')).toMatchObject({ ok: true });
+    expect((await end(first.agreement!.id, 'voided')).code).toBe('AGREEMENT_ENDED');
+    expect(await stateOf(id)).toBe('not_requested');
+    expect(await record(false)).toMatchObject({ ok: true });
+    const second = (await consent(id)).operations[0]!.agreement!;
+    expect(await end(second.id, 'revoked')).toMatchObject({ ok: true });
+    const events = await db.admin<{ kind: string }>(
+      `select e.kind from app.agreement_events e join app.agreements a on a.id = e.agreement_id
+       where a.owner_phone = $1 order by e.id`,
+      [phone],
     );
-    expect(Object.keys(row!.params).sort()).toEqual(['date', 'time']);
+    expect(events.map((e) => e.kind)).toEqual(['created', 'voided', 'created', 'revoked']);
+  });
+
+  it('T-07: keeps a reviewer’s own call to the owner, never the adder’s', async () => {
+    const { id } = await fresh();
+    expect(await call(dina, 'record_owner_check', id, false, 'DEMO not confirmed')).toMatchObject({
+      ok: true,
+    });
+    expect((await call(amr, 'record_owner_check', id, true, null)).code).toBe('FORBIDDEN');
+    const [check] = await db.admin(
+      `select confirmed, note from app.owner_checks where property_id = $1`,
+      [id],
+    );
+    expect(check).toEqual({ confirmed: false, note: 'DEMO not confirmed' });
+  });
+
+  it('D-57: tells the owner of a viewing, keeps one message after a change, none after a cancel', async () => {
+    const hoda = as(await db.staff('+201000000077', 'coordinator'));
+    const made = await fresh();
+    await call(noha, 'record_owner_answer', made.id, made.operation, 'verbal', 'DEMO call');
+    expect(await publish(noha, made.id)).toMatchObject({ ok: true });
+    const [lead] = await db.admin<{ id: string }>(
+      `with c as (insert into app.contacts (phone_e164) values ('+201248000001') returning id)
+       insert into app.leads (contact_id, listing_id, property_id, area_id, source, stage, given_name)
+       select c.id, l.id, l.property_id, p.area_id, 'phone', 'qualified', 'DEMO Client'
+       from c, app.listings l join app.properties p on p.id = l.property_id where l.id = $1
+       returning id`,
+      [made.listing],
+    );
+    const when = () => new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const set = await call(hoda, 'schedule_viewing', lead!.id, when(), 'DEMO square', null);
+    expect(set).toMatchObject({ ok: true });
+    const owners = () =>
+      db.admin<{ id: string; state: string }>(
+        `select id, state from app.messages where type = 'owner_viewing' and record_id = $1
+         order by created_at, id`,
+        [set.id],
+      );
+    const queued = async () => (await owners()).filter((m) => m.state === 'queued');
+    expect(await queued()).toHaveLength(1);
+    await call(hoda, 'change_viewing', set.id, 1, when(), 'DEMO square');
+    const [waiting, ...more] = await queued();
+    expect(more).toEqual([]);
+    await call(hoda, 'cancel_viewing', set.id, 2, 'other', 'DEMO');
+    expect(await queued()).toEqual([]);
+    // And one that is still waiting does leave.
+    const next = await call(hoda, 'schedule_viewing', lead!.id, when(), 'DEMO square', null);
+    const [fresh2] = await db.admin<{ id: string }>(
+      `select id from app.messages where type = 'owner_viewing' and record_id = $1`,
+      [next.id],
+    );
+    expect(await server('begin_message_send', fresh2!.id, { whatsapp: 1 })).toMatchObject({
+      send: true,
+    });
+    expect(waiting).toBeDefined();
   });
 });

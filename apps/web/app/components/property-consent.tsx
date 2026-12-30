@@ -32,7 +32,9 @@ import { type ReactNode, useId, useState } from 'react';
 import { type FieldValues, type Resolver, useForm, type UseFormReturn } from 'react-hook-form';
 import { useFieldText, useWords } from '../i18n/words';
 import { api } from '../lib/api';
+import { DocumentSlot } from './document-slot';
 import { Failure, requestResolver } from './form-parts';
+import { latestPaper } from './property-view';
 
 const TONES: Record<ConsentState, Tone> = {
   not_requested: 'neutral',
@@ -138,6 +140,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
   const [task, setTask] = useState<Task | null>(null);
   const send = useConsentCommand(words.sent);
   const withdraw = useConsentCommand(words.termsWithdrawn);
+  const client = useQueryClient();
   if (!data || data.operations.length === 0) return null;
   const rep = data.representation;
   const base = `/properties/${p.id}`;
@@ -239,6 +242,21 @@ export function ConsentPanel({ property: p }: { property: Property }) {
           </li>
         ))}
       </ul>
+      {data.can.manage && (
+        <div className="border-t border-line">
+          <DocumentSlot
+            recordType="property"
+            recordId={p.id}
+            kind="owner_agreement"
+            document={latestPaper(p, 'owner_agreement')}
+            onChange={() =>
+              void Promise.all(
+                ['property', 'consent'].map((key) => client.invalidateQueries({ queryKey: [key] })),
+              )
+            }
+          />
+        </div>
+      )}
       {data.source === 'broker' && (
         <div className="flex flex-col gap-2 border-t border-line px-4.5 py-4">
           <p className="font-medium">{words.broker}</p>
