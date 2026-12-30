@@ -22,7 +22,7 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, as built:** module 2.8 with D-56 to D-59.
 
-**Approved on 30 December 2026, as recommended:** module 2.9 with D-60 to D-66. D-61 and D-65 change what is built and are **not built yet**. D-63 adds a question for the lawyer. D-66 waits until referrals are many.
+**Approved on 30 December 2026, as recommended:** module 2.9 with D-60 to D-66. D-61 and D-65 change what was built in 2.4, and were built the same day (`20261230000200_source_guard.sql`). D-65 holds while the referral or advert is open: once it is a property, the same owner’s other properties are added as usual. D-63 adds a question for the lawyer. D-66 waits until referrals are many.
 
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|

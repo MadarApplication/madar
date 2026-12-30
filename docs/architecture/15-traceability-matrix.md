@@ -107,6 +107,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | Rule | Tests |
 |---|---|
 | BR-33, BR-65, BR-72, BR-75, BR-74 | `supabase/tests/properties.test.ts` (referrals and adverts) |
+| D-61, D-65 | `supabase/tests/properties.test.ts` (referrals and adverts) |
 | BR-33 with two referrals at once | `apps/api/test-supabase/requests.test.ts` |
 | BR-64, BR-34, the screens | `apps/web/e2e/site.spec.ts` (`referralsAndAdverts`) |
 
