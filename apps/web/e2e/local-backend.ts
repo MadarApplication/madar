@@ -304,7 +304,16 @@ export async function startLocalBackend(port: number): Promise<void> {
         let status = 200;
         let answer: unknown;
         try {
-          if (pathname.startsWith('/storage/')) {
+          // For the tests only: what the client would read in the message, which the queue sends
+          // once a minute and so not within a test.
+          if (pathname === '/__test/attendance-code') {
+            const [found] = await db.admin<{ code: string }>(
+              `select c.code from app.viewing_codes c join app.viewings w on w.id = c.viewing_id
+               order by w.created_at desc limit 1`,
+            );
+            response.writeHead(200, { 'content-type': 'application/json' });
+            return void response.end(JSON.stringify({ code: found?.code }));
+          } else if (pathname.startsWith('/storage/')) {
             const type = request.headers['content-type'] ?? '';
             const [code, content, download] = storage(
               request.method!,
