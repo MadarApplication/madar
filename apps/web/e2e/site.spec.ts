@@ -631,7 +631,7 @@ test('a property goes from the field to verified through three people', async ({
   await save.click();
   await page.waitForURL(/\/properties\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1, name: 'مخزن تجربة' })).toBeVisible();
-  await expect(page.getByText('95,000')).toBeVisible();
+  await expect(page.getByText('95,000', { exact: true })).toBeVisible();
   await expect(page.getByText('1,200.5 م²').first()).toBeVisible();
   await expect(page.getByText('لسه ناقص قبل المراجعة:')).toBeVisible();
   await expectNoSidewaysScroll(page);
