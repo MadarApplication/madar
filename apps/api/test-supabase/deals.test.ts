@@ -215,6 +215,27 @@ describe('contracts and completion on a real PostgreSQL', () => {
     expect((await view(made.deal)).contracts.map((c) => c.no)).toEqual([2, 1]);
   });
 
+  it('works out a line once for an acknowledgment and a contract that arrive together', async () => {
+    const made = await documented();
+    const next = await paper(made.deal, 'contract');
+    const hoda = await person('coordinator');
+    const { version, leadId } = await view(made.deal);
+    const both = await Promise.all([
+      hoda.call('POST', `/leads/${leadId}/acknowledgment/complete`, {
+        method: 'paper',
+        note: 'DEMO signed paper',
+      }),
+      addContract(noha, made.deal, version, next),
+    ]);
+    expect(
+      both.map((r) => r.status),
+      logs.join('\n'),
+    ).toEqual([200, 200]);
+    // A quarter of 120,000 pounds, whichever of the two came first.
+    const client = (await view(made.deal)).commission.find((c) => c.capacity === 'client')!;
+    expect(client.line?.net).toBe('3000000');
+  });
+
   it('never completes on a contract that a newer version or a cancellation overtook', async () => {
     for (const rival of ['contract', 'cancel'] as const) {
       const made = await documented();

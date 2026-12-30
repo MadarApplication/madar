@@ -196,6 +196,8 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 
 As built in module 3.2: `deals` holds the first payment proof (document, amount, date paid, who, when), who confirmed and when, the contract version that was current then, and an early end (date and reason). `properties.sold_deal_id` closes a sold property. Ended locks are released by a job every minute, and when a deal is made; listings follow in the same step.
 
+As built in module 3.3: `commission_lines` (one per party, with a key to each evidence record and to the contract version used; states expected, awaiting approval, cancelled) and the insert-only `commission_line_history`. Deferred triggers on every record that can change a line call one function, `app.recalculate_deal`. Collection and approval columns arrive in 3.4.
+
 Built in 3.1 (`20261231000100_deals.sql`): `documented_agreements`, `deals`, `deal_stage_events`, `scope_locks` and `deal_parties`. `confirmer` and the first payment document arrive with 3.2. A document may also belong to a request.
 
 ### Platform

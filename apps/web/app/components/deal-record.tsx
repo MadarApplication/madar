@@ -23,6 +23,7 @@ import { type FormEvent, useState } from 'react';
 import { useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
 import { AgreementFacts } from './agreement-facts';
+import { Commission } from './deal-commission';
 import { Completion, Contracts, FirstPayment } from './deal-completion';
 import { DealStageTag } from './deal-stage';
 import { Failure } from './form-parts';
@@ -87,6 +88,7 @@ function Record({ deal: d }: { deal: Deal }) {
             )}
             <Contracts deal={d} />
             <FirstPayment deal={d} />
+            <Commission deal={d} />
             <Parties deal={d} />
             <History deal={d} />
           </div>

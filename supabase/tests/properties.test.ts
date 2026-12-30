@@ -2086,6 +2086,192 @@ describe('requests, the acknowledgment and protection', () => {
         // A new version of the sale contract is still recorded.
         expect(await contract(made.deal, { endsOn: null })).toMatchObject({ ok: true });
       });
+
+      interface Commission {
+        capacity: string;
+        state: string | null;
+        reason: string | null;
+        line: {
+          net: string | null;
+          vat: string | null;
+          gross: string | null;
+          rate: string;
+          history: { cause: string; state: string }[];
+        } | null;
+      }
+      const commission = async (id: string, who = sara) =>
+        (await call<{ commission: Commission[] }>(who, 'read_deal', id)).commission;
+      /** `client:expected:12500000`, or `owner:-:no_agreement`. */
+      const lines = async (id: string) =>
+        (await commission(id)).map((c) =>
+          c.state ? `${c.capacity}:${c.state}:${c.line!.net}` : `${c.capacity}:-:${c.reason}`,
+        );
+      /** An owner agreement in force, as the consent flow would leave it. */
+      async function agreementFor(property: string, operation: 'sale' | 'rent', rate: string) {
+        await db.admin(
+          `insert into app.agreements (property_id, operation, owner_phone, rate, ends_at, document_id)
+         select $1, $2, app.owner_phone($1), $3, now() + interval '1 year',
+           (select id from app.documents where property_id = $1 limit 1)`,
+          [property, operation, rate],
+        );
+      }
+      const agreements = (property: string) =>
+        db.admin<{ id: string }>(`select id from app.agreements where property_id = $1`, [
+          property,
+        ]);
+      const acknowledge = async (lead: string) =>
+        call(hoda, 'complete_acknowledgment', lead, 'paper', 'DEMO signed paper');
+      const SALE = { operation: 'sale', price: '900000000' } as const;
+      /** A sale agreed with a client whose acknowledgment is complete, or still pending. */
+      async function sale({ ack = true, owner = true } = {}) {
+        const made = await halls([SALE]);
+        if (owner) await agreementFor(made.id, 'sale', '0.0125');
+        const found = await client(made.slugs.sale!, { months: null });
+        if (ack) await acknowledge(found.lead);
+        const opened = await open(found.agreement);
+        await move(opened.id);
+        return { ...made, ...found, deal: opened.id };
+      }
+      const sign = (deal_: string, value = '5000000000') =>
+        contract(deal_, { endsOn: null, value });
+
+      it('BR-39, BR-43: makes a line only from evidence, and amounts only from the contract', async () => {
+        const made = await sale();
+        expect(await lines(made.deal)).toEqual(['client:expected:null', 'owner:expected:null']);
+        await sign(made.deal);
+        // T2: 1.25% of 50,000,000 pounds on each.
+        expect(await lines(made.deal)).toEqual([
+          'client:expected:62500000',
+          'owner:expected:62500000',
+        ]);
+        const client_ = (await commission(made.deal))[0]!.line!;
+        expect(client_.gross).toBe(String(Number(client_.net) + Number(client_.vat)));
+        // T11: a new version recalculates, and keeps what was there before.
+        await sign(made.deal, '4500000000');
+        expect(await lines(made.deal)).toEqual([
+          'client:expected:56250000',
+          'owner:expected:56250000',
+        ]);
+        expect((await commission(made.deal))[0]!.line!.history.map((h) => h.cause)).toEqual([
+          'contract_versions',
+          'contract_versions',
+          'deal_parties',
+        ]);
+        // Amounts are for those who may read commission.
+        expect((await commission(made.deal, hoda)).map((c) => [c.state, c.line])).toEqual([
+          ['expected', null],
+          ['expected', null],
+        ]);
+      });
+
+      it('T1, T5, S3: follows the acknowledgment, also after completion', async () => {
+        const made = await sale({ ack: false });
+        await sign(made.deal);
+        expect(await lines(made.deal)).toEqual([
+          'client:-:no_proof',
+          'owner:-:client_not_from_madar',
+        ]);
+        await payment(made.deal);
+        expect(await confirm(made.deal)).toMatchObject({ ok: true });
+        expect(await acknowledge(made.lead)).toMatchObject({ ok: true });
+        expect(await lines(made.deal)).toEqual([
+          'client:awaiting_approval:62500000',
+          'owner:awaiting_approval:62500000',
+        ]);
+      });
+
+      it('T1, BR-51: owes nothing for a client who already knew the property', async () => {
+        const made = await sale();
+        await sign(made.deal);
+        await db.admin(
+          `insert into app.prior_knowledge_claims (lead_id, statement) values ($1, 'DEMO knew it')`,
+          [made.lead],
+        );
+        expect(
+          await call(boss, 'decide_prior_knowledge', made.lead, true, 'DEMO proven'),
+        ).toMatchObject({
+          ok: true,
+        });
+        expect((await commission(made.deal)).map((c) => [c.state, c.reason])).toEqual([
+          ['cancelled', 'prior_knowledge'],
+          ['cancelled', 'client_not_from_madar'],
+        ]);
+      });
+
+      it('D-01, BR-71, T12: keeps a withdrawn agreement, and cancels a void one, after a sale', async () => {
+        const made = await sale();
+        await sign(made.deal);
+        await payment(made.deal);
+        await confirm(made.deal);
+        const [agreement_] = await agreements(made.id);
+        const end = (kind: string, who: Caller) =>
+          call(who, 'end_agreement', made.id, agreement_!.id, kind, 'DEMO reason');
+        // The record of a sold property is closed, and only a void consent can still be said.
+        expect((await end('revoked', noha)).code).toBe('PROPERTY_SOLD');
+        await db.admin(`update app.agreements set state = 'revoked' where id = $1`, [
+          agreement_!.id,
+        ]);
+        expect((await lines(made.deal))[1]).toBe('owner:awaiting_approval:62500000');
+        expect(await end('voided', boss)).toMatchObject({ ok: true });
+        expect(await lines(made.deal)).toEqual([
+          'client:awaiting_approval:62500000',
+          'owner:cancelled:62500000',
+        ]);
+      });
+
+      it('T3, BR-10, D-85: a broker owes a sale fee once their terms are accepted', async () => {
+        const made = await halls([SALE]);
+        await db.admin(
+          `update app.properties set source = 'broker', source_staff_id = null where id = $1`,
+          [made.id],
+        );
+        const [representation] = await db.admin<{ id: string }>(
+          `insert into app.representations (property_id, broker_contact_id, broker_name, registration_no,
+             phone, state, body, message_id, staff_id)
+           select $1, app.contact_for('+201000000990', 'DEMO Broker'), 'DEMO Broker', 'DEMO-1',
+             '+201000000990', 'confirmed', 'DEMO', (select id from app.messages limit 1), $2
+           returning id`,
+          [made.id, await staffId(noha)],
+        );
+        const found = await client(made.slugs.sale!, { months: null });
+        await acknowledge(found.lead);
+        const opened = await open(found.agreement);
+        await move(opened.id);
+        await sign(opened.id);
+        expect(await lines(opened.id)).toContain('broker:-:no_terms');
+        await db.admin(
+          `insert into app.broker_terms (representation_id, rate, accepted_by, accepted_at, evidence, staff_id)
+           values ($1, 0.0025, 'DEMO Broker', now(), 'DEMO message', $2)`,
+          [representation!.id, await staffId(noha)],
+        );
+        // 0.25% of 50,000,000 pounds.
+        expect(await lines(opened.id)).toContain('broker:expected:12500000');
+        await db.admin(
+          `update app.broker_terms set state = 'withdrawn' where representation_id = $1`,
+          [representation!.id],
+        );
+        expect(await lines(opened.id)).toContain('broker:expected:12500000');
+      });
+
+      it('T14, D-02, S4: a lease owes months of its rent, at the rate each party agreed to', async () => {
+        const made = await halls();
+        await agreementFor(made.id, 'rent', '1');
+        const found = await client(made.slugs.hall!);
+        await acknowledge(found.lead);
+        const opened = await open(found.agreement);
+        await move(opened.id);
+        await contract(opened.id, { value: '4000000' });
+        // A quarter of a month from the client's acknowledgment; a month from the owner's paper.
+        expect(await lines(opened.id)).toEqual([
+          'client:expected:1000000',
+          'owner:expected:4000000',
+        ]);
+        expect(await end(opened.id)).toMatchObject({ ok: true });
+        expect((await commission(opened.id)).map((c) => [c.state, c.reason])).toEqual([
+          ['cancelled', 'deal_ended'],
+          ['cancelled', 'deal_ended'],
+        ]);
+      });
     });
 
     it('BR-62: hands a running deal over before the account closes', async () => {
@@ -2345,7 +2531,11 @@ describe('owner consent, agreements, representation and broker terms', () => {
     // A negotiated rate on paper is not a rate that changed.
     expect(first).toMatchObject({ state: 'agreed', agreement: { rateChanged: false } });
     const end = (agreement: string, kind: string) =>
-      call(noha, 'end_agreement', id, agreement, kind, 'DEMO reason');
+      call(kind === 'voided' ? boss : noha, 'end_agreement', id, agreement, kind, 'DEMO reason');
+    // D-01: only top management says that a consent was never valid.
+    expect(
+      (await call(noha, 'end_agreement', id, first.agreement!.id, 'voided', 'DEMO')).code,
+    ).toBe('FORBIDDEN');
     expect(await end(first.agreement!.id, 'voided')).toMatchObject({ ok: true });
     expect((await end(first.agreement!.id, 'voided')).code).toBe('AGREEMENT_ENDED');
     expect(await stateOf(id)).toBe('not_requested');

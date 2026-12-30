@@ -49,6 +49,7 @@ A = own area or assigned records. ✔ = all. — = none.
 | `deal.manage` | — | A | ✔ | — | — | ✖ | — |
 | `deal.confirm` | ✔ | — | ✔ | — | ✔ | ✖ | — |
 | `contract.upload` | — | A | ✔ | — | — | ✖ | — |
+| `agreement.void` | — | — | — | — | ✔ | ✖ | ✖ |
 | `commission.read` | — | A | ✔ | ✔ | ✔ | ✖ | ✖ |
 | `commission.approve` | — | — | — | ✔ | conditional | ✖ | ✖ |
 | `receipt.record` | — | — | — | ✔ | conditional | ✖ | ✖ |
