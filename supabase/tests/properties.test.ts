@@ -2253,6 +2253,81 @@ describe('requests, the acknowledgment and protection', () => {
         expect(await lines(opened.id)).toContain('broker:expected:12500000');
       });
 
+      it('D-02: takes a rate only from an acknowledgment of the same operation', async () => {
+        for (const [operation, expected] of [
+          ['sale', 'client:expected:62500000'],
+          ['rent', 'client:-:no_rate_seen'],
+        ] as const) {
+          const made = await sale({ ack: false });
+          await sign(made.deal);
+          // Proven by a protection that came from an earlier request about the same property.
+          const earlier = crypto.randomUUID();
+          await db.admin(
+            `insert into app.leads (id, contact_id, listing_id, property_id, area_id, given_name, source, stage,
+               close_reason)
+             select $1, contact_id, listing_id, property_id, area_id, given_name, source, 'closed', 'other'
+             from app.leads where id = $2`,
+            [earlier, made.lead],
+          );
+          await db.admin(
+            `with sent as (insert into app.acknowledgments (lead_id, state, body, shown, phone)
+               select $1, 'pending', body, shown || jsonb_build_object('operation', $3::text,
+                 'rate', '0.0125'), phone from app.acknowledgments where lead_id = $2 limit 1
+               returning *)
+             insert into app.acknowledgments (lead_id, state, pending_id, body, shown, phone, method)
+             select lead_id, 'completed', id, body, shown, phone, 'paper' from sent`,
+            [earlier, made.lead, operation],
+          );
+          await db.admin(
+            `update app.protections set lead_id = $1, state = 'active'
+               where property_id = $2 and state in ('provisional', 'active')`,
+            [earlier, made.id],
+          );
+          await db.admin(
+            `update app.deal_parties p set evidence = jsonb_build_object('protection',
+               jsonb_build_object('startsAt', r.starts_at, 'endsAt', r.ends_at))
+             from app.protections r where p.deal_id = $1 and p.capacity = 'client'
+               and r.property_id = $2 and r.contact_id = p.contact_id`,
+            [made.deal, made.id],
+          );
+          await db.admin(`select app.recalculate_deal($1, 'test')`, [made.deal]);
+          expect((await lines(made.deal))[0], operation).toBe(expected);
+          // The protection alone still shows that Madar brought the client, so the owner owes.
+          expect((await lines(made.deal))[1]).toBe('owner:expected:62500000');
+        }
+      });
+
+      it('AT-53, D-86: adds VAT from the first later policy, on top or inside', async () => {
+        // The last one is left in force for the tests that follow.
+        for (const mode of ['included', 'added'] as const) {
+          const made = await sale();
+          const [pinned] = await db.admin<{ id: string }>(
+            `insert into app.policy_versions (version_no, values, effective_at, reason)
+             select max(version_no) + 1, (select values - 'vat_rate' - 'vat_mode' from app.current_policy()),
+               now(), 'DEMO no tax' from app.policy_versions returning id`,
+          );
+          await db.admin(`update app.deals set policy_version_id = $2 where id = $1`, [
+            made.deal,
+            pinned!.id,
+          ]);
+          await sign(made.deal);
+          const before = (await commission(made.deal))[0]!.line!;
+          expect(before).toMatchObject({ net: '62500000', vat: null, gross: null });
+          await db.admin(
+            `insert into app.policy_versions (version_no, values, effective_at, reason)
+             select max(version_no) + 1, (select values || jsonb_build_object('vat_rate', '0.14', 'vat_mode',
+               $1::text) from app.current_policy()), now(), 'DEMO tax' from app.policy_versions`,
+            [mode],
+          );
+          const after = (await commission(made.deal))[0]!.line!;
+          expect(after).toMatchObject(
+            mode === 'added'
+              ? { net: '62500000', vat: '8750000', gross: '71250000' }
+              : { net: '54824561', vat: '7675439', gross: '62500000' },
+          );
+        }
+      });
+
       it('T14, D-02, S4: a lease owes months of its rent, at the rate each party agreed to', async () => {
         const made = await halls();
         await agreementFor(made.id, 'rent', '1');

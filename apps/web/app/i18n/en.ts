@@ -1110,6 +1110,7 @@ export const en: Words = {
     noLine: 'No line',
     reasons: {
       no_proof: 'No completed acknowledgment shows that Madar brought the client.',
+      no_rate_seen: 'The client saw no rate for this operation. Its acknowledgment is needed.',
       prior_knowledge: 'It was accepted that the client already knew the property.',
       client_not_from_madar: 'It is not shown that the client came through Madar.',
       no_agreement: 'No agreement with the owner by code, message or paper.',

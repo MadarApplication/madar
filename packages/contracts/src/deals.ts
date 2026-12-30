@@ -94,6 +94,7 @@ export const CONFIRM_BLOCKS = [
 export const LINE_STATES = ['expected', 'awaiting_approval', 'cancelled'] as const;
 export const NO_LINE_REASONS = [
   'no_proof',
+  'no_rate_seen',
   'prior_knowledge',
   'client_not_from_madar',
   'no_agreement',

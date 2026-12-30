@@ -17,7 +17,7 @@ Built on 30 December 2026 on the branch `feat/3.3-commissions`, on the developme
 ## 3. Architecture decisions
 
 - One function works out all lines of a deal and writes only what changed.
-- Deferred database triggers call it, so a new command cannot forget to. They run at the end of the transaction, one deal at a time.
+- Deferred database triggers call it, so a new command cannot forget to. They run at the end of the transaction, one deal at a time. A job every minute covers a VAT rate whose policy takes effect later.
 - Amounts are exact decimals in piastres, rounded half up.
 
 ## 4. Database changes
@@ -34,7 +34,7 @@ BR-08, BR-09, BR-10, BR-39, BR-43, BR-44, BR-46, BR-53, BR-71; D-01, D-02, D-04,
 |---|---|
 | Type check, lint, format, build, bundle limit | Pass |
 | Messaging, contracts, UI | 25, 36, 122 pass |
-| Database, with T1, T2, T3, T5, T11, T12, T14, S3, S4 | 200 pass |
+| Database, with T1, T2, T3, T5, T11, T12, T14, S3, S4, AT-53 | 202 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
 | Concurrency on a real Supabase | Runs in CI; not run on this machine |
@@ -42,7 +42,9 @@ BR-08, BR-09, BR-10, BR-39, BR-43, BR-44, BR-46, BR-53, BR-71; D-01, D-02, D-04,
 ## 7. Known limitations
 
 - No approval, entitlement, receipt or settlement (3.4). So BR-25 still finds no entitlement, and nothing is flagged as collected (AT-43).
-- No list of lines and no finance queue (3.4). Lines are seen on the deal.
+- No list of lines and no finance queue: both moved to 3.4. Lines are seen on the deal.
+- A withdrawn or expired agreement can be voided in the database, but the property screen offers the button only on the one in force.
+- If the client never completes the acknowledgment, there is no line for the owner or the broker either (D-84).
 - VAT shows as not set until a policy version sets it. The disclosure to clients already needs it.
 - Approval cases T8, T9, T10 and collection T13, T17 belong to 3.4.
 
@@ -52,7 +54,7 @@ Modules 3.4 and 3.5.
 
 ## 9. Open decisions
 
-D-84 to D-87 in [03](03-open-decisions.md). D-07, D-17 and the VAT rate are needed before or during 3.4.
+D-84 to D-87 in [03](03-open-decisions.md). D-17 and the VAT rate are needed before or during 3.4.
 
 ## 10. Recommended next step
 

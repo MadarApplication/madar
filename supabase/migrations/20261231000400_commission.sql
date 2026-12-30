@@ -78,6 +78,7 @@ declare
   d app.deals;
   l app.leads;
   v_ack app.acknowledgments;
+  v_priced app.acknowledgments;
   v_protection uuid;
   v_claimed boolean;
   v_proven boolean;
@@ -103,12 +104,18 @@ begin
       or a.lead_id = (select r.lead_id from app.protections r where r.id = v_protection))
     order by (a.lead_id = d.lead_id) desc, a.at desc limit 1;
   v_proven := not v_claimed and v_ack.id is not null;
+  -- D-02: the rate they saw for this operation. A rent rate says nothing about a sale.
+  select a.* into v_priced from app.acknowledgments a
+    where a.state = 'completed' and a.shown ->> 'operation' = d.operation and (a.lead_id = d.lead_id
+      or a.lead_id = (select r.lead_id from app.protections r where r.id = v_protection))
+    order by (a.lead_id = d.lead_id) desc, a.at desc limit 1;
 
   if x.capacity = 'client' then
     if v_claimed then return '{"reason": "prior_knowledge"}'; end if;
     if v_ack.id is null then return '{"reason": "no_proof"}'; end if;
-    return jsonb_build_object('rate', v_ack.shown ->> 'rate', 'kind', v_kind,
-      'acknowledgment', v_ack.id, 'protection', v_protection);
+    if v_priced.id is null then return '{"reason": "no_rate_seen"}'; end if;
+    return jsonb_build_object('rate', v_priced.shown ->> 'rate', 'kind', v_kind,
+      'acknowledgment', v_priced.id, 'protection', v_protection);
   end if;
 
   -- D-84: an owner or a broker owes only when Madar brought the client.
@@ -279,6 +286,47 @@ begin
     execute format('create constraint trigger %I after %s on app.%I deferrable initially deferred
       for each row execute function app.evidence_changed()', t[1] || '_commission', t[2], t[1]);
   end loop;
+end $$;
+
+-- A policy may take effect later than it is written, and nothing else happens on that day.
+create function api.sweep_commission() returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_deal uuid;
+  v_count int := 0;
+begin
+  for v_deal in
+    select distinct l.deal_id from app.commission_lines l join app.deals d on d.id = l.deal_id
+    where l.vat_rate is null and l.state <> 'cancelled'
+      and app.deal_vat(d.policy_version_id) <> '{}'::jsonb
+    order by 1
+  loop
+    perform app.recalculate_deal(v_deal, 'policy_versions');
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end $$;
+grant execute on function api.sweep_commission() to service_role;
+
+-- The engine adds rows that point at a deal while a command holds that deal. `for update` would
+-- make the two wait for each other; `for no key update` still keeps deal commands apart.
+create or replace function app.refuse_deal_command(
+  p_action text, p_deal uuid, p_version int, p_permission text default 'deal.manage')
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  d app.deals;
+  v_code text;
+begin
+  perform 1 from app.properties p where p.id = (select property_id from app.deals where id = p_deal)
+    for update;
+  select * into d from app.deals where id = p_deal for no key update;
+  v_code := case
+    when not authz.has_permission(p_permission) then 'FORBIDDEN'
+    when d.id is null or not app.may_see_deal('deal.read', d) then 'NOT_FOUND'
+    when not app.may_see_deal(p_permission, d) then 'FORBIDDEN'
+    when d.version <> p_version then 'STALE_VERSION' end;
+  if v_code is null then return null; end if;
+  return app.refuse(v_code, p_action, 'deal', p_deal::text);
 end $$;
 
 -- ---------------------------------------------------------------- what 3.2 closed too far
