@@ -176,7 +176,11 @@ function History({ deal: d }: { deal: Deal }) {
         {d.history.map((h) => (
           <li key={h.at} className="py-2.5">
             <p className="font-medium">
-              {h.reason === 'hand_over' ? `${words.handedOver}: ${h.owner}` : words.stages[h.to]}
+              {h.reason === 'hand_over'
+                ? `${words.handedOver}: ${h.owner}`
+                : h.from === 'completed' && h.to === 'completed'
+                  ? words.earlyEnd
+                  : words.stages[h.to]}
             </p>
             {h.reason && h.reason !== 'hand_over' && <p dir="auto">{h.reason}</p>}
             <p className="text-caption text-muted">

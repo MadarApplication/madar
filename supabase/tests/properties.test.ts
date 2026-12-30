@@ -1952,6 +1952,13 @@ describe('requests, the acknowledgment and protection', () => {
         expect(await contract(opened.id)).toMatchObject({ ok: true });
         expect((await full(opened.id, hoda)).can.confirmBlock).toBe('no_payment');
         expect((await confirm(opened.id)).code).toBe('PAYMENT_PROOF_MISSING');
+        // A paper whose deal was cancelled while the file was on its way is not registered.
+        const late = await call(sara, 'begin_document_upload', 'deal', opened.id, 'contract');
+        expect(await end(opened.id)).toMatchObject({ ok: true });
+        const sha = 'a'.repeat(64);
+        expect(
+          (await call(SERVER, 'register_document', late.id, 'application/pdf', 10, sha)).code,
+        ).toBe('INVALID_TRANSITION');
       });
 
       it('D-15: is confirmed by someone who never ran the deal, on the contract they saw', async () => {
@@ -2042,6 +2049,15 @@ describe('requests, the acknowledgment and protection', () => {
           (await call(noha, 'record_owner_answer', made.id, 'sale', 'verbal', 'DEMO call')).code,
         ).toBe('PROPERTY_SOLD');
         expect((await paper(noha, made.id)).code).toBe('PROPERTY_SOLD');
+        const sold = (await listings(made.id)).find((l) => l.slug === made.slugs.sale)!.id;
+        for (const [command, ...args] of [
+          ['publish_listing', 1, true],
+          ['pause_listing'],
+          ['set_listing_price', '1'],
+          ['confirm_listing'],
+        ] as const) {
+          expect((await call(noha, command, sold, ...args)).code, command).toBe('PROPERTY_SOLD');
+        }
         // A new version of the sale contract is still recorded.
         expect(await contract(made.deal, { endsOn: null })).toMatchObject({ ok: true });
       });
@@ -2050,6 +2066,12 @@ describe('requests, the acknowledgment and protection', () => {
     it('BR-62: hands a running deal over before the account closes', async () => {
       const { slugs } = await halls();
       const found = await client(slugs.hall!);
+      // New requests go to whoever has the least work, so say whose this one is.
+      await db.admin(
+        `update app.leads set assignee_id = $2
+           where id = (select lead_id from app.documented_agreements where id = $1)`,
+        [found.agreement, await staffId(sara)],
+      );
       const made = await open(found.agreement);
       const staff = await staffId(sara);
       const next = await db.staff('+201000000953', 'sales');

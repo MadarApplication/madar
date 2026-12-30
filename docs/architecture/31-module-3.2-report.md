@@ -17,7 +17,7 @@ Built on 30 December 2026 on the branch `feat/3.2-contracts`, on the development
 ## 3. Architecture decisions
 
 - Contract versions are insert only; the current one is the highest number. Its hash is copied from the stored document.
-- The sold mark is checked in the two functions every property command already passes through, so a new command cannot forget it.
+- The sold mark is checked in the guards that property, listing and consent commands already pass through. The sale screens hide what they would refuse.
 - Completion, a new contract version and cancellation lock the property and the deal, and compare the deal's version, so only one of two at once succeeds.
 - Releasing ended locks and moving the listings is one function, used by the job and when a deal is made.
 
@@ -46,6 +46,8 @@ BR-11 (the contract and the payment proof; entitlement itself waits for approval
 - The payment proof has no amount or date of its own (D-83).
 - The client's request stays at the deal stage after completion (D-81).
 - A sold property cannot be sold again from the same record (D-80).
+- A sales manager who never owned a deal can record its contract and then confirm it (D-78).
+- The lease screens (end date, "leased until", ending early) were not driven in a browser. The browser journey covers a sale; the lease rules are tested in the database.
 
 ## 8. Remaining work
 
