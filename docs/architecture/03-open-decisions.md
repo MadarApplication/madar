@@ -32,6 +32,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, with module 3.2:** D-78 to D-83, each as recommended. D-78, D-81 and D-83 were then built: nobody who ran the deal, uploaded or checked a contract value, or is credited on it may confirm it (nor approve it, in 3.4); completion closes the request as won; the first payment has an amount and a date.
 
+**Approved on 30 December 2026, with module 3.3:** D-84 to D-87, each as built. D-86 is still to be confirmed with the accountant.
+
 **Approved on 30 December 2026, before module 3.3:** D-01 to D-05 as recommended, with these details as they were explained to the owner:
 - D-01: any permitted employee records a withdrawal; only top management voids a consent, with a written reason.
 - D-04: VAT is added on top of the commission and shown before the party agrees; half-up to one piastre; receipts count against the gross. The rate has no default and comes from the accountant. Until it is set, lines are calculated but cannot be approved.
@@ -112,10 +114,10 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-81** ✅ | What happens to the client's request after completion? **Built: it stays at the deal stage**, so it still counts as an open request for that client and property. | Close it as won. | Before 3.5 |
 | **D-82** ✅ | Does a former deal owner count as having run it? **Built: yes, they cannot confirm.** | Keep. | Before 3.4 |
 | **D-83** ✅ | What must the first payment proof record? **Built: the file, who and when.** No amount, date or method. | Add the amount and date with the commission lines. | Before 3.3 |
-| **D-84** | What shows that the client "came through Madar", for the owner and the broker? **Built: the same proof as the client’s line** (a completed acknowledgment, their own or behind a protection, and no accepted prior-knowledge claim). So a pending acknowledgment means no line for anyone, and if it is never completed Madar also loses the owner’s commission, signed agreement or not. This follows BR-39, and conflicts with BR-44 and AT-44, where one party’s record moves only that party’s line. | Keep. | Before 3.4 |
-| **D-85** | Broker terms withdrawn after the deal: does the broker’s line survive? **Built: yes, as for an owner (BR-71).** There is no way to void broker terms. | Keep. | Before 3.4 |
-| **D-86** | VAT was not set when a deal was made: which applies? **Built: the first later policy that sets it.** Otherwise those deals could never be approved. | Keep; confirm with the accountant. | Before 3.4 |
-| **D-87** | An owner agrees only after the deal was made: is there an owner line? **Built: yes.** | Keep: the evidence exists. | Before 3.4 |
+| **D-84** ✅ | What shows that the client "came through Madar", for the owner and the broker? **Built: the same proof as the client’s line** (a completed acknowledgment, their own or behind a protection, and no accepted prior-knowledge claim). So a pending acknowledgment means no line for anyone, and if it is never completed Madar also loses the owner’s commission, signed agreement or not. This follows BR-39, and conflicts with BR-44 and AT-44, where one party’s record moves only that party’s line. | Keep. | Before 3.4 |
+| **D-85** ✅ | Broker terms withdrawn after the deal: does the broker’s line survive? **Built: yes, as for an owner (BR-71).** There is no way to void broker terms. | Keep. | Before 3.4 |
+| **D-86** ✅ | VAT was not set when a deal was made: which applies? **Built: the first later policy that sets it.** Otherwise those deals could never be approved. | Keep; confirm with the accountant. | Before 3.4 |
+| **D-87** ✅ | An owner agrees only after the deal was made: is there an owner line? **Built: yes.** | Keep: the evidence exists. | Before 3.4 |
 
 ### Minimum people, not roles
 

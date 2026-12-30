@@ -1,6 +1,6 @@
 # 32 — Module 3.3: Commission engine
 
-Built on 30 December 2026 on the branch `feat/3.3-commissions`, on the development machine only. D-01 to D-05 were approved before it started. **Awaiting the owner's approval.**
+Built on 30 December 2026 on the branch `feat/3.3-commissions`, on the development machine only. D-01 to D-05 were approved before it started. **Approved by the owner on 30 December 2026, with D-84 to D-87.**
 
 ## 1. Completed work
 
