@@ -49,6 +49,45 @@ export const catalogue: Catalogue = {
       components: [{ type: 'body', parameters: [text(ref)] }],
     }),
   },
+  // BR-69 and D-21: the terms with two reply buttons and no code. The approved copy, with the link to
+  // the full terms, is Meta's and not yet written (L-04). The replies quote this message.
+  owner_consent: {
+    whatsapp: ({ property = '', commission = '', example = '', term = '' }) => ({
+      kind: 'template',
+      name: 'madar_owner_consent',
+      language: 'ar',
+      components: [
+        {
+          type: 'body',
+          parameters: [text(property), text(commission), text(example), text(term)],
+        },
+        { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [payload('agree')] },
+        { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [payload('refuse')] },
+      ],
+    }),
+  },
+  // BR-35: the owner confirms the broker from their own number.
+  owner_representation: {
+    whatsapp: ({ broker = '', property = '' }) => ({
+      kind: 'template',
+      name: 'madar_owner_representation',
+      language: 'ar',
+      components: [
+        { type: 'body', parameters: [text(broker), text(property)] },
+        { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [payload('agree')] },
+        { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [payload('refuse')] },
+      ],
+    }),
+  },
+  // Spec §4. Day and hour, and nothing about the client (BR-21).
+  owner_viewing: {
+    whatsapp: ({ date = '', time = '' }) => ({
+      kind: 'template',
+      name: 'madar_owner_viewing',
+      language: 'ar',
+      components: [{ type: 'body', parameters: [text(date), text(time)] }],
+    }),
+  },
   login_code: {
     whatsapp: ({ code = '' }) => ({
       kind: 'template',
