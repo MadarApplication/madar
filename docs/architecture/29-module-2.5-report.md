@@ -1,6 +1,6 @@
 # 29 — Module 2.5: Owner consent, agreements and brokers
 
-Built on 30 December 2026 on the branch `feat/2.5-consent`, on the development machine only. **Waiting for the owner's approval.** The lawyer has not answered L-02, so the evidence design (D-21) is a default.
+Built on 30 December 2026 on the branch `feat/2.5-consent`, on the development machine only. **Approved by the owner on 30 December 2026, with D-67 to D-71.** The lawyer has not answered L-02, so the evidence design (D-21) is a default.
 
 ## 1. Completed work
 
@@ -67,7 +67,7 @@ BR-10 (sale only), BR-35, BR-48 (text and template version kept), BR-69, BR-70, 
 
 ## 9. Remaining tasks
 
-D-07, D-18, D-67 to D-71, L-02, the terms link, the WhatsApp connection.
+D-07, D-18, L-02, the terms link, the WhatsApp connection.
 
 ## 10. Recommended next step
 
