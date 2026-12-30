@@ -37,7 +37,7 @@ BR-33, BR-34 (nothing holds or pays money), BR-64, BR-65, BR-72, BR-74, BR-75 (p
 | Database | 164 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
-| CI on the pull request (real Supabase, two referrals at once) | See the pull request: all four jobs must pass before merging |
+| CI on the pull request (real Supabase, two referrals at once) | All four jobs pass |
 
 Four rules were broken on purpose, one at a time: the repeat check, the erasure, the limit on who sees referrals and the publishing block. A test failed each time.
 
