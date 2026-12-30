@@ -18,6 +18,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 29 December 2026, as built:** D-46 to D-49, found in module 2.4, with the six smaller details in [24](24-module-2.4-report.md) §3. D-50 to D-53, found in module 2.6.
 
+**Approved on 30 December 2026, as built:** module 2.7 with D-21, D-09, D-54 and D-55. D-21 still needs the lawyer on the reply as evidence (L-02) and Meta on the text before real use.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
@@ -27,7 +29,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-06** | What is an "existing deal" when protection expires? (C-06) | "Preliminary agreement" or later. | Phase 3 |
 | **D-07** | Do we accept broker units in R1? (C-10) | Yes, entered by staff, published only after the owner's code. | Phase 2 |
 | **D-08** | May a leased property be sold through Madar during the lease? (C-11) | Keep blocked in R1. Later, a "sale subject to lease" lock type, after legal advice. | Phase 3 |
-| **D-09** | May "leave a request" be saved before the phone is verified? (C-12) **Built in 2.7 as recommended; still open.** | Yes, marked unverified, so no lead is lost. | Phase 2 |
+| **D-09** ✅ | May "leave a request" be saved before the phone is verified? (C-12) | Yes, marked unverified, so no lead is lost. | Phase 2 |
 | **D-10** ✅ | Approve the appendix proposals and small gaps as one package: C-13, C-19, C-20, C-21, C-25, C-36, C-42, C-45, C-53, C-54. | Approve all. | Phase 1 |
 | **D-11** ✅ | Staff login: mobile code + authenticator app, on a **work number that has no customer account**? (C-14) | Yes. One phone maps to one login identity, and BR-02 demands separation. | Phase 1 |
 | **D-12** | Team incentives (C-22, 23, 24). | R1 records the data only and exports a monthly report. Fix the "broker share" wording first. | Phase 3 |
@@ -39,7 +41,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-18** | How long does owner consent last? (C-43) | No recommendation: this is a commercial choice. | Phase 2 |
 | **D-19** ✅ | Approve the revised phase order (C-48, C-49). | Yes; see [16-roadmap.md](16-roadmap.md). | Phase 1 |
 | **D-20** ✅ | SMS provider. (C-50) | **Closed by D-43:** there is none. | — |
-| **D-21** | WhatsApp cannot carry code + rate + link in one message. (C-51) **Since D-43 this is the only way, not a fallback.** **Built that way in 2.7, on screen and by WhatsApp; still open until you and the lawyer confirm.** | Send the full disclosure with a "موافق" button and no code. The lawyer must confirm that this reply is enough evidence (L-02), and Meta must approve the text. | 2.5 |
+| **D-21** ✅ | WhatsApp cannot carry code + rate + link in one message. (C-51) **Since D-43 this is the only way, not a fallback.** **Approved as built in 2.7, on screen and by WhatsApp.** | Send the full disclosure with a "موافق" button and no code. The lawyer must confirm that this reply is enough evidence (L-02), and Meta must approve the text. | 2.5 |
 | **D-22** ✅ | Malware scanning method. (C-52) | ClamAV in a small container. | Phase 2 |
 | **D-24** ✅ | Limits the spec asks for without numbers (found in Phase 1). Codes per device and per address per hour; daily SMS budget for public, operations and staff login; guesses of the authenticator code; session length for customers and staff. | 6 and 60; 500, 300 and 100 EGP; 5 in 15 minutes; 30 days and 12 hours since the last renewal. All except the last two are policy values and can change without a release. | Launch |
 | **D-25** ✅ | A property without reviewed photographs shows an illustration built from its height, gates and frontage (found in Phase 1). Accept it, and confirm that these three are collected for each type as in the prototype? One street plus frontage can identify a unit (C-32), so the public number may need rounding; decide with D-14. | Accept; show frontage rounded to the metre and never beside a street name. | 2.4 |
@@ -63,8 +65,12 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-51** ✅ | The public title and text of a listing. (found in 2.6) **Built this way.** | Nobody types them: the title is made from type, size and district, and the page shows only reviewed facts (measures, activity, utilities, floor and similar). No name of a property, part or facility. | Launch |
 | **D-52** ✅ | How is the public copy of a photo made, and where is it kept? (found in 2.6, differs from ADR-011) **Built this way.** | The staff browser makes a copy of at most 1600 px; the server strips everything but the picture, scans it and keeps it in the private bucket; our own address serves it only while the listing is public. No public bucket. | Launch |
 | **D-53** ✅ | What may change while a listing is public? (found in 2.6) **Built this way.** | The price, by one action. Photos need a pause first. A reopened property or a removed offer takes the listing off by itself. | Launch |
-| **D-54** | An acknowledgment arrives after the 7 days of temporary protection ran out (found in 2.7). The specification says nothing. **Built this way.** | It is accepted, and a new 12-month protection starts from the day it was completed. The lapsed one stays in the record. | 2.8 |
-| **D-55** | Evidence of a paper or phone acknowledgment (found in 2.7). **Built:** a written note only, with no uploaded file. | Require a photo of the signed paper once the lawyer answers L-02. A phone note stays text. | Launch |
+| **D-54** ✅ | An acknowledgment arrives after the 7 days of temporary protection ran out (found in 2.7). The specification says nothing. **Built this way.** | It is accepted, and a new 12-month protection starts from the day it was completed. The lapsed one stays in the record. | 2.8 |
+| **D-55** ✅ | Evidence of a paper or phone acknowledgment (found in 2.7). **Built:** a written note only, with no uploaded file. | Approved as built: a written note. Whether the lawyer needs a photo is part of L-02. | Launch |
+| **D-56** | A client at the viewing has no attendance code: the message did not arrive, or the phone is not with them (found in 2.8). The specification says nothing. **Built:** no other way. Staff set the viewing again, which sends a new code; three wrong codes also need this. The new time must be in the future, so at the meeting itself the record shows a later time than the real one. | Keep it. A record without the code is a note, not attendance, and would weaken the evidence. | Launch |
+| **D-57** | The specification (§4) also sends the owner a message when a viewing is set. **Left out in 2.8:** there is no owner consent to message them yet. | Add it with owner consent in 2.5, without the client's name or number. | 2.5 |
+| **D-58** | The attendance code is written in the message itself (found in 2.8). Meta may treat it as a one-time code and reject the text ([10](10-messaging-whatsapp.md)). **Built that way.** | Submit it as is. If Meta rejects it, the message carries a link to a page that shows the code. | WhatsApp connection |
+| **D-59** | A person sent "إيقاف". Is a viewing confirmation still sent? Staff set the viewing, possibly days after the person asked for it. **Built: it is sent**, which stretches D-45 ("only messages the person asked for a moment ago"). | Send it: without the code they cannot be recorded as attending. | WhatsApp connection |
 
 ### Minimum people, not roles
 

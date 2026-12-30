@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Browser, type Page, test } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page, test } from '@playwright/test';
 import { DEMO_PROPERTY, DEMO_VERIFIED, PRIVATE_FACTS } from './local-backend.ts';
 import { totp } from '../../../supabase/tests/harness.ts';
 import { infectedPdf, lockedPdf, officeFile, pdf, png } from '../../api/test/files.ts';
@@ -973,6 +973,8 @@ async function askAndAnswer(browser: Browser, page: Page, href: string) {
   await mona.getByRole('button', { name: 'سجّل القرار' }).click();
   await expect(mona.getByText('اترفض')).toBeVisible();
 
+  await viewings(mona, list, href);
+
   // BR-62: an account with open requests is stopped only after they are handed over.
   await mona.goto(`${STAFF}/staff`);
   await mona.getByRole('button', { name: 'افتح ملف نهى تجربة' }).click();
@@ -988,14 +990,14 @@ async function askAndAnswer(browser: Browser, page: Page, href: string) {
   await leaving.getByRole('button', { name: 'أوقف الحساب' }).click();
   await expect(record).toContainText('موقوف من');
   // The refused attempt is the only request that may fail.
-  expect(hers.filter((p) => !/40[1349]/.test(p))).toEqual([]);
+  expect(hers.filter((p) => !/4(0[1349]|22)/.test(p))).toEqual([]);
 
   // The same screens in English, on every width.
   await speakEnglish(mona.context());
   await mona.goto(`${STAFF}/inbox`);
   const first = mona.getByRole('table', { name: 'Inbox' }).getByRole('link').first();
   const address = await first.getAttribute('href');
-  for (const path of ['/inbox', address!]) {
+  for (const path of ['/inbox', address!, '/viewings']) {
     for (const width of [390, 768, 1440]) {
       await mona.setViewportSize({ width, height: 900 });
       await mona.goto(STAFF + path);
@@ -1006,7 +1008,75 @@ async function askAndAnswer(browser: Browser, page: Page, href: string) {
     await expectAccessible(mona);
   }
   // The 409 is the refused stop above.
-  expect(hers.filter((p) => !/40[1349]/.test(p))).toEqual([]);
+  expect(hers.filter((p) => !/4(0[1349]|22)/.test(p))).toEqual([]);
+}
+
+/** Setting a viewing, cancelling it, and recording attendance with the code (BR-17, BR-18). */
+async function viewings(staff: Page, inbox: Locator, href: string) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+  const set = async () => {
+    // Late in the same day: still to come, and already the day on which attendance opens.
+    await staff.getByLabel('اليوم', { exact: true }).fill(day);
+    await staff.getByLabel('الساعة (بتوقيت القاهرة)').fill('23:59');
+    await staff.getByLabel('نقطة اللقاء').fill('ميدان تجربة');
+    await staff.getByRole('button', { name: 'حدد المعاينة' }).click();
+    await expect(staff.getByRole('button', { name: 'الغي المعاينة' })).toBeVisible();
+  };
+  await set();
+  // No reason is chosen for them, and nothing is cancelled without one.
+  await expect(staff.getByLabel('سبب الإلغاء')).toHaveValue('');
+  await staff.getByRole('button', { name: 'الغي المعاينة' }).click();
+  await expect(staff.getByText(/اتلغت/)).toHaveCount(0);
+  await staff.getByLabel('سبب الإلغاء').selectOption('client_cancelled');
+  await staff.getByRole('button', { name: 'الغي المعاينة' }).click();
+  await expect(staff.getByText('اتلغت — العميل لغى')).toBeVisible();
+  await set();
+  await expectAccessible(staff);
+  await shot(staff, 'staff-viewing', 'المعاينة');
+
+  await staff.getByRole('button', { name: 'غيّر الميعاد' }).click();
+  await staff.getByLabel('نقطة اللقاء').fill('بوابة تجربة');
+  await staff.getByRole('button', { name: 'احفظ وابعت كود جديد' }).click();
+  await expect(staff.getByText('بوابة تجربة')).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'غيّر الميعاد' })).toBeVisible();
+
+  const { code } = (await (
+    await fetch('http://127.0.0.1:54321/__test/attendance-code')
+  ).json()) as { code: string };
+  const typed = staff.getByLabel('كود الحضور من العميل');
+  await typed.fill(code === '000000' ? '000001' : '000000');
+  await staff.getByRole('button', { name: 'سجّل الحضور' }).click();
+  await expect(staff.getByText('كود الحضور غلط')).toBeVisible();
+  await expect(staff.getByText('باقي 2 محاولات')).toBeVisible();
+  await typed.fill(code);
+  await staff.getByRole('button', { name: 'سجّل الحضور' }).click();
+  await expect(staff.getByText('العميل حضر', { exact: true })).toBeVisible();
+  await expect(staff.getByText('اتعاين', { exact: true })).toBeVisible();
+
+  // D-41 and BR-17: a general request is tied to a listing, and waits for the acknowledgment.
+  const listing = /[A-Z]+-\d{4}-\d+/.exec(await (await staff.request.get(href)).text())![0];
+  await staff.goto(`${STAFF}/inbox`);
+  await inbox
+    .getByRole('row', { name: /شركة تجربة/ })
+    .getByRole('link')
+    .click();
+  await staff.getByLabel('حصل إيه').selectOption('call');
+  await staff.getByRole('button', { name: 'سجّل', exact: true }).click();
+  await staff.getByRole('button', { name: 'العميل مؤهل' }).click();
+  await staff.getByLabel('رقم العرض اللي هيتعاين').fill(listing);
+  await set();
+  await expect(staff.getByText('الحضور مقفول لحد ما الإقرار يكتمل')).toBeVisible();
+
+  await staff.goto(`${STAFF}/viewings`);
+  await expect(staff.getByRole('list', { name: 'مستنية حد' })).toContainText('شركة تجربة');
+  await expect(staff.getByRole('list', { name: 'معاينات اليوم' })).toContainText('عميل تجربة');
+  await expectAccessible(staff);
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'staff-viewings');
+  await staff.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'staff-viewings-phone');
+  await staff.setViewportSize({ width: 1280, height: 860 });
 }
 
 test('a listing goes public with its photo, and leaves when it is paused', async ({

@@ -974,6 +974,25 @@ describe('requests, the acknowledgment and protection', () => {
     await expect(db.admin(`update app.acknowledgments set body = 'x'`)).rejects.toThrow();
   });
 
+  it('BR-48: the message can be sent again until the acknowledgment is complete', async () => {
+    const { slug } = await published();
+    const { data } = await ask(slug);
+    const id = await leadOf(data.phone);
+    const sent = async () =>
+      (
+        await db.admin(
+          `select 1 from app.messages where record_id = $1 and type = 'ack_disclosure'`,
+          [id],
+        )
+      ).length;
+    expect((await call(mona, 'send_acknowledgment', id)).code).toBe('FORBIDDEN');
+    expect(await call(hoda, 'send_acknowledgment', id)).toMatchObject({ ok: true });
+    expect(await sent()).toBe(2);
+    await call(hoda, 'complete_acknowledgment', id, 'paper', 'DEMO paper');
+    expect((await call(hoda, 'send_acknowledgment', id)).code).toBe('UNAVAILABLE');
+    expect(await sent()).toBe(2);
+  });
+
   it('BR-13: lapses after seven days, and completing it later starts again (D-54)', async () => {
     const { slug } = await published();
     const { data } = await ask(slug);
@@ -1066,5 +1085,189 @@ describe('requests, the acknowledgment and protection', () => {
     expect((await call(boss, 'deactivate_staff', ids!.lina)).code).toBe('STAFF_HAS_OPEN_WORK');
     expect(await call(boss, 'hand_over_work', ids!.lina, ids!.mona)).toMatchObject({ moved: 1 });
     expect(await seen(id)).toMatchObject({ assigneeId: ids!.mona, kind: 'request' });
+  });
+
+  describe('viewings and attendance', () => {
+    const later = () => new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const PLACE = 'DEMO public square';
+    const version = async (lead: string) => (await seen<{ version: number }>(lead)).version;
+    const qualified = async (lead: string) => {
+      await call(mona, 'log_lead_activity', lead, 'call', null, null);
+      await call(hoda, 'qualify_lead', lead, await version(lead), null);
+    };
+    const schedule = (lead: string, ref: string | null = null, when = later()) =>
+      call<Result>(hoda, 'schedule_viewing', lead, when, PLACE, ref);
+    const codeOf = async (viewing: string) =>
+      (
+        await db.admin<{ code: string }>(
+          `select code from app.viewing_codes where viewing_id = $1`,
+          [viewing],
+        )
+      )[0]?.code;
+    const viewingOf = async (lead: string) =>
+      (await call<{ viewings: Viewing[] }>(hoda, 'lead_viewings', lead)).viewings[0]!;
+    type Viewing = { id: string; version: number; triesLeft: number; state: string };
+    const messages = (viewing: string) =>
+      db.admin<{ id: string; state: string; params: Record<string, string> }>(
+        `select id, state, params from app.messages where record_id = $1 order by created_at`,
+        [viewing],
+      );
+    const today = (viewing: string) =>
+      db.admin(`update app.viewings set starts_at = now() - interval '1 minute' where id = $1`, [
+        viewing,
+      ]);
+    /** A listing request that is ready for a viewing. */
+    async function ready() {
+      const { slug } = await published();
+      const { data } = await ask(slug);
+      const lead = await leadOf(data.phone);
+      await qualified(lead);
+      return { lead, phone: data.phone };
+    }
+
+    it('is set only for a qualified request, for a time to come, with a public place', async () => {
+      const { slug } = await published();
+      const { data } = await ask(slug);
+      const lead = await leadOf(data.phone);
+      expect((await schedule(lead)).code).toBe('LEAD_WRONG_STAGE');
+      await qualified(lead);
+      const past = new Date(Date.now() - 60_000).toISOString();
+      expect((await schedule(lead, null, past)).code).toBe('VALIDATION_FAILED');
+      expect((await call(amr, 'schedule_viewing', lead, later(), PLACE, null)).code).toBe(
+        'FORBIDDEN',
+      );
+      const made = await schedule(lead);
+      expect(made).toMatchObject({ ok: true });
+      expect(await seen(lead)).toMatchObject({ stage: 'viewing_set' });
+      expect((await schedule(lead)).code).toBe('LEAD_WRONG_STAGE');
+    });
+
+    it('BR-18: the code is in no answer to staff and in no stored message', async () => {
+      const { lead } = await ready();
+      const id = (await schedule(lead)).id;
+      const code = (await codeOf(id))!;
+      expect(code).toMatch(/^\d{6}$/);
+      const answers = JSON.stringify([
+        await call(hoda, 'lead_viewings', lead),
+        await call(hoda, 'list_viewings', '2000-01-01', 31),
+        await seen(lead),
+      ]);
+      const [message] = await messages(id);
+      expect(JSON.stringify(message)).not.toContain(code);
+      expect(answers).not.toContain(`"${code}"`);
+      await expect(db.as(hoda, `select code from app.viewing_codes`)).rejects.toThrow(
+        /permission denied/,
+      );
+      await expect(
+        db.as(hoda, `select api.begin_message_send($1, '{}')`, [message!.id]),
+      ).rejects.toThrow(/permission denied/);
+      // The server receives it at the moment of sending, and only then.
+      expect(await call(SERVER, 'begin_message_send', message!.id, { whatsapp: 1 })).toMatchObject({
+        send: true,
+        params: { code, meeting_point: PLACE },
+      });
+    });
+
+    it('BR-17, BR-18: needs the day, the acknowledgment and the right code', async () => {
+      const { lead, phone } = await ready();
+      const id = (await schedule(lead)).id;
+      const code = (await codeOf(id))!;
+      const wrong = code === '000000' ? '000001' : '000000';
+      const attend = (typed: string, who = hoda) =>
+        call<Result>(who, 'record_attendance', id, typed);
+      expect((await attend(code)).code).toBe('VIEWING_NOT_TODAY');
+      await today(id);
+      expect((await attend(code)).code).toBe('ACK_PENDING');
+      await replies(lead, phone, 'موافق');
+      for (let i = 0; i < 3; i++) expect((await attend(wrong)).code).toBe('VIEWING_CODE_WRONG');
+      expect((await attend(code)).code).toBe('VIEWING_CODE_LOCKED');
+      const before = await viewingOf(lead);
+      expect(before.triesLeft).toBe(0);
+      const old = (await codeOf(id))!;
+      expect(await call(hoda, 'change_viewing', id, before.version, later(), PLACE)).toMatchObject({
+        ok: true,
+      });
+      await today(id);
+      // The code sent before the change no longer works.
+      if ((await codeOf(id)) !== old) expect((await attend(old)).code).toBe('VIEWING_CODE_WRONG');
+      expect(await attend((await codeOf(id))!, mona)).toMatchObject({ ok: true });
+      expect(await seen(lead)).toMatchObject({ stage: 'viewed' });
+      expect(await codeOf(id)).toBeUndefined();
+      expect((await attend(code)).code).toBe('VIEWING_NOT_OPEN');
+      await expect(db.admin(`delete from app.attendance_records`)).rejects.toThrow();
+    });
+
+    it('D-40: cancelling needs a reason, returns the request and drops unsent messages', async () => {
+      const { lead } = await ready();
+      const id = (await schedule(lead)).id;
+      const { version: v } = await viewingOf(lead);
+      expect((await call(hoda, 'cancel_viewing', id, v, 'lead_closed', null)).code).toBe(
+        'VALIDATION_FAILED',
+      );
+      expect((await call(hoda, 'cancel_viewing', id, v + 1, 'other', null)).code).toBe(
+        'STALE_VERSION',
+      );
+      expect(await call(hoda, 'cancel_viewing', id, v, 'client_no_show', null)).toMatchObject({
+        ok: true,
+      });
+      expect(await seen(lead)).toMatchObject({ stage: 'qualified' });
+      expect((await messages(id)).map((m) => m.state)).toEqual(['skipped']);
+      const second = (await schedule(lead)).id;
+      await call(hoda, 'close_lead', lead, await version(lead), 'price', null);
+      expect((await viewingOf(lead)).state).toBe('cancelled');
+      expect(await codeOf(second)).toBeUndefined();
+    });
+
+    it('D-41: the first viewing of a general request ties it to a listing', async () => {
+      const { id: property, slug } = await published();
+      const general = form({
+        operation: 'rent',
+        segment: 'industrial',
+        areas: ['10th-of-ramadan'],
+      });
+      await call(SERVER, 'submit_request', general);
+      const lead = await leadOf(general.phone);
+      await qualified(lead);
+      expect((await schedule(lead, 'nothing')).code).toBe('UNAVAILABLE');
+      expect(await protections(general.phone)).toHaveLength(0);
+      const [{ ref_no: ref }] = (await db.admin<{ ref_no: string }>(
+        `select ref_no from app.listings where property_id = $1`,
+        [property],
+      )) as [{ ref_no: string }];
+      expect(await schedule(lead, ref)).toMatchObject({ ok: true });
+      expect(await seen(lead)).toMatchObject({
+        stage: 'viewing_set',
+        kind: 'listing',
+        ack: 'pending',
+        protection: { state: 'provisional' },
+      });
+      // The same client cannot hold a second request on the same property.
+      await ask(slug, { phone: '+201200055555' });
+      const again = form({
+        phone: '+201200055555',
+        operation: 'rent',
+        segment: 'industrial',
+        areas: [],
+      });
+      await call(SERVER, 'submit_request', again);
+      const other = await leadOf(again.phone);
+      await qualified(other);
+      expect((await schedule(other, ref)).code).toBe('CLIENT_HAS_LEAD');
+    });
+
+    it('shows each person the viewings of their own areas, and what waits', async () => {
+      const { lead } = await ready();
+      const id = (await schedule(lead)).id;
+      await today(id);
+      type Week = { waiting: { id: string }[]; viewings: { id: string }[]; today: string };
+      const week = await call<Week>(mona, 'list_viewings', '2000-01-01', 7);
+      expect(week.waiting.map((w) => w.id)).toContain(id);
+      expect((await call<Result>(amr, 'list_viewings', '2000-01-01', 7)).code).toBe('FORBIDDEN');
+      const stranger = await db.staff('+201000000012', 'sales');
+      await db.areas(stranger, 'fifth-settlement');
+      const elsewhere = as(stranger);
+      expect((await call<Week>(elsewhere, 'list_viewings', week.today, 7)).viewings).toEqual([]);
+      expect((await call(elsewhere, 'record_attendance', id, '000000')).code).toBe('NOT_FOUND');
+    });
   });
 });

@@ -38,7 +38,7 @@ BR-48 and BR-69 want one message with the **code, the rate and a link**. Finding
 - Twilio documents that the body of these templates [is preset, and URLs, media and emoji are not allowed](https://www.twilio.com/docs/content/whatsappauthentication).
 - A template found to be in the wrong category can be [rejected](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization).
 
-So a WhatsApp message cannot hold the code and the disclosure together. Proposed design, pending D-21:
+So a WhatsApp message cannot hold the code and the disclosure together. Design, approved as D-21:
 
 | Purpose | WhatsApp |
 |---|---|
@@ -150,6 +150,10 @@ Secrets go into `apps/api/.dev.vars` on the development machine, which is never 
 ## Added in 2.6
 
 `property.ready_to_publish` is a notice inside the workspace only, to those who hold `listing.publish` for the area, when a property becomes verified. It sends no message.
+
+## Added in 2.8
+
+`viewing_confirmed` (template `madar_viewing_confirmed`) carries the date, the time, the meeting point and the attendance code. The code is added when the message is handed to the sender and is not stored with it. The message expires at the viewing time, and a queued one is dropped when the viewing changes or is cancelled. It counts as asked for, so it is sent after "إيقاف" too (D-45). No message tells the client of a cancellation. The owner message is not built (D-57). The template has not been submitted to Meta (D-58).
 
 ## Added in 2.7
 

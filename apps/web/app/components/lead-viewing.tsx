@@ -1,0 +1,279 @@
+'use client';
+import {
+  type Lead,
+  leadViewings,
+  VIEWING_CANCEL_REASONS,
+  type Viewing,
+  viewingChanged,
+} from '@madar/contracts';
+import {
+  Button,
+  Notice,
+  Panel,
+  SelectField,
+  StatusTag,
+  TextField,
+  formatDate,
+  useLang,
+  useToast,
+} from '@madar/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { useWords } from '../i18n/words';
+import { api } from '../lib/api';
+import { Failure } from './form-parts';
+import { cairoDayOf, cairoTimeOf } from './viewing-text';
+
+/** The viewings of one request: the next one, what to do about it, and the ones before. */
+export function LeadViewing({ lead: l }: { lead: Lead }) {
+  const { viewings: words } = useWords();
+  const lang = useLang();
+  const { data, error } = useQuery({
+    queryKey: ['lead', l.id, 'viewings'],
+    queryFn: () => api('GET', `/leads/${l.id}/viewings`, leadViewings),
+  });
+  if (!data) return error && <Failure error={error} />;
+  const open = data.viewings.find((v) => v.state === 'scheduled');
+  const past = data.viewings.filter((v) => v.state !== 'scheduled');
+  if (!open && past.length === 0 && !data.can.schedule) return null;
+  return (
+    <Panel title={words.viewing}>
+      <div className="flex flex-col gap-4">
+        {open && <Open viewing={open} lead={l} can={data.can} />}
+        {!open && data.can.schedule && <Schedule lead={l} needsListing={data.can.needsListing} />}
+        {past.length > 0 && (
+          <ul className="divide-y divide-line">
+            {past.map((v) => (
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>{formatDate(v.startsAt, lang, 'time')}</span>
+                <StatusTag tone={v.state === 'attended' ? 'success' : 'neutral'}>
+                  {words.states[v.state]}
+                  {v.cancelReason && ` — ${words.reasons[v.cancelReason]}`}
+                </StatusTag>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function useCommand(leadId: string) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const { viewings: words } = useWords();
+  return useMutation({
+    mutationFn: ({ path, body }: { path: string; body: unknown }) =>
+      api('POST', path, viewingChanged, body),
+    // A wrong code changes what is shown too: one try fewer.
+    onSettled: () =>
+      Promise.all(
+        [['lead', leadId], ['leads'], ['viewings']].map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ),
+      ),
+    onSuccess: () => toast(words.saved),
+  });
+}
+
+function CommandForm({
+  action,
+  command,
+  path,
+  body,
+  primary,
+  children,
+}: {
+  action: string;
+  command: ReturnType<typeof useCommand>;
+  path: string;
+  body: (data: Record<string, string>) => unknown;
+  primary?: boolean;
+  children: ReactNode;
+}) {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    command.mutate({ path, body: body(data) }, { onSuccess: () => form.reset() });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      {children}
+      <div>
+        <Button
+          type="submit"
+          size="sm"
+          loading={command.isPending}
+          {...(primary && { variant: 'primary' as const })}
+        >
+          {action}
+        </Button>
+      </div>
+      <Failure error={command.error} />
+    </form>
+  );
+}
+
+/** The time is what a clock in Cairo shows. */
+function When({ viewing }: { viewing?: Viewing }) {
+  const { viewings: words } = useWords();
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField
+          label={words.date}
+          type="date"
+          name="date"
+          min={cairoDayOf(new Date())}
+          defaultValue={viewing ? cairoDayOf(viewing.startsAt) : ''}
+          required
+        />
+        <TextField
+          label={words.time}
+          type="time"
+          name="time"
+          defaultValue={viewing ? cairoTimeOf(viewing.startsAt) : ''}
+          required
+        />
+      </div>
+      <TextField
+        label={words.meetingPoint}
+        hint={words.meetingPointHint}
+        name="meetingPoint"
+        defaultValue={viewing?.meetingPoint ?? ''}
+        minLength={3}
+        required
+      />
+    </>
+  );
+}
+
+function Schedule({ lead: l, needsListing }: { lead: Lead; needsListing: boolean }) {
+  const { viewings: words } = useWords();
+  const command = useCommand(l.id);
+  return (
+    <CommandForm
+      action={words.schedule}
+      command={command}
+      primary
+      path={`/leads/${l.id}/viewings`}
+      body={(d) => ({
+        date: d.date,
+        time: d.time,
+        meetingPoint: d.meetingPoint,
+        listingRef: d.listingRef?.trim() || null,
+      })}
+    >
+      {needsListing && (
+        <TextField
+          label={words.listingRef}
+          hint={words.listingRefHint}
+          name="listingRef"
+          dir="ltr"
+          required
+        />
+      )}
+      <When />
+    </CommandForm>
+  );
+}
+
+function Open({
+  viewing: v,
+  lead: l,
+  can,
+}: {
+  viewing: Viewing;
+  lead: Lead;
+  can: { change: boolean; attend: boolean };
+}) {
+  const { viewings: words, join } = useWords();
+  const lang = useLang();
+  const attend = useCommand(l.id);
+  const change = useCommand(l.id);
+  const cancel = useCommand(l.id);
+  // Holds the version being edited, so that saving closes the form.
+  const [editing, setEditing] = useState(0);
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="font-semibold">{formatDate(v.startsAt, lang, 'time')}</p>
+        <p className="text-caption text-muted">{[v.property, v.meetingPoint].join(join)}</p>
+      </div>
+      {!v.listed && <Notice tone="warning" title={words.unlisted} />}
+      {can.attend &&
+        (v.ack !== 'completed' ? (
+          // BR-17: says why it is locked, and who can unlock it.
+          <Notice tone="warning" title={words.locked}>
+            <p>{words.lockedHint}</p>
+          </Notice>
+        ) : !v.due ? (
+          <p className="text-caption text-muted">{words.opensOnDay}</p>
+        ) : v.triesLeft === 0 ? (
+          <Notice tone="danger" title={words.codeLocked} />
+        ) : (
+          <CommandForm
+            action={words.attend}
+            command={attend}
+            primary
+            path={`/viewings/${v.id}/attendance`}
+            body={(d) => ({ code: d.code })}
+          >
+            <TextField
+              label={words.code}
+              hint={words.tries(v.triesLeft)}
+              name="code"
+              inputMode="numeric"
+              autoComplete="off"
+              dir="ltr"
+              required
+            />
+          </CommandForm>
+        ))}
+      {can.change &&
+        (editing === v.version ? (
+          <CommandForm
+            action={words.saveChange}
+            command={change}
+            path={`/viewings/${v.id}/change`}
+            body={(d) => ({
+              version: v.version,
+              date: d.date,
+              time: d.time,
+              meetingPoint: d.meetingPoint,
+            })}
+          >
+            <When viewing={v} />
+          </CommandForm>
+        ) : (
+          <div>
+            <Button size="sm" onClick={() => setEditing(v.version)}>
+              {words.change}
+            </Button>
+          </div>
+        ))}
+      {can.change && (
+        <CommandForm
+          action={words.cancel}
+          command={cancel}
+          path={`/viewings/${v.id}/cancel`}
+          body={(d) => ({ version: v.version, reason: d.reason, note: d.note?.trim() || null })}
+        >
+          <SelectField
+            label={words.cancelReason}
+            name="reason"
+            // Never preselected: the reason has to be the person's own choice (D-40).
+            required
+            options={[
+              { value: '', label: words.chooseReason },
+              ...VIEWING_CANCEL_REASONS.map((value) => ({ value, label: words.reasons[value] })),
+            ]}
+          />
+          <TextField label={words.note} name="note" />
+        </CommandForm>
+      )}
+    </div>
+  );
+}

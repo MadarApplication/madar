@@ -58,6 +58,8 @@
 
 Moving between pages does not load the site again. The state of a list lives in the address, so "back" brings a filtered list as it was.
 
+**Added in 2.8:** `/viewings` for the team.
+
 **Added in 2.7:** `/inbox` and `/inbox/{id}` for the team; `/request` and the viewing form on a listing page for visitors.
 
 ## 4. Home screens answer "what must I do now?"
@@ -97,6 +99,8 @@ Net and gross amounts are always labelled. Zero data shows "لسه مفيش بي
 **Request.** The table and the board are two views of the same requests, and the address keeps which one. Opening a request keeps the list beside it. The next step is one button, and when it is blocked the same place says why and offers what unblocks it. Example: "attendance" with a pending acknowledgment offers to complete it (BR-17). A call, a WhatsApp message, a visit or a note is logged from the same place, with the next follow-up, and does not change the stage.
 
 **Viewings.** What waits comes first: past viewings without attendance, and today's viewings whose acknowledgment is still pending (BR-17). Then the week with a count on each day, and the chosen day, or the whole week at once. A viewing opens beside them.
+
+**As built in 2.8:** a viewing opens its request's page, where it is set, changed, cancelled and attended. The home page of the team does not list today's viewings.
 
 **Deal page.** The record header has the evidence ring, the stage, the contract value and one next step. Then: agreement, contract versions, commission lines, receipts, costs, history. Only the next valid action is a primary button. When the person may not take it, the same place names the missing condition and who can supply it.
 

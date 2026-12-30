@@ -202,6 +202,12 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /public/requests': 'public',
   'GET /leads': 'lead.read',
   'GET /leads/{id}': 'lead.read',
+  'GET /viewings': 'viewing.schedule',
+  'GET /leads/{id}/viewings': 'lead.read',
+  'POST /leads/{id}/viewings': 'viewing.schedule',
+  'POST /viewings/{id}/change': 'viewing.schedule',
+  'POST /viewings/{id}/cancel': 'viewing.schedule',
+  'POST /viewings/{id}/attendance': 'attendance.record',
   'POST /leads': 'lead.write',
   'POST /leads/{id}/activities': 'lead.write',
   'POST /leads/{id}/close': 'lead.write',
@@ -288,6 +294,20 @@ const BODIES: Record<string, unknown> = {
   'POST /leads/{id}/close': { version: 1, reason: 'other', note: null },
   'POST /leads/{id}/qualify': { version: 1, note: null },
   'POST /leads/{id}/assign': { staffId: NOBODY },
+  'POST /leads/{id}/viewings': {
+    date: '2030-01-01',
+    time: '10:00',
+    meetingPoint: 'DEMO square',
+    listingRef: null,
+  },
+  'POST /viewings/{id}/change': {
+    version: 1,
+    date: '2030-01-01',
+    time: '10:00',
+    meetingPoint: 'DEMO square',
+  },
+  'POST /viewings/{id}/cancel': { version: 1, reason: 'other', note: null },
+  'POST /viewings/{id}/attendance': { code: '123456' },
   'POST /leads/{id}/acknowledgment/complete': { method: 'paper', note: 'DEMO' },
   'POST /leads/{id}/prior-knowledge': { accept: true, reason: 'DEMO' },
   'POST /staff/{id}/hand-over': { to: NOBODY },
@@ -327,7 +347,12 @@ describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
     for (const [endpoint, access] of Object.entries(ACCESS)) {
       if (access === 'public' || access === 'self') continue;
       const [method, path] = endpoint.split(' ') as [string, string];
-      const query = endpoint === 'POST /listings/{id}/photos' ? `?documentId=${NOBODY}` : '';
+      const query =
+        endpoint === 'POST /listings/{id}/photos'
+          ? `?documentId=${NOBODY}`
+          : endpoint === 'GET /viewings'
+            ? '?from=2030-01-01'
+            : '';
       const target = path.replaceAll(/\{\w+\}/g, NOBODY) + query;
       const body =
         endpoint === 'POST /properties'

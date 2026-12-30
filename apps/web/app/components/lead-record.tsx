@@ -33,6 +33,7 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
 import { Failure } from './form-parts';
+import { LeadViewing } from './lead-viewing';
 import { listingTitle } from './public-listing-text';
 import { localPhone } from './staff-view';
 
@@ -140,6 +141,7 @@ function Record({ lead: l }: { lead: Lead }) {
           <div className="flex min-w-0 flex-col gap-4">
             {l.listing && <Evidence lead={l} />}
             {l.priorKnowledge && <Claim lead={l} />}
+            <LeadViewing lead={l} />
             <History lead={l} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
@@ -392,7 +394,11 @@ function Actions({ lead: l }: { lead: Lead }) {
             <SelectField
               label={words.closeReason}
               name="reason"
-              options={CLOSE_REASONS.map((value) => ({ value, label: words.reasons[value] }))}
+              required
+              options={[
+                { value: '', label: words.chooseReason },
+                ...CLOSE_REASONS.map((value) => ({ value, label: words.reasons[value] })),
+              ]}
             />
             <TextField label={words.note} name="note" />
           </SmallForm>

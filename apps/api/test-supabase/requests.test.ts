@@ -153,3 +153,39 @@ it('protects a client who asks twice at once and then agrees (BR-13, BR-50)', as
     acknowledgment: { method: 'whatsapp_reply' },
   });
 });
+
+it('records one attendance when the right code is sent twice at once (BR-18)', async () => {
+  const page = await hoda.call<{ leads: { id: string }[] }>('GET', '/leads');
+  const id = page.data.leads[0]!.id;
+  const version = async () => (await hoda.call<Lead>('GET', `/leads/${id}`)).data.version;
+  await hoda.call('POST', `/leads/${id}/activities`, { kind: 'call', body: null, followUp: null });
+  await hoda.call('POST', `/leads/${id}/qualify`, { version: await version(), note: null });
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(
+    Date.now() + 86_400_000,
+  );
+  const set = await hoda.call<{ id: string }>('POST', `/leads/${id}/viewings`, {
+    date: tomorrow,
+    time: '11:00',
+    meetingPoint: 'DEMO square',
+    listingRef: null,
+  });
+  expect(set.status, logs.join('\n')).toBe(200);
+  // The day of the viewing comes, and the client reads the code from the message.
+  sql(
+    `update app.viewings set starts_at = now() - interval '1 minute' where id = '${set.data.id}';`,
+  );
+  const code = /\d{6}/.exec(
+    sql(`select 'code=' || code from app.viewing_codes where viewing_id = '${set.data.id}';`)
+      .toString()
+      .split('code=')[1]!,
+  )![0];
+  const both = await Promise.all(
+    [code, code].map((typed) =>
+      hoda.call('POST', `/viewings/${set.data.id}/attendance`, { code: typed }),
+    ),
+  );
+  expect(both.map((r) => r.status).sort(), logs.join('\n')).toEqual([200, 409]);
+  sql(`do $$ begin
+    if (select count(*) from app.attendance_records where viewing_id = '${set.data.id}') <> 1
+      then raise exception 'expected one attendance record'; end if; end $$;`);
+});
