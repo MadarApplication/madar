@@ -197,6 +197,10 @@ export function FirstPayment({ deal: d }: { deal: Deal }) {
       <div className="flex flex-col gap-3">
         {d.payment ? (
           <>
+            <p>
+              <Money piastres={d.payment.amount} /> ·{' '}
+              <DateText value={d.payment.paidOn} as="date" />
+            </p>
             <p className="text-caption text-muted">
               {d.payment.by} · <DateText value={d.payment.at} as="time" />
             </p>
@@ -225,8 +229,21 @@ function AddPayment({ deal: d }: { deal: Deal }) {
       </div>
     );
   }
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    send.mutate({
+      path: '/payment-proof',
+      body: {
+        version: d.version,
+        documentId: paper?.id,
+        amount: readPounds(form.get('amount') as string) ?? '',
+        paidOn: form.get('paidOn'),
+      },
+    });
+  };
   return (
-    <div className="flex flex-col gap-3">
+    <form onSubmit={save} className="flex flex-col gap-3">
       <DocumentSlot
         recordType="deal"
         recordId={d.id}
@@ -234,24 +251,21 @@ function AddPayment({ deal: d }: { deal: Deal }) {
         document={paper}
         onChange={setPaper}
       />
+      <TextField label={words.paymentAmount} name="amount" inputMode="decimal" required />
+      <TextField label={words.paidOn} name="paidOn" type="date" required />
       <div>
         <Button
+          type="submit"
           variant="primary"
           size="sm"
           loading={send.isPending}
           disabled={paper?.state !== 'available'}
-          onClick={() =>
-            send.mutate({
-              path: '/payment-proof',
-              body: { version: d.version, documentId: paper?.id },
-            })
-          }
         >
           {words.savePayment}
         </Button>
       </div>
       <Failure error={send.error} />
-    </div>
+    </form>
   );
 }
 

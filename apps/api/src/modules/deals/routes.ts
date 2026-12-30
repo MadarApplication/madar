@@ -71,6 +71,8 @@ export const dealRoutes = createRouter()
         p_deal: c.req.valid('param').id,
         p_version: c.req.valid('json').version,
         p_document: c.req.valid('json').documentId,
+        p_amount: c.req.valid('json').amount,
+        p_paid_on: c.req.valid('json').paidOn,
       }),
   )
   .openapi(

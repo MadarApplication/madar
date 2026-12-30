@@ -1906,7 +1906,8 @@ describe('requests, the acknowledgment and protection', () => {
       };
       const payment = async (id: string) => {
         const paper_ = await dealPaper(id, 'payment_proof');
-        return call(sara, 'record_payment_proof', id, (await full(id)).version, paper_.id);
+        const version = (await full(id)).version;
+        return call(sara, 'record_payment_proof', id, version, paper_.id, '1000000', inDays(0));
       };
       const confirm = async (id: string, who = hoda, version?: string) => {
         const view = await full(id, who);
@@ -1981,9 +1982,33 @@ describe('requests, the acknowledgment and protection', () => {
           await staffId(sara),
         ]);
         expect((await confirm(made.deal, noha)).code).toBe('TWO_PERSON_RULE');
+        // D-78: nor can whoever checked a value, or is credited on the deal.
+        const credit = (to: string | null) =>
+          db.admin(`update app.deal_parties set closer_staff_id = $2 where deal_id = $1`, [
+            made.deal,
+            to,
+          ]);
+        await credit(await staffId(ramy));
+        expect((await full(made.deal, ramy)).can.confirmBlock).toBe('credited');
+        expect((await confirm(made.deal, ramy)).code).toBe('TWO_PERSON_RULE');
+        await credit(null);
         expect((await full(made.deal, ramy)).can).toMatchObject({ confirm: true });
         expect(await confirm(made.deal, ramy)).toMatchObject({ ok: true });
         expect((await end(made.deal)).code).toBe('INVALID_TRANSITION');
+        // D-81: the request is won.
+        const lead = await db.admin(
+          `select l.stage, l.close_reason from app.leads l join app.deals d on d.lead_id = l.id
+           where d.id = $1`,
+          [made.deal],
+        );
+        expect(lead).toEqual([{ stage: 'closed', close_reason: 'won' }]);
+      });
+
+      it('D-78: is not confirmed by whoever checked the value on the contract', async () => {
+        const made = await documented('hall');
+        expect(await contract(made.deal, {}, noha)).toMatchObject({ ok: true });
+        expect((await full(made.deal, noha)).can.confirmBlock).toBe('reviewed_value');
+        expect((await confirm(made.deal, noha)).code).toBe('TWO_PERSON_RULE');
       });
 
       it('BR-59: keeps a lease held until its end, then frees it with no one doing anything', async () => {

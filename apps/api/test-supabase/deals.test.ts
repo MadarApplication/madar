@@ -196,6 +196,8 @@ async function documented() {
     noha.call('POST', `/deals/${id}/payment-proof`, {
       version: (await view(id)).version,
       documentId: proof,
+      amount: '1000000',
+      paidOn: today(),
     }),
   );
   return { ...made, deal: id };

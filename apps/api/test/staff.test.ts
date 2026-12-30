@@ -368,7 +368,12 @@ const BODIES: Record<string, unknown> = {
     endsOn: null,
     sessionNote: null,
   },
-  'POST /deals/{id}/payment-proof': { version: 1, documentId: NOBODY },
+  'POST /deals/{id}/payment-proof': {
+    version: 1,
+    documentId: NOBODY,
+    amount: '1',
+    paidOn: '2026-01-01',
+  },
   'POST /deals/{id}/confirm-completion': { version: 1, contractVersionId: NOBODY },
   'POST /deals/{id}/early-termination': { version: 1, on: '2027-01-01', reason: 'DEMO left' },
   'POST /deals/{id}/move-to-documentation': { version: 1 },
