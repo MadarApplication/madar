@@ -4,6 +4,8 @@ Built on 29 December 2026 on the branch `feat/2.7-requests`, on the development 
 
 Nothing was created or changed in Cloudflare, Supabase or Meta, and no message was sent to anyone. Every person in the tests and screens is invented.
 
+> **Correction, 30 December 2026 (found in 2.5):** `test:supabase` did not run the `properties`, `listings` or `requests` files, so what this report says CI proved on a real Supabase with those files was not run at the time. They run since [29](29-module-2.5-report.md), and the rules held.
+
 ## 1. Completed work
 
 - **A visitor can ask to see a property.** The commission is on the screen before the button. The request is saved with a temporary protection and a WhatsApp message is queued.

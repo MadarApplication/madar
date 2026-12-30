@@ -72,6 +72,13 @@ describe('a listing on the real services', () => {
     const visitor = browser(PUBLIC);
     const picture = () => visitor.call('GET', `/public/photos/${added.data.id}`);
     expect((await picture()).status).toBe(404);
+    // BR-70: a spoken answer is enough to advertise, and gives no commission from the owner.
+    const answered = await noha.call('POST', `/properties/${id}/owner-consent/record`, {
+      operation: 'rent',
+      answer: 'verbal',
+      note: 'DEMO call',
+    });
+    expect(answered.status, logs.join('\n')).toBe(200);
     const publish = { version: (await listing()).version, ownerAgreed: true };
     const published = await noha.call('POST', `/listings/${listingId}/publish`, publish);
     expect(published.status, logs.join('\n')).toBe(200);

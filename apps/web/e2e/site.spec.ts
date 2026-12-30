@@ -1237,6 +1237,22 @@ test('a listing goes public with its photo, and leaves when it is paused', async
     .toBeGreaterThan(0);
   await shot(staff, 'staff-listing', 'العرض على الموقع');
 
+  // BR-70: nothing is advertised before the owner's answer is recorded.
+  await expect(staff.getByText('مفيش رد من المالك متسجل')).toBeVisible();
+  await staff.getByRole('button', { name: 'ابعت للمالك' }).click();
+  await expect(staff.getByText('اتبعتت ومستنية رد المالك')).toBeVisible();
+  await staff.getByRole('button', { name: 'سجّل رد بالتليفون' }).click();
+  const answer = staff.getByRole('dialog');
+  await answer.getByRole('button', { name: 'سجّل', exact: true }).click();
+  await expect(answer.locator('[aria-invalid="true"]')).toHaveCount(2);
+  await answer.getByLabel('رد المالك').selectOption('verbal');
+  await answer.getByLabel('اللي حصل').fill('وافق في مكالمة تجربة');
+  await expectAccessible(staff);
+  await answer.getByRole('button', { name: 'سجّل', exact: true }).click();
+  await expect(staff.getByText('بالكلام بس')).toBeVisible();
+  await expect(staff.getByText('مفيش رد من المالك متسجل')).toHaveCount(0);
+  await shot(staff, 'staff-consent', 'موافقة المالك');
+
   await staff.getByRole('button', { name: 'انشر', exact: true }).click();
   const confirmation = staff.getByRole('dialog');
   await expect(confirmation.getByRole('button', { name: 'انشر', exact: true })).toBeDisabled();

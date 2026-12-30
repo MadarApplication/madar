@@ -58,7 +58,7 @@ describe('the audit log', () => {
   it('has words for every action that the database writes', () => {
     // Permissions, tables and alerts look the same, but are never written to the log.
     const permissions =
-      /(?:has_permission|allowed_in|staff_with|may_see_lead|permission_scope)\('[^']+'|(?<=, p_(?:lead|viewing), )'[a-z_.]+'|permission = '[a-z_.]+'|(?:then|else) 'property\.review_\w+'|'property\.source_approve'|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'/g;
+      /(?:has_permission|allowed_in|staff_with|may_see_lead|permission_scope)\('[^']+'|(?<=, p_(?:lead|viewing), )'[a-z_.]+'|permission = '[a-z_.]+'|(?:then|else) 'property\.review_\w+'|'property\.source_approve'|\('[a-z._]+',\s*'\{|hashtextextended\('[^']+'|(?<=refuse_consent_command\('[a-z_.]+', p_property, )'[a-z_.]+'/g;
     const actions = sql
       .replace(permissions, '')
       .matchAll(/'((?!app\.|request\.|alert\.|queue\.)[a-z_]+\.[a-z_]+)'/g);
@@ -71,7 +71,12 @@ describe('the audit log', () => {
   });
   it('has words for every notice that the database sends', () => {
     const sent = [...sql.matchAll(/app\.notify\(([^;]*);/g)].flatMap((m) =>
-      [...m[1]!.matchAll(/'((?:property|source|document)\.[a-z_]+)'/g)].map((n) => n[1]!),
+      [
+        ...m[1]!
+          // Who is told is named by a permission, which looks like a kind of notice.
+          .replace(/staff_with\('[^']+'/g, '')
+          .matchAll(/'((?:property|source|document|consent|agreement|representation)\.[a-z_]+)'/g),
+      ].map((n) => n[1]!),
     );
     const alerts = [...sql.matchAll(/app\.emit\('(alert\.[a-z_]+)'/g)].map((m) => m[1]!);
     const kinds = [...sent, ...alerts].filter((k) => !/^property\.review_|source_approve/.test(k));

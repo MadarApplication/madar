@@ -402,6 +402,7 @@ function useDetail() {
       ...properties.sources,
       ...properties.states,
       ...properties.operations,
+      ...audit.answers,
       approve: properties.approveDo,
       return: properties.sendBackDo,
     };

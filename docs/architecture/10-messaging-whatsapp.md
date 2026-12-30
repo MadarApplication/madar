@@ -47,7 +47,7 @@ So a WhatsApp message cannot hold the code and the disclosure together. Design, 
 | Owner consent | **Terms with «موافق» and «مش موافق» buttons, no code** |
 | Pending ACK | Same disclosure with «موافق» (BR-50) |
 
-Before D-43 this was the fallback, and SMS carried code, rate and link together. Now it is the main way, so L-02 (is this reply enough evidence?) has to be answered before 2.5.
+Before D-43 this was the fallback, and SMS carried code, rate and link together. Now it is the main way, so L-02 (is this reply enough evidence?) has to be answered before go-live. Module 2.5 was built on this design first (30 December 2026).
 
 The reply is accepted as evidence only if it comes from the same number **and** refers to that exact disclosure message (by button payload or quoted message ID). A bare "موافق" with no reference goes to a coordinator, because it could answer something else.
 

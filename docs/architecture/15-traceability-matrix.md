@@ -42,7 +42,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-32 | `account_roles`<br>`role_verifications` | identity; properties | `POST /broker/properties` | verified broker | BR-PORTAL | AT-32 | R2 |
 | BR-33 | `prospects`<br>`properties` | prospects | `POST /public/referrals`<br>`GET /prospects` | public; lead.read | PUB-REFER | AT-33 | R1 |
 | BR-34 | `prospects`<br>`role_verifications`<br>`representations` | prospects | none: no referrer payout path exists | absence test | PUB-REFER | AT-34 | R1 |
-| BR-35 | `representations`<br>`otp_challenges` | agreements | `POST /representations` | agreement.manage | BR-PORTAL<br>ST-PROPERTIES | AT-35 | R2; entered by staff R1 |
+| BR-35 | `representations` | consent | `POST /properties/{id}/representations` | agreement.manage | ST-PROPERTIES | AT-35 | R2; entered by staff R1 |
 | BR-36 | `offers`<br>`leads` | deals | `POST /leads/{id}/offers` | seeker or owner; broker refused | BR-PORTAL | AT-36 | R2; offers R3 |
 | BR-37 | `audit_log` | audit | `GET /audit` | audit.read; no write grants | ST-AUDIT | AT-37 | R1 |
 | BR-38 | `acknowledgments`<br>`attendance_records`<br>`documents`<br>`receipts` | documents; protection | none: no edit or delete endpoint exists | absence test; insert-only triggers | ST-DEALS | AT-38 | R1 |
@@ -76,9 +76,9 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-66 | `otp_sends`<br>`messages` | identity; messaging: within_budget | `POST /otp/send` | public, rate limited | PUB-LOGIN | AT-66, S8 | R1 |
 | BR-67 | `documents`<br>`document_uploads`<br>`document_scans` | documents | `POST /documents/uploads`<br>`POST /documents/{id}/finalize`<br>`GET /documents/{id}`<br>`GET /documents/{id}/url` | self + target record permission | ST-PROPERTIES<br>ST-DEALS | AT-67, S10 | R1 |
 | BR-68 | `staff`<br>`accounts` | identity | `POST /staff/session/totp` | staff, aal2 | ST-LOGIN | AT-68 | R1 |
-| BR-69 | `agreements`<br>`agreement_events`<br>`owner_consents`<br>`otp_challenges` | agreements | `POST /properties/{id}/owner-consent/send`<br>`POST /properties/{id}/owner-consent/verify` | consent.request | ST-CONSENT | AT-69, T20, T21 | R1 |
+| BR-69 | `agreements`<br>`agreement_events`<br>`owner_consents` | consent | `POST /properties/{id}/owner-consent/send`, WhatsApp webhook | consent.request | ST-CONSENT | AT-69, T20, T21 | R1 |
 | BR-70 | `owner_consents`<br>`agreements` | agreements | `POST /properties/{id}/owner-consent/record` | consent.request | ST-CONSENT | AT-70, T22 | R1 |
-| BR-71 | `agreements`<br>`agreement_events` | agreements: expiry job | `POST /agreements/{id}/revoke` | agreement.manage | ST-CONSENT | AT-71 | R1 |
+| BR-71 | `agreements`<br>`agreement_events` | consent: expiry job, reply | `POST /properties/{id}/agreements/{agreementId}/end` | agreement.manage | ST-CONSENT | AT-71 | R1 |
 | BR-72 | `staff_roles`<br>`staff_areas`<br>`properties` | identity; properties | `POST /properties`<br>`PATCH /properties/{id}` | property.create, property.update; area scope | ST-COLLECT | AT-72, T19, T23 | R1 |
 | BR-73 | `properties`<br>`property_reviews` | properties: review_property | `POST /properties/{id}/submit`<br>`POST /properties/{id}/reviews` | property.create; property.review_first, property.review_second; not the adder | ST-REVIEW | AT-73, T19, T24 | R1 |
 | BR-74 | `properties`<br>`property_source_changes` | properties | `POST /properties/{id}/source-changes`<br>`POST /source-changes/{id}/decide` | property.update; property.source_approve (different people) | ST-PROPERTIES | AT-74 | R1 |
@@ -101,6 +101,14 @@ RLS applies to every table listed; the authorization column shows the additional
 |---|---|
 | BR-29, BR-30, BR-58, BR-72 | `supabase/tests/properties.test.ts` (listings), `apps/api/test/listings.test.ts`, `apps/api/test-supabase/listings.test.ts`, `apps/web/e2e/site.spec.ts` |
 | BR-49 | `apps/web/app/(public)/listings/[slug]/page.tsx`; the wording has no test of its own |
+
+## Where 2.5 proves its rules
+
+| Rule | Tests |
+|---|---|
+| BR-35, BR-10, BR-69, BR-70, BR-71, D-57, T-07 | `supabase/tests/properties.test.ts` (owner consent) |
+| BR-69 through a signed webhook on real Supabase | `apps/api/test-supabase/requests.test.ts` |
+| The screens | `apps/web/e2e/site.spec.ts` (a listing goes public) |
 
 ## Where 2.9 proves its rules
 

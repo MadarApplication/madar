@@ -148,6 +148,7 @@ erDiagram
 | `agreement_events` | — | I | Evidence: exact text, phone, time, channel, code or reply; revoke; void |
 | `representations` | REP | S | Broker, owner, property, confirmation, expiry |
 | `broker_terms` | BT | S | Broker, property or request, fee type, rate, accepted by and at, state |
+| `owner_checks` | — | I | A reviewer's call to the owner (T-07). Added in 2.5. `owner_consents` also covers verbal and refused; `messages.type_version` records the text version (BR-48) |
 | `site_access` | ACC-S | S | Person, days, hours, expiry, active (R2) |
 | `site_access_logs` | — | I | Use of access |
 | `availability_checks` | — | S | Due, assigned to, result (BR-60, 76) |

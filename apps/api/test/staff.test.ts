@@ -187,6 +187,15 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /properties/{id}/reviews': ['property.review_first', 'property.review_second'],
   'POST /properties/{id}/source-changes': 'property.update',
   'POST /source-changes/{id}/decide': 'property.source_approve',
+  'GET /properties/{id}/consent': ['property.update', 'property.source_approve'],
+  'POST /properties/{id}/owner-consent/send': 'consent.request',
+  'POST /properties/{id}/owner-consent/record': 'consent.request',
+  'POST /properties/{id}/agreements': 'agreement.manage',
+  'POST /properties/{id}/agreements/{agreementId}/end': 'agreement.manage',
+  'POST /properties/{id}/representations': 'agreement.manage',
+  'POST /properties/{id}/broker-terms': 'agreement.manage',
+  'POST /properties/{id}/broker-terms/{termsId}/withdraw': 'agreement.manage',
+  'POST /properties/{id}/owner-checks': ['property.review_first', 'property.review_second'],
   'GET /properties/{id}/listings': ['property.update', 'property.source_approve'],
   'POST /properties/{id}/listings': 'property.update',
   'POST /listings/{id}/price': 'property.update',
@@ -328,6 +337,31 @@ const BODIES: Record<string, unknown> = {
   'POST /leads/{id}/acknowledgment/complete': { method: 'paper', note: 'DEMO' },
   'POST /leads/{id}/prior-knowledge': { accept: true, reason: 'DEMO' },
   'POST /staff/{id}/hand-over': { to: NOBODY },
+  'POST /properties/{id}/owner-consent/send': { operation: 'sale' },
+  'POST /properties/{id}/owner-consent/record': {
+    operation: 'sale',
+    answer: 'verbal',
+    note: 'DEMO',
+  },
+  'POST /properties/{id}/agreements': {
+    operation: 'sale',
+    documentId: NOBODY,
+    rate: '1.25',
+    endsOn: '2030-01-01',
+    allProperties: false,
+  },
+  'POST /properties/{id}/agreements/{agreementId}/end': { kind: 'revoked', reason: 'DEMO' },
+  'POST /properties/{id}/representations': {
+    name: 'DEMO',
+    phone: '+201000000999',
+    registrationNo: 'DEMO',
+  },
+  'POST /properties/{id}/broker-terms': {
+    representationId: NOBODY,
+    acceptedBy: 'DEMO',
+    evidence: 'DEMO',
+  },
+  'POST /properties/{id}/owner-checks': { confirmed: true, note: null },
 };
 
 describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {

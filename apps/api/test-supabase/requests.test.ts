@@ -59,6 +59,18 @@ beforeAll(async () => {
   });
   const listing = async () =>
     (await noha.call<PropertyListings>('GET', `/properties/${id}/listings`)).data.listings[0]!;
+  // BR-69: the owner is asked, and answers «موافق» from their own number.
+  const sentConsent = await noha.call('POST', `/properties/${id}/owner-consent/send`, {
+    operation: 'rent',
+  });
+  expect(sentConsent.status, logs.join('\n')).toBe(200);
+  const consentMessage = `wamid.consent-${id}`;
+  sql(`update app.messages set provider_id = '${consentMessage}'
+       where record_id = '${id}' and type = 'owner_consent';`);
+  await answer('+201100000001', consentMessage);
+  sql(`do $$ begin
+    if app.consent_state('${id}', 'rent') <> 'agreed' then raise exception 'no agreement'; end if;
+    end $$;`);
   const { id: listingId, version: seen } = await listing();
   const published = await noha.call('POST', `/listings/${listingId}/publish`, {
     version: seen,
@@ -215,6 +227,6 @@ it('gives one number to one referrer when two name it at once (BR-33)', async ()
     `select string_agg('state=' || state, ',' order by state) from app.prospects
      where owner_phone = '${owner}' or first_ref = (
        select ref_no from app.prospects where owner_phone = '${owner}')`,
-  );
+  ).toString();
   expect(states).toContain('state=duplicate,state=new');
 });

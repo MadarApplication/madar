@@ -2,6 +2,8 @@
 
 Built on 30 December 2026 on the branch `feat/2.8-viewings`, on the development machine only. **Approved by the owner on 30 December 2026, with D-56 to D-59.**
 
+> **Correction, 30 December 2026 (found in 2.5):** `test:supabase` did not run the `properties`, `listings` or `requests` files, so what this report says CI proved on a real Supabase with those files was not run at the time. They run since [29](29-module-2.5-report.md), and the rules held.
+
 ## 1. Completed work
 
 - A coordinator sets a viewing for a qualified request: date, time in Cairo, and a public meeting point.

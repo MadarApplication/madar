@@ -39,6 +39,7 @@ export async function everyMinute(tools: JobTools, queue: Queue<QueuedMessage>) 
     messages: () => db.asService('sweep_messages'),
     codes: () => db.asService('purge_expired_otp'),
     protections: () => db.asService('sweep_protections'),
+    agreements: () => db.asService('sweep_agreements'),
     scans: async () => {
       const waiting = await db.asService<{ id: string; sha256: string }[]>('documents_to_scan');
       for (const document of waiting) {

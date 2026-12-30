@@ -4,6 +4,8 @@ Built on 29 December 2026 on the branch `feat/2.4-properties`, on the developmen
 
 Nothing was created or changed in Cloudflare, Supabase or Meta. All properties, people and papers in the tests and previews are invented and marked "تجربة".
 
+> **Correction, 30 December 2026 (found in 2.5):** `test:supabase` did not run the `properties`, `listings` or `requests` files, so what this report says CI proved on a real Supabase with those files was not run at the time. They run since [29](29-module-2.5-report.md), and the rules held.
+
 ## 1. Completed work
 
 - **A property from the field to verified.** A collector adds it on a phone as a draft. The team completes the details and uploads the papers. It is then checked by a system reviewer and by a sales manager, who must be two different people.

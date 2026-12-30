@@ -131,7 +131,7 @@ describe('through the Data API', () => {
     const { id } = (await addProperty(noha)).data;
     // Mona was given no area.
     expect((await mona.call('GET', `/properties/${id}`)).status).toBe(404);
-    expect((await addProperty(mona)).code).toBe('FORBIDDEN');
+    await expect(addProperty(mona)).rejects.toThrow('FORBIDDEN');
   });
 
   it('T19, T23: shows no table of properties to a staff member who goes around our API', () => {

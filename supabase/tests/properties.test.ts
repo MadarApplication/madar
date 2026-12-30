@@ -708,7 +708,11 @@ async function verified(change: object = {}) {
 /** A verified property with a listing of its one offer, ready to publish. */
 async function drafted(change: object = {}) {
   const id = await verified(change);
-  const scope = (await read(id)).scopes[0]!.id;
+  const { id: scope, operation } = (await read(id)).scopes[0]!;
+  // Nothing is advertised without the owner's recorded answer (BR-70).
+  expect(
+    await call(noha, 'record_owner_answer', id, operation, 'verbal', 'DEMO call'),
+  ).toMatchObject({ ok: true });
   expect(await call(noha, 'create_listing', id, scope)).toMatchObject({ ok: true });
   return { id, scope, listing: (await one(id)).id };
 }
@@ -728,6 +732,9 @@ describe('listings', () => {
     const { id, scope, listing } = await drafted();
     expect((await call(noha, 'create_listing', id, scope)).code).toBe('LISTING_EXISTS');
     expect((await publish(mona, id)).code).toBe('FORBIDDEN');
+    // BR-70: after a refused rate, only the publisher's own word lets it be advertised.
+    const { operation } = (await read(id)).scopes[0]!;
+    await call(noha, 'record_owner_answer', id, operation, 'refused', 'DEMO refused the rate');
     expect((await publish(noha, id, false)).code).toBe('OWNER_NOT_AGREED');
     expect((await call(noha, 'publish_listing', listing, 99, true)).code).toBe('STALE_VERSION');
     const before = await onSale();
@@ -1107,7 +1114,7 @@ describe('requests, the acknowledgment and protection', () => {
     type Viewing = { id: string; version: number; triesLeft: number; state: string };
     const messages = (viewing: string) =>
       db.admin<{ id: string; state: string; params: Record<string, string> }>(
-        `select id, state, params from app.messages where record_id = $1 order by created_at`,
+        `select id, state, params from app.messages where record_id = $1 and type = 'viewing_confirmed' order by created_at`,
         [viewing],
       );
     const today = (viewing: string) =>
@@ -1522,7 +1529,307 @@ describe('requests, the acknowledgment and protection', () => {
         `update app.properties set source = 'external', source_staff_id = null where id = $1`,
         [listing.id],
       );
-      expect((await one(listing.id)).blockers).toContain('source');
+      expect((await one(listing.id)).blockers).toContain('owner_agreement');
     });
+  });
+});
+
+// ---------------------------------------------------------------- module 2.5
+
+describe('owner consent, agreements, representation and broker terms', () => {
+  let phones = 0;
+  const server = <T = Result>(fn: string, ...args: unknown[]) => call<T>(SERVER, fn, ...args);
+  beforeAll(async () => {
+    await db.admin(
+      `insert into app.content_versions (kind, version_no, body_ar)
+         values ('owner_consent', 1, 'DEMO owner statement')`,
+    );
+    // The term has no default (D-18), and the tax treatment waits for D-04.
+    await db.admin(
+      `insert into app.policy_versions (version_no, effective_at, reason, values)
+         select max(version_no) + 1, now(), 'DEMO term and tax',
+           (app.current_policy()).values
+           || '{"vat_rate": "0.14", "vat_mode": "added", "consent_months": 6}'
+         from app.policy_versions`,
+    );
+  });
+  const fresh = async (change: object = {}) => {
+    const phone = `+2012400${String(++phones).padStart(5, '0')}`;
+    const made = await drafted({ ownerPhone: phone, ...change });
+    // `drafted` wrote down a spoken answer. These tests start from nothing.
+    await db.admin(`delete from app.owner_consents where property_id = $1`, [made.id]);
+    const { operation } = (await read(made.id)).scopes[0]!;
+    return { ...made, phone, operation };
+  };
+  interface Consent extends Result {
+    operations: {
+      operation: string;
+      state: string;
+      terms: string | null;
+      waiting: unknown;
+      agreement: { id: string; rate: string; rateChanged: boolean } | null;
+    }[];
+    representation: { id: string; state: string; terms: { id: string } | null } | null;
+    sameNumber: number;
+  }
+  const consent = (id: string, who = noha) => call<Consent>(who, 'property_consent', id);
+  const stateOf = async (id: string) => (await consent(id)).operations[0]!.state;
+  const send = (id: string, operation: string, who = noha) =>
+    call(who, 'send_owner_consent', id, operation);
+  const lastMessage = async (id: string, type: string) =>
+    (
+      await db.admin<{ id: string; recipient: string }>(
+        `select id, recipient from app.messages where record_id = $1 and type = $2
+         order by created_at desc, id limit 1`,
+        [id, type],
+      )
+    )[0]!;
+  /** As Meta reports it: the button's text, the sender, and the message that was quoted. */
+  const reply = async (message: string | null, from: string | null, word: string) =>
+    db.admin(
+      `insert into app.message_replies (provider_id, sender, sender_id, message_id, body, at)
+       values ($1, $2, $2, $3, $4, now())`,
+      [crypto.randomUUID(), from, message, word],
+    );
+
+  it('BR-69, T20, T21: only «موافق» from that number on that message makes an agreement', async () => {
+    const { id, phone, operation, listing } = await fresh();
+    expect((await publish(noha, id)).code).toBe('LISTING_NOT_READY');
+    expect(await send(id, operation)).toMatchObject({ ok: true });
+    expect((await send(id, operation)).code).toBe('CONSENT_WAITING');
+    const message = await lastMessage(id, 'owner_consent');
+    expect(message.recipient).toBe(phone);
+    await reply(message.id, '+201999999999', 'موافق');
+    await reply(null, phone, 'موافق');
+    await reply(message.id, null, 'موافق');
+    expect(await stateOf(id)).toBe('not_requested');
+    await reply(message.id, phone, 'موافق.');
+    await reply(message.id, phone, 'موافق');
+    const [op] = (await consent(id)).operations;
+    expect(op).toMatchObject({ state: 'agreed', waiting: null });
+    const [agreement] = await db.admin<{ n: number }>(
+      `select count(*)::int as n from app.agreements where property_id = $1`,
+      [id],
+    );
+    expect(agreement!.n).toBe(1);
+    // BR-69: the text, the number and the reply are kept.
+    const [event] = await db.admin<{ body: string; phone: string; reply: string }>(
+      `select body, phone, reply from app.agreement_events where agreement_id = $1`,
+      [op!.agreement!.id],
+    );
+    expect(event).toMatchObject({ phone, reply: 'موافق.' });
+    expect(event!.body).toContain('DEMO owner statement');
+    await expect(db.admin(`update app.agreement_events set reply = 'x'`)).rejects.toThrow();
+    const l = await one(id);
+    expect(await call(noha, 'publish_listing', listing, l.version, false)).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it('BR-70, T22: a spoken or refused answer makes no agreement', async () => {
+    const { id, operation, phone } = await fresh();
+    await send(id, operation);
+    const message = await lastMessage(id, 'owner_consent');
+    await reply(message.id, phone, 'مش موافق');
+    expect(await stateOf(id)).toBe('refused');
+    await call(noha, 'record_owner_answer', id, operation, 'verbal', 'DEMO said yes by phone');
+    expect(await stateOf(id)).toBe('verbal');
+    // A late tap on the old message changes nothing.
+    await reply(message.id, phone, 'موافق');
+    expect(await stateOf(id)).toBe('verbal');
+    expect((await consent(id)).operations[0]!.agreement).toBeNull();
+    expect(
+      (await call(noha, 'record_owner_answer', id, operation, 'agreed', 'DEMO note')).code,
+    ).toBe('VALIDATION_FAILED');
+  });
+
+  it('BR-71: a changed number, a changed rate, a withdrawal or the term ends it', async () => {
+    const { id, operation, phone } = await fresh();
+    await send(id, operation);
+    const message = await lastMessage(id, 'owner_consent');
+    await reply(message.id, phone, 'موافق');
+    expect(await stateOf(id)).toBe('agreed');
+    // Without quoting the message nothing is cancelled, and a person is told.
+    await reply(null, phone, 'إلغاء');
+    expect(await stateOf(id)).toBe('agreed');
+    const told = await db.admin(
+      `select 1 from app.notifications where kind = 'consent.reply_unmatched' and record_id = $1`,
+      [id],
+    );
+    expect(told.length).toBeGreaterThan(0);
+    await reply(message.id, phone, 'إلغاء');
+    expect(await stateOf(id)).toBe('not_requested');
+
+    // The job has not run, and the agreement is over all the same.
+    await db.admin(`update app.agreements set state = 'active', starts_at = now() - interval '2 days',
+      ends_at = now() - interval '1 day' where property_id = '${id}'`);
+    expect(await stateOf(id)).toBe('not_requested');
+    await server('sweep_agreements');
+    const [ended] = await db.admin<{ state: string }>(
+      `select state from app.agreements where property_id = $1`,
+      [id],
+    );
+    expect(ended!.state).toBe('expired');
+
+    // A number that changed: neither the old question nor the old answer counts.
+    await db.admin(`update app.owner_consents set created_at = now() - interval '2 days'`);
+    await send(id, operation);
+    const second = await lastMessage(id, 'owner_consent');
+    await db.admin(`update app.contacts set phone_e164 = '+201249999999' where phone_e164 = $1`, [
+      phone,
+    ]);
+    await reply(second.id, phone, 'موافق');
+    expect(await stateOf(id)).toBe('not_requested');
+  });
+
+  it('keeps sale and rent apart, and asks nothing that cannot be shown', async () => {
+    const { id, operation } = await fresh();
+    const other = operation === 'sale' ? 'rent' : 'sale';
+    expect((await send(id, other)).code).toBe('CONSENT_NOT_READY');
+    await call(noha, 'record_owner_answer', id, operation, 'verbal', 'DEMO call');
+    const [row] = await db.admin<{ s: string }>(`select app.consent_state($1, $2) as s`, [
+      id,
+      other,
+    ]);
+    expect(row!.s).toBe('not_requested');
+  });
+
+  it('T-07, D-45: never asks a staff number, and «إيقاف» stops the question', async () => {
+    const { id, operation, phone } = await fresh();
+    await db.admin(`insert into app.message_stops (recipient) values ($1)`, [phone]);
+    expect((await send(id, operation)).code).toBe('OWNER_STOPPED');
+    await db.admin(`delete from app.message_stops where recipient = $1`, [phone]);
+    await send(id, operation);
+    const message = await lastMessage(id, 'owner_consent');
+    // The owner has ticked no privacy box, and the question still leaves (pending D-67).
+    expect(await server('begin_message_send', message.id, { whatsapp: 1 })).toMatchObject({
+      send: true,
+    });
+    await db.admin(
+      `update app.property_private set owner_contact_id =
+         (select id from app.contacts where phone_e164 = '+201000000003')
+       where property_id = $1`,
+      [id],
+    );
+    expect((await send(id, operation)).code).toBe('OWNER_IS_STAFF');
+  });
+
+  it('BR-72: a collector asks for their own property only and manages no agreement', async () => {
+    const { id, operation } = await fresh();
+    expect((await send(id, operation, amr)).code).toBe('NOT_FOUND');
+    expect(await consent(id, amr)).toMatchObject({ ok: false });
+    expect((await call(amr, 'end_agreement', id, crypto.randomUUID(), 'voided', 'DEMO')).code).toBe(
+      'FORBIDDEN',
+    );
+  });
+
+  it('BR-35, BR-10: a broker’s unit needs the owner’s word before terms and publication', async () => {
+    const { id, operation, phone } = await fresh();
+    await db.admin(
+      `update app.properties set source = 'broker', source_staff_id = null where id = $1`,
+      [id],
+    );
+    await call(noha, 'record_owner_answer', id, operation, 'verbal', 'DEMO call');
+    expect((await publish(noha, id)).code).toBe('LISTING_NOT_READY');
+    const ask = (broker: string) =>
+      call(noha, 'send_representation', id, 'DEMO Broker', broker, 'DEMO-REG-1');
+    expect((await ask(phone)).code).toBe('BROKER_IS_OWNER');
+    const made = await ask('+201248888888');
+    expect(made).toMatchObject({ ok: true });
+    const accept = () =>
+      call(noha, 'accept_broker_terms', id, made.id, 'DEMO Broker', 'DEMO signed form');
+    expect((await accept()).code).toBe('NOT_FOUND');
+    const message = await lastMessage(id, 'owner_representation');
+    await reply(message.id, '+201248888888', 'موافق');
+    expect((await consent(id)).representation!.state).toBe('sent');
+    await reply(message.id, phone, 'موافق');
+    expect((await consent(id)).representation!.state).toBe('confirmed');
+    expect(await accept()).toMatchObject({ ok: true });
+    expect((await accept()).code).toBe('AGREEMENT_EXISTS');
+    const terms = (await consent(id)).representation!.terms!;
+    expect(await call(noha, 'withdraw_broker_terms', id, terms.id)).toMatchObject({ ok: true });
+    expect(await publish(noha, id)).toMatchObject({ ok: true });
+  });
+
+  it('BR-69, BR-71: a signed paper, and the two ways an agreement is ended', async () => {
+    const { id, operation, phone } = await fresh();
+    const scan = await paper(noha, id, 'owner_agreement');
+    const rate = operation === 'sale' ? '0.01' : '1';
+    const record = (all: boolean, who = noha) =>
+      call(who, 'record_paper_agreement', id, operation, scan.id, rate, '2031-01-01', all);
+    expect((await record(false, amr)).code).toBe('FORBIDDEN');
+    expect(await record(true)).toMatchObject({ ok: true });
+    expect((await record(true)).code).toBe('AGREEMENT_EXISTS');
+    const first = (await consent(id)).operations[0]!;
+    // A negotiated rate on paper is not a rate that changed.
+    expect(first).toMatchObject({ state: 'agreed', agreement: { rateChanged: false } });
+    const end = (agreement: string, kind: string) =>
+      call(noha, 'end_agreement', id, agreement, kind, 'DEMO reason');
+    expect(await end(first.agreement!.id, 'voided')).toMatchObject({ ok: true });
+    expect((await end(first.agreement!.id, 'voided')).code).toBe('AGREEMENT_ENDED');
+    expect(await stateOf(id)).toBe('not_requested');
+    expect(await record(false)).toMatchObject({ ok: true });
+    const second = (await consent(id)).operations[0]!.agreement!;
+    expect(await end(second.id, 'revoked')).toMatchObject({ ok: true });
+    const events = await db.admin<{ kind: string }>(
+      `select e.kind from app.agreement_events e join app.agreements a on a.id = e.agreement_id
+       where a.owner_phone = $1 order by e.id`,
+      [phone],
+    );
+    expect(events.map((e) => e.kind)).toEqual(['created', 'voided', 'created', 'revoked']);
+  });
+
+  it('T-07: keeps a reviewer’s own call to the owner, never the adder’s', async () => {
+    const { id } = await fresh();
+    expect(await call(dina, 'record_owner_check', id, false, 'DEMO not confirmed')).toMatchObject({
+      ok: true,
+    });
+    expect((await call(amr, 'record_owner_check', id, true, null)).code).toBe('FORBIDDEN');
+    const [check] = await db.admin(
+      `select confirmed, note from app.owner_checks where property_id = $1`,
+      [id],
+    );
+    expect(check).toEqual({ confirmed: false, note: 'DEMO not confirmed' });
+  });
+
+  it('D-57: tells the owner of a viewing, keeps one message after a change, none after a cancel', async () => {
+    const hoda = as(await db.staff('+201000000077', 'coordinator'));
+    const made = await fresh();
+    await call(noha, 'record_owner_answer', made.id, made.operation, 'verbal', 'DEMO call');
+    expect(await publish(noha, made.id)).toMatchObject({ ok: true });
+    const [lead] = await db.admin<{ id: string }>(
+      `with c as (insert into app.contacts (phone_e164) values ('+201248000001') returning id)
+       insert into app.leads (contact_id, listing_id, property_id, area_id, source, stage, given_name)
+       select c.id, l.id, l.property_id, p.area_id, 'phone', 'qualified', 'DEMO Client'
+       from c, app.listings l join app.properties p on p.id = l.property_id where l.id = $1
+       returning id`,
+      [made.listing],
+    );
+    const when = () => new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const set = await call(hoda, 'schedule_viewing', lead!.id, when(), 'DEMO square', null);
+    expect(set).toMatchObject({ ok: true });
+    const owners = () =>
+      db.admin<{ id: string; state: string }>(
+        `select id, state from app.messages where type = 'owner_viewing' and record_id = $1
+         order by created_at, id`,
+        [set.id],
+      );
+    const queued = async () => (await owners()).filter((m) => m.state === 'queued');
+    expect(await queued()).toHaveLength(1);
+    await call(hoda, 'change_viewing', set.id, 1, when(), 'DEMO square');
+    const [waiting, ...more] = await queued();
+    expect(more).toEqual([]);
+    await call(hoda, 'cancel_viewing', set.id, 2, 'other', 'DEMO');
+    expect(await queued()).toEqual([]);
+    // And one that is still waiting does leave.
+    const next = await call(hoda, 'schedule_viewing', lead!.id, when(), 'DEMO square', null);
+    const [fresh2] = await db.admin<{ id: string }>(
+      `select id from app.messages where type = 'owner_viewing' and record_id = $1`,
+      [next.id],
+    );
+    expect(await server('begin_message_send', fresh2!.id, { whatsapp: 1 })).toMatchObject({
+      send: true,
+    });
+    expect(waiting).toBeDefined();
   });
 });

@@ -24,6 +24,7 @@ import { useWords } from '../i18n/words';
 import { api } from '../lib/api';
 import { Failure } from './form-parts';
 import { addPhoto } from './listing-photos';
+import { useConsent } from './property-consent';
 import { useScopeName } from './property-view';
 import { ListingCard } from './public-listing-card';
 import { listingFacts } from './public-listing-text';
@@ -218,7 +219,7 @@ function One({ property: p, listing: l, can }: { property: Property; listing: Li
       >
         <Preview listing={l} />
       </Dialog>
-      {open === 'publish' && <Publish listing={l} onClose={() => setOpen(null)} />}
+      {open === 'publish' && <Publish property={p} listing={l} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -251,8 +252,20 @@ function Preview({ listing: l }: { listing: Listing }) {
   );
 }
 
-function Publish({ listing: l, onClose }: { listing: Listing; onClose: () => void }) {
+function Publish({
+  property: p,
+  listing: l,
+  onClose,
+}: {
+  property: Property;
+  listing: Listing;
+  onClose: () => void;
+}) {
   const { listings: words } = useWords();
+  const { data: consent } = useConsent(p);
+  const operation = p.scopes.find((s) => s.id === l.scopeId)?.operation;
+  // BR-70: after a refused rate, the publisher also says that the owner accepts the advertising.
+  const refused = consent?.operations.find((o) => o.operation === operation)?.state === 'refused';
   const [agreed, setAgreed] = useState(false);
   const run = useListingCommand(words.published, onClose);
   const box = useId();
@@ -290,7 +303,7 @@ function Publish({ listing: l, onClose }: { listing: Listing; onClose: () => voi
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
           />
-          {words.ownerAgreed}
+          {refused ? words.ownerRefused : words.ownerAgreed}
         </label>
         <Failure error={run.error} />
       </div>

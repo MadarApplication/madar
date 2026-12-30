@@ -114,6 +114,12 @@ describe('a listing, from a verified property to a visitor', () => {
     expect((await noha.call('GET', `/listing-photos/${added.data.id}`)).status).toBe(200);
     expect((await visitor.call('GET', `/listing-photos/${added.data.id}`)).status).toBe(401);
 
+    const answered = await noha.call('POST', `/properties/${id}/owner-consent/record`, {
+      operation: 'rent',
+      answer: 'verbal',
+      note: 'DEMO call',
+    });
+    expect(answered.status, api.logs.join('\n')).toBe(200);
     const { version } = await listingOf(id);
     const publish = { version, ownerAgreed: true };
     expect((await noha.call('POST', `/listings/${draft.id}/publish`, publish)).status).toBe(200);

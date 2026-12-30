@@ -82,15 +82,14 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /properties/{id}/source-changes` | `property.update` | R1 | |
 | `POST /source-changes/{id}/decide` | `property.source_approve` | R1 | Approve or refuse, by someone else |
 | `POST /properties/{id}/owner-consent/send` | `consent.request` | R1 **I** | |
-| `POST /properties/{id}/owner-consent/verify` | `consent.request` | R1 | Code typed by the collector; see T-07 |
+| `GET /properties/{id}/consent` | `property.update` or `property.source_approve` | R1 | Added in 2.5. No code to verify: the owner replies by button (D-21) |
 | `POST /properties/{id}/owner-consent/record` | `consent.request` | R1 | Verbal or refused |
-| `GET /agreements` | `agreement.manage` | R1 | |
-| `POST /agreements` | `agreement.manage` | R1 | Signed paper |
-| `POST /agreements/{id}/revoke` | `agreement.manage` | R1 | |
-| `POST /agreements/{id}/void` | `agreement.manage` | R1 | Pending D-01 |
-| `POST /representations` | `agreement.manage` | R1 | Sends the owner's code. Entered by staff in R1 (D-07); broker self-service in R2 |
-| `POST /broker-terms` | `agreement.manage` | R1 | |
-| `POST /broker-terms/{id}/withdraw` | `agreement.manage` | R1 | |
+| `POST /properties/{id}/owner-checks` | `property.review_first` or `property.review_second` | R1 | Added in 2.5 (T-07) |
+| `POST /properties/{id}/agreements` | `agreement.manage` | R1 | Signed paper. As built in 2.5 |
+| `POST /properties/{id}/agreements/{agreementId}/end` | `agreement.manage` | R1 | `revoked` or `voided` (D-01) |
+| `POST /properties/{id}/representations` | `agreement.manage` | R1 | Sends the owner the question (D-07, D-21) |
+| `POST /properties/{id}/broker-terms` | `agreement.manage` | R1 | Sale only (BR-10) |
+| `POST /properties/{id}/broker-terms/{termsId}/withdraw` | `agreement.manage` | R1 | |
 | `GET /external-leads` | `property.create` | R1 | |
 | `POST /external-leads` | `property.create` | R1 | |
 | `GET /prospects?kind=` | `lead.read` for referrals, `property.create` for adverts | R1, built in 2.9 | |

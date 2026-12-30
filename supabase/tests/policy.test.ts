@@ -93,4 +93,14 @@ describe('policy versions', () => {
       /insert-only/,
     );
   });
+
+  it('D-18: takes the term of an owner’s consent through the command, whole months only', async () => {
+    expect((await issue(boss, { ...values, consent_months: 0 })).ok).toBe(false);
+    expect((await issue(boss, { ...values, consent_months: 1.5 })).ok).toBe(false);
+    expect(await issue(boss, { ...values, consent_months: 6 })).toMatchObject({ ok: true });
+    const [row] = await db.admin<{ months: number }>(
+      `select ((app.current_policy()).values ->> 'consent_months')::int as months`,
+    );
+    expect(row!.months).toBe(6);
+  });
 });

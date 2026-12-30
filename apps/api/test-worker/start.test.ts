@@ -29,5 +29,5 @@ it('survives a minute in which every job fails', async () => {
   const ctx = createExecutionContext();
   await worker.scheduled(createScheduledController(), env as Bindings);
   await waitOnExecutionContext(ctx);
-  expect(errors).toHaveBeenCalledTimes(5);
+  expect(errors).toHaveBeenCalledTimes(6);
 });
