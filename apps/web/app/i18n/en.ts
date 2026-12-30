@@ -6,6 +6,7 @@ export const en: Words = {
   workspace: 'Workspace',
   join: ', ',
   errors: {
+    CANNOT_RUN_DEALS: 'They have running deals. Choose a sales manager or a sales employee',
     VIEWING_STILL_OPEN: 'A viewing is still open. Record it or cancel it first',
     COMPONENT_LOCKED: 'A part of this property is held by a deal',
     AGREEMENT_USED: 'A deal was already made from this agreement',
@@ -484,6 +485,7 @@ export const en: Words = {
       'audit.list': 'Opening the audit log',
     },
     reasons: {
+      CANNOT_RUN_DEALS: 'Chose someone who cannot run deals',
       VIEWING_STILL_OPEN: 'A viewing was still open',
       COMPONENT_LOCKED: 'A part was held by another deal',
       AGREEMENT_USED: 'The agreement already made a deal',
@@ -1097,6 +1099,7 @@ export const en: Words = {
     noneHint: 'A deal is opened from a request, after both sides agreed.',
     client: 'Client',
     property: 'Property',
+    values: { sale: 'Agreed sale value', rent: 'Agreed rent a month' },
     value: 'Agreed value',
     months: 'Months',
     length: (n: number) => `${n} months`,
@@ -1120,7 +1123,13 @@ export const en: Words = {
     parties: 'Parties',
     capacities: { client: 'Client', owner: 'Owner', broker: 'Broker' },
     held: 'Held when the deal was made',
-    nothingHeld: 'Nothing held. No commission line can be made for this party.',
+    nothingHeld: 'Nothing was held when the deal was opened.',
+    acknowledgedSince: 'Since the deal: acknowledgment recorded',
+    claims: {
+      pending: 'The client says they knew the property; not decided',
+      accepted: 'Accepted: the client knew the property before',
+      refused: 'Refused: the claim of knowing the property',
+    },
     evidence: {
       acknowledgment: 'Acknowledgment',
       protection: 'Protection in force',
@@ -1142,7 +1151,8 @@ export const en: Words = {
     later: 'Contract, payment proof and completion are not built yet.',
     record: 'Write down an agreement',
     recordAbout: 'What both the client and the owner agreed to. It cannot be edited afterwards.',
-    pounds: 'Value in pounds',
+    pounds: { sale: 'Sale value (EGP)', rent: 'Rent per month (EGP)' },
+    perMonth: 'a month',
     evidenceKind: 'What shows it',
     byMessage: 'A message',
     byDocument: 'A document',

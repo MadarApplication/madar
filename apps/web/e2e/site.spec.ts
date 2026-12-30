@@ -1343,7 +1343,7 @@ async function dealOnTheListing(page: Page, staff: Page, href: string) {
   await record.getByRole('button', { name: 'احفظ الاتفاق' }).click();
   await expect(record.locator('[aria-invalid="true"]').first()).toBeVisible();
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-  await record.getByLabel('القيمة بالجنيه').fill('٩٠,٠٠٠,٠٠٠');
+  await record.getByLabel('قيمة البيع (جنيه)').fill('٩٠,٠٠٠,٠٠٠');
   await record.getByLabel('تاريخ موافقة العميل').fill(today);
   await record.getByLabel('تاريخ موافقة المالك').fill(today);
   await record.getByLabel('تاريخ الرسالة').fill(today);

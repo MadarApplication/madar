@@ -1557,7 +1557,7 @@ describe('requests, the acknowledgment and protection', () => {
     });
 
     /** A rented-out warehouse of two halls: one listing for all of it, one for hall B. */
-    async function halls(offers: { operation: string; price: string }[] = []) {
+    async function halls(offers: { operation: string; price: string }[] = [], alsoHallA = false) {
       const id = await added(mona, {
         offers: [{ operation: 'rent', price: '9500000' }, ...offers],
       });
@@ -1579,6 +1579,11 @@ describe('requests, the acknowledgment and protection', () => {
       expect(
         await call(mona, 'add_scope', id, 'rent', 'DEMO hall B', [hallB], '4000000'),
       ).toMatchObject({ ok: true });
+      if (alsoHallA) {
+        expect(
+          await call(mona, 'add_scope', id, 'rent', 'DEMO hall A', [first!.id], '3000000'),
+        ).toMatchObject({ ok: true });
+      }
       await paper(mona, id);
       expect(await submit(mona, id)).toMatchObject({ ok: true });
       expect(await review(dina, id)).toMatchObject({ ok: true });
@@ -1595,7 +1600,14 @@ describe('requests, the acknowledgment and protection', () => {
         expect(await call(noha, 'publish_listing', l.id, l.version, true)).toMatchObject({
           ok: true,
         });
-        const key = scope.operation === 'sale' ? 'sale' : scope.whole ? 'whole' : 'hall';
+        const key =
+          scope.operation === 'sale'
+            ? 'sale'
+            : scope.whole
+              ? 'whole'
+              : scope.componentIds[0] === hallB
+                ? 'hall'
+                : 'hallA';
         slugs[key] = l.slug;
       }
       return { id, slugs, hallB };
@@ -1616,7 +1628,12 @@ describe('requests, the acknowledgment and protection', () => {
       version: number;
       ownerId: string;
       parts: { name: string; locked: boolean }[];
-      parties: { capacity: string; name: string; evidence: Record<string, unknown> }[];
+      parties: {
+        capacity: string;
+        name: string;
+        evidence: Record<string, unknown>;
+        since: Record<string, unknown>;
+      }[];
       history: { to: string; reason: string | null }[];
       can: { document: boolean; end: boolean };
     }
@@ -1762,7 +1779,9 @@ describe('requests, the acknowledgment and protection', () => {
         await call(hoda, 'complete_acknowledgment', found.lead, 'paper', 'DEMO paper'),
       ).toMatchObject({ ok: true });
       await db.admin(`update app.protections set state = 'expired'`);
-      expect((await deal(made.id)).parties).toEqual(before);
+      const later = (await deal(made.id)).parties;
+      expect(later.map((p) => p.evidence)).toEqual(before.map((p) => p.evidence));
+      expect(later[0]!.since).toHaveProperty('acknowledgment');
       expect((await deal(made.id)).stage).toBe('preliminary');
     });
 
@@ -1793,6 +1812,66 @@ describe('requests, the acknowledgment and protection', () => {
       });
     });
 
+    it('keeps a listing held while another deal holds one of its parts', async () => {
+      const { id, slugs } = await halls([], true);
+      const a = await client(slugs.hallA!);
+      const b = await client(slugs.hall!);
+      const first = await open(a.agreement);
+      expect(await open(b.agreement)).toMatchObject({ ok: true });
+      expect(await end(first.id)).toMatchObject({ ok: true });
+      const now = Object.fromEntries((await listings(id)).map((l) => [l.slug, l.state]));
+      expect(now).toEqual({
+        [slugs.whole!]: 'reserved',
+        [slugs.hallA!]: 'paused',
+        [slugs.hall!]: 'reserved',
+      });
+    });
+
+    it('BR-20, BR-51: shows what happened after the deal beside what was held', async () => {
+      const { id, slugs } = await halls();
+      const scan = await paper(noha, id, 'owner_agreement');
+      expect(
+        await call(noha, 'record_paper_agreement', id, 'rent', scan.id, '1', '2031-01-01', false),
+      ).toMatchObject({ ok: true });
+      const { data } = await ask(slugs.hall!, { priorKnowledge: 'DEMO I saw it before' });
+      const lead = await leadOf(data.phone);
+      const made = await call(sara, 'record_agreement', lead, agreed());
+      const opened = await open(made.id);
+      const before = (await deal(opened.id)).parties;
+      const owner = before.find((p) => p.capacity === 'owner')!;
+      const reference = owner.evidence.agreement as string;
+      expect(reference).toMatch(/^AG-/);
+      expect(before[0]!.since).toEqual({ priorKnowledge: 'pending' });
+
+      const [agreement] = await db.admin<{ id: string }>(
+        `select id from app.agreements where ref_no = $1`,
+        [reference],
+      );
+      expect(
+        await call(noha, 'end_agreement', id, agreement!.id, 'revoked', 'DEMO reason'),
+      ).toMatchObject({ ok: true });
+      // The reply to the first message still completes it.
+      await replies(lead, data.phone, 'موافق');
+      expect(await call(boss, 'decide_prior_knowledge', lead, true, 'DEMO')).toMatchObject({
+        ok: true,
+      });
+      const after = (await deal(opened.id)).parties;
+      expect(after.map((p) => p.evidence)).toEqual(before.map((p) => p.evidence));
+      const other = await halls();
+      const { data: second } = await ask(other.slugs.hall!, { priorKnowledge: 'DEMO again' });
+      const refused = await leadOf(second.phone);
+      expect(
+        await open((await call(sara, 'record_agreement', refused, agreed())).id),
+      ).toMatchObject({ ok: true });
+      expect(await call(boss, 'decide_prior_knowledge', refused, false, 'DEMO')).toMatchObject({
+        ok: true,
+      });
+      expect(after[0]!.since).toMatchObject({
+        acknowledgment: expect.stringMatching(/./) as unknown,
+        priorKnowledge: 'accepted',
+      });
+    });
+
     it('BR-62: hands a running deal over before the account closes', async () => {
       const { slugs } = await halls();
       const found = await client(slugs.hall!);
@@ -1803,7 +1882,7 @@ describe('requests, the acknowledgment and protection', () => {
       const [to, coordinator] = [await staffId(as(next)), await staffId(hoda)];
       expect((await call(boss, 'deactivate_staff', staff)).code).toBe('STAFF_HAS_OPEN_WORK');
       expect((await call(boss, 'hand_over_work', staff, coordinator)).code).toBe(
-        'VALIDATION_FAILED',
+        'CANNOT_RUN_DEALS',
       );
       expect(await call(boss, 'hand_over_work', staff, to)).toMatchObject({ ok: true });
       const view = await deal(made.id, as(next));

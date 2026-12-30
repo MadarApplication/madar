@@ -14,7 +14,7 @@ export function AgreementFacts({ agreement: a, leadId }: { agreement: Agreement;
     <div className="flex flex-col gap-3">
       <KeyValues
         items={[
-          { label: words.value, value: <Money piastres={a.value} /> },
+          { label: words.values[a.months ? 'rent' : 'sale'], value: <Money piastres={a.value} /> },
           ...(a.months ? [{ label: words.months, value: words.length(a.months) }] : []),
           { label: words.clientAgreedOn, value: <DateText value={a.clientAgreedOn} as="date" /> },
           { label: words.ownerAgreedOn, value: <DateText value={a.ownerAgreedOn} as="date" /> },

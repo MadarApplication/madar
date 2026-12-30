@@ -30,7 +30,7 @@ One migration: `documented_agreements` and `deal_stage_events` (insert only), `d
 
 ## 5. Business rules
 
-BR-12 (the policy version is pinned), BR-20, BR-22 (agreement path; offers are R3), BR-23 (four of five stages), BR-25 (reason and history; no entitlement exists yet), BR-27, BR-28, BR-59 (an ended lock frees its parts; nothing sets the end date yet), BR-62, D-06, D-08.
+BR-12 (the policy version is pinned), BR-20, BR-22 (agreement path; offers are R3), BR-23 (four of five stages), BR-25 (reason and history; no entitlement exists yet), BR-27, BR-28, BR-59 (an ended lock frees its parts; only when a deal is made; nothing sets the end date yet), BR-62, D-06, D-08.
 
 ## 6. Tests and results
 
@@ -38,7 +38,7 @@ BR-12 (the policy version is pinned), BR-20, BR-22 (agreement path; offers are R
 |---|---|
 | Type check, lint, format, build, bundle limit | Pass |
 | Messaging, contracts, UI | 25, 36, 122 pass |
-| Database | 186 pass |
+| Database | 188 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
 | Concurrency on a real Supabase (CC-01, CC-02, CC-03, CC-09) | Runs in CI only. See the pull request |
@@ -50,6 +50,10 @@ BR-12 (the policy version is pinned), BR-20, BR-22 (agreement path; offers are R
 - Parties cannot be edited (`PUT /deals/{id}/parties`). Attribution matters when lines exist, so it moves to 3.3. A client has no source employee recorded yet (C-25).
 - Papers cannot be attached to a deal itself. They arrive with the contract in 3.2.
 - A pending acknowledgment cannot be sent again once the request is in a deal. Staff can still record it, and a reply to the first message still completes it.
+
+- An ended lock is released only when the next deal is made. Publishing, the parts commands and a reserved listing do not look at the end date. Module 3.2, which sets that date, must release ended locks itself.
+- Who closed a party (C-25) is not recorded anywhere yet, so it is left empty on the parties.
+- The agreed value of a lease is the rent of one month, as the contract versions of the specification keep it.
 
 ## 8. Remaining work
 

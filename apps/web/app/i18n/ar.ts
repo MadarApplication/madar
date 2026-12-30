@@ -389,6 +389,7 @@ export const ar = {
     } as Record<string, string>,
     /** Why something was refused, said about someone else. */
     reasons: {
+      CANNOT_RUN_DEALS: 'اختيار حد مايديرش صفقات',
       VIEWING_STILL_OPEN: 'كان فيه معاينة مفتوحة',
       COMPONENT_LOCKED: 'جزء كان محجوز بصفقة تانية',
       AGREEMENT_USED: 'الاتفاق اتعملت منه صفقة قبل كده',
@@ -985,6 +986,7 @@ export const ar = {
     noneHint: 'الصفقة بتتفتح من طلب العميل بعد موافقة الطرفين.',
     client: 'العميل',
     property: 'العقار',
+    values: { sale: 'قيمة البيع المتفق عليها', rent: 'الإيجار المتفق عليه في الشهر' },
     value: 'القيمة المتفق عليها',
     months: 'المدة بالشهور',
     length: (n: number) => `${n} شهر`,
@@ -1008,7 +1010,13 @@ export const ar = {
     parties: 'الأطراف',
     capacities: { client: 'العميل', owner: 'المالك', broker: 'الوسيط' },
     held: 'اللي كان عندنا وقت فتح الصفقة',
-    nothingHeld: 'مفيش دليل. مش هينشأ سطر عمولة على الطرف ده.',
+    nothingHeld: 'ماكانش عندنا دليل وقت فتح الصفقة.',
+    acknowledgedSince: 'بعد فتح الصفقة: الإقرار اتسجل',
+    claims: {
+      pending: 'العميل قال إنه يعرف العقار، ولسه من غير قرار',
+      accepted: 'اتقبل إنه يعرف العقار من قبل',
+      refused: 'اترفض إنه يعرف العقار من قبل',
+    },
     evidence: {
       acknowledgment: 'إقرار',
       protection: 'حماية سارية',
@@ -1030,7 +1038,8 @@ export const ar = {
     later: 'رفع العقد وإثبات الدفعة وتأكيد الاكتمال لسه متعملوش.',
     record: 'سجّل اتفاق موثق',
     recordAbout: 'اللي العميل والمالك وافقوا عليه. مايتعدلش بعد الحفظ.',
-    pounds: 'القيمة بالجنيه',
+    pounds: { sale: 'قيمة البيع (جنيه)', rent: 'الإيجار في الشهر (جنيه)' },
+    perMonth: 'في الشهر',
     evidenceKind: 'إثبات الاتفاق',
     byMessage: 'رسالة',
     byDocument: 'مستند',

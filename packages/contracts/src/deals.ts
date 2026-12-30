@@ -110,6 +110,11 @@ export const deal = dealRow.extend({
         representation: z.string().optional(),
         terms: z.string().optional(),
       }),
+      /** What happened after the deal was made. The snapshot above never changes. */
+      since: z.object({
+        acknowledgment: z.string().optional(),
+        priorKnowledge: z.enum(['pending', 'accepted', 'refused']).optional(),
+      }),
       sourceStaff: z.string().nullable(),
       closerStaff: z.string().nullable(),
     }),

@@ -80,7 +80,13 @@ export function DealList() {
       key: 'value',
       header: words.value,
       phone: 'hidden',
-      cell: (d) => d.value && <Money piastres={d.value} />,
+      cell: (d) =>
+        d.value && (
+          <span className="whitespace-nowrap">
+            <Money piastres={d.value} />
+            {d.operation === 'rent' && ` ${words.perMonth}`}
+          </span>
+        ),
     },
     {
       key: 'stage',

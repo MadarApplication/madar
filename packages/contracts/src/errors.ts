@@ -41,6 +41,10 @@ export const ERRORS = {
   COMPONENT_LOCKED: { status: 409, message: 'فيه جزء من العقار محجوز بصفقة' },
   AGREEMENT_USED: { status: 409, message: 'الاتفاق ده اتعملت منه صفقة قبل كده' },
   INVALID_TRANSITION: { status: 409, message: 'الصفقة مش في مرحلة تسمح بده' },
+  CANNOT_RUN_DEALS: {
+    status: 422,
+    message: 'عنده صفقات جارية. اختار مدير مبيعات أو موظف مبيعات',
+  },
   HAS_ENTITLEMENT: { status: 409, message: 'الصفقة عليها استحقاق، ومحتاجة قرار تسوية' },
   ACK_PENDING: { status: 409, message: 'الحضور مقفول لحد ما إقرار العميل يكتمل' },
   VIEWING_NOT_OPEN: { status: 409, message: 'المعاينة دي اتسجلت أو اتلغت' },

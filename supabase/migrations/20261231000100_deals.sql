@@ -482,20 +482,20 @@ language sql set search_path = '' as $$
         where a.lead_id = d.lead_id and a.state = 'completed' order by a.at desc limit 1),
       'protection', (select jsonb_build_object('startsAt', r.starts_at, 'endsAt', r.ends_at)
         from app.protections r where r.contact_id = d.client_id and r.property_id = d.property_id
-          and r.state = 'active' limit 1))), null::uuid, d.owner_id
+          and r.state = 'active' limit 1))), null::uuid, null::uuid
   from d
   union all
   select d.id, 'owner', d.owner_contact_id, jsonb_strip_nulls(jsonb_build_object(
       'agreement', (select g.ref_no from app.agreements g where g.owner_phone = d.owner_phone
         and g.operation = d.operation and g.state = 'active' and g.ends_at > now()
         and (g.property_id = d.property_id or g.property_id is null)
-        order by g.property_id nulls last limit 1))), d.source_staff_id, d.owner_id
+        order by g.property_id nulls last limit 1))), d.source_staff_id, null
   from d where d.owner_contact_id is not null
   union all
   select d.id, 'broker', r.broker_contact_id, jsonb_strip_nulls(jsonb_build_object(
       'representation', r.ref_no,
       'terms', (select t.ref_no from app.broker_terms t
-        where t.representation_id = r.id and t.state = 'active'))), d.source_staff_id, d.owner_id
+        where t.representation_id = r.id and t.state = 'active'))), d.source_staff_id, null
   from d cross join lateral (select * from app.representations r
     where r.property_id = d.property_id and r.state = 'confirmed' order by r.created_at desc limit 1) r
   where d.source = 'broker'
@@ -683,6 +683,33 @@ begin
   return jsonb_build_object('ok', true, 'id', p_lead);
 end $$;
 
+-- BR-51: the claim decides whether the client may ever have a commission line, so a deal must not
+-- close the way to decide it.
+create or replace function api.decide_prior_knowledge(p_lead uuid, p_accept boolean, p_reason text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  l app.leads;
+  v_code text;
+begin
+  select * into l from app.leads where id = p_lead for update;
+  v_code := case
+    when not authz.has_permission('protection.decide') then 'FORBIDDEN'
+    when l.id is null or not app.may_see_lead('lead.read', l) then 'NOT_FOUND'
+    when l.stage = 'closed' then 'LEAD_CLOSED' end;
+  if v_code is not null then return app.refuse(v_code, 'prior.decide', 'lead', p_lead::text); end if;
+  update app.prior_knowledge_claims set state = case when p_accept then 'accepted' else 'refused' end,
+    reason = p_reason, decided_by = authz.staff_id(), decided_at = now()
+    where lead_id = p_lead and state = 'pending';
+  if not found then return app.refuse('NOT_FOUND', 'prior.decide', 'lead', p_lead::text); end if;
+  if p_accept then
+    update app.protections set state = 'removed' where contact_id = l.contact_id
+      and property_id = l.property_id and state in ('provisional', 'active');
+  end if;
+  update app.leads set version = version + 1 where id = p_lead;
+  perform app.write_audit('prior.decide', 'lead', p_lead::text);
+  return jsonb_build_object('ok', true, 'id', p_lead);
+end $$;
+
 -- ---------------------------------------------------------------- reads
 
 create function app.deal_row(d app.deals) returns jsonb
@@ -755,7 +782,14 @@ begin
           when 'owner' then (select owner_name from app.property_private where property_id = d.property_id)
           else (select r.broker_name from app.representations r where r.property_id = d.property_id
             and r.broker_contact_id = x.contact_id order by r.created_at desc limit 1) end,
-        'evidence', x.evidence, 'sourceStaff', app.staff_name(x.source_staff_id),
+        'evidence', x.evidence,
+        'since', case when x.capacity = 'client' then jsonb_strip_nulls(jsonb_build_object(
+          'acknowledgment', (select k.ref_no from app.acknowledgments k
+            where k.lead_id = d.lead_id and k.state = 'completed' and not x.evidence ? 'acknowledgment'
+            order by k.at desc limit 1),
+          'priorKnowledge', (select k.state from app.prior_knowledge_claims k
+            where k.lead_id = d.lead_id))) else '{}'::jsonb end,
+        'sourceStaff', app.staff_name(x.source_staff_id),
         'closerStaff', app.staff_name(x.closer_staff_id))
         order by array_position(array['client', 'owner', 'broker'], x.capacity)), '[]')
       from app.deal_parties x where x.deal_id = d.id),
@@ -828,7 +862,7 @@ begin
     select id from app.deals where owner_id = p_staff and stage in ('preliminary', 'documentation')
     order by id for update) x;
   if cardinality(v_deals) > 0 and (p_to = p_staff or not app.takes_deals(p_to)) then
-    return app.refuse('VALIDATION_FAILED', 'staff.hand_over', 'staff', p_staff::text);
+    return app.refuse('CANNOT_RUN_DEALS', 'staff.hand_over', 'staff', p_staff::text);
   end if;
   v_result := app.hand_over_leads(p_staff, p_to);
   if not (v_result ->> 'ok')::boolean then return v_result; end if;

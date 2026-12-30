@@ -56,7 +56,12 @@ export function LeadDeals({ leadId }: { leadId: string }) {
                 <Link className="font-medium text-accent-text underline" href={`/deals/${d.id}`}>
                   <Ltr>{d.refNo}</Ltr>
                 </Link>
-                {d.value && <Money piastres={d.value} />}
+                {d.value && (
+                  <span>
+                    <Money piastres={d.value} />
+                    {d.operation === 'rent' && ` ${words.perMonth}`}
+                  </span>
+                )}
                 <DealStageTag stage={d.stage} />
               </li>
             ))}
@@ -209,7 +214,7 @@ function Record({
         onSubmit={(e) => void form.handleSubmit((body) => save.mutate(body))(e)}
       >
         <TextField
-          label={words.pounds}
+          label={words.pounds[operation]}
           inputMode="decimal"
           {...form.register('pounds')}
           {...problem('pounds')}

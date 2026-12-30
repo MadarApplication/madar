@@ -148,6 +148,10 @@ function Parties({ deal: d }: { deal: Deal }) {
                   ? `${words.held}: ${held.map((k) => words.evidence[k]).join(join)}`
                   : words.nothingHeld}
               </p>
+              {p.since.acknowledgment && <p className="text-caption">{words.acknowledgedSince}</p>}
+              {p.since.priorKnowledge && (
+                <p className="text-caption">{words.claims[p.since.priorKnowledge]}</p>
+              )}
             </li>
           );
         })}
