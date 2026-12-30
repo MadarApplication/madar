@@ -974,6 +974,25 @@ describe('requests, the acknowledgment and protection', () => {
     await expect(db.admin(`update app.acknowledgments set body = 'x'`)).rejects.toThrow();
   });
 
+  it('BR-48: the message can be sent again until the acknowledgment is complete', async () => {
+    const { slug } = await published();
+    const { data } = await ask(slug);
+    const id = await leadOf(data.phone);
+    const sent = async () =>
+      (
+        await db.admin(
+          `select 1 from app.messages where record_id = $1 and type = 'ack_disclosure'`,
+          [id],
+        )
+      ).length;
+    expect((await call(mona, 'send_acknowledgment', id)).code).toBe('FORBIDDEN');
+    expect(await call(hoda, 'send_acknowledgment', id)).toMatchObject({ ok: true });
+    expect(await sent()).toBe(2);
+    await call(hoda, 'complete_acknowledgment', id, 'paper', 'DEMO paper');
+    expect((await call(hoda, 'send_acknowledgment', id)).code).toBe('UNAVAILABLE');
+    expect(await sent()).toBe(2);
+  });
+
   it('BR-13: lapses after seven days, and completing it later starts again (D-54)', async () => {
     const { slug } = await published();
     const { data } = await ask(slug);
