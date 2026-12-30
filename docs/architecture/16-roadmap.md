@@ -44,7 +44,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 | 2.6 | Listings and public site. Approved: [25](25-module-2.6-report.md) | 2.4 |
 | 2.7 | Requests, leads, ACK, protection, inbox. Also: request hand-over on deactivation (BR-62). Approved on 30 December 2026: [26](26-module-2.7-report.md) | 2.3, 2.6 |
 | 2.8 | Viewings and attendance. Approved on 30 December 2026: [27](27-module-2.8-report.md) | 2.7 |
-| 2.9 | Referrals and external threads. Built, waiting for approval: [28](28-module-2.9-report.md) | 2.4, 2.7 |
+| 2.9 | Referrals and external threads. Approved on 30 December 2026: [28](28-module-2.9-report.md) | 2.4, 2.7 |
 
 ## 4. Phase 3 — Deals and money
 

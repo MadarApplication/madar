@@ -1,6 +1,6 @@
 # 28 — Module 2.9: Referrals and external threads
 
-Built on 30 December 2026 on the branch `feat/2.9-referrals`, on the development machine only. **Waiting for the owner's approval.**
+Built on 30 December 2026 on the branch `feat/2.9-referrals`, on the development machine only. **Approved by the owner on 30 December 2026, with D-60 to D-66.**
 
 ## 1. Completed work
 

@@ -153,7 +153,7 @@ Secrets go into `apps/api/.dev.vars` on the development machine, which is never 
 
 ## Added in 2.9
 
-`referral_received` (template `madar_referral_received`) carries the referral number, to the referrer only. Nothing is sent to the owner. The template has not been submitted to Meta (D-64).
+`referral_received` (template `madar_referral_received`) carries the referral number, to the referrer only. Nothing is sent to the owner. The text to submit does not promise to report a result, unlike the specification’s (D-64). The template has not been submitted to Meta.
 
 ## Added in 2.8
 
