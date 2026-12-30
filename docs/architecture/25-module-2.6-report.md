@@ -4,6 +4,8 @@ Built on 29 December 2026 on the branch `feat/2.6-listings`, on the development 
 
 Nothing was created or changed in Cloudflare, Supabase or Meta. Every property, person and picture in the tests and screens is invented. The picture in the screens is a drawing of ours that stands in for a photo.
 
+> **Correction, 30 December 2026 (found in 2.5):** `test:supabase` did not run the `properties`, `listings` or `requests` files, so what this report says CI proved on a real Supabase with those files was not run at the time. They run since [29](29-module-2.5-report.md), and the rules held.
+
 ## 1. Completed work
 
 - **A listing from a verified property.** One per offer. The team sees exactly what a visitor will see before publishing.

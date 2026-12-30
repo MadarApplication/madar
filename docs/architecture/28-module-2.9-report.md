@@ -2,6 +2,8 @@
 
 Built on 30 December 2026 on the branch `feat/2.9-referrals`, on the development machine only. **Approved by the owner on 30 December 2026, with D-60 to D-66.**
 
+> **Correction, 30 December 2026 (found in 2.5):** `test:supabase` did not run the `properties`, `listings` or `requests` files, so what this report says CI proved on a real Supabase with those files was not run at the time. They run since [29](29-module-2.5-report.md), and the rules held.
+
 ## 1. Completed work
 
 - A public form, `/refer`, where a person names an owner who has a property (specification §1.1). It says that a referral is not authority to represent and earns nothing.
