@@ -37,6 +37,15 @@ export const ERRORS = {
   },
   LEAD_CLOSED: { status: 409, message: 'الطلب ده اتقفل' },
   LEAD_WRONG_STAGE: { status: 409, message: 'الطلب مش في المرحلة اللي تسمح بده' },
+  ACK_PENDING: { status: 409, message: 'الحضور مقفول لحد ما إقرار العميل يكتمل' },
+  VIEWING_NOT_OPEN: { status: 409, message: 'المعاينة دي اتسجلت أو اتلغت' },
+  VIEWING_NOT_TODAY: { status: 409, message: 'تسجيل الحضور بيفتح يوم المعاينة' },
+  VIEWING_CODE_WRONG: { status: 422, message: 'كود الحضور غلط' },
+  VIEWING_CODE_LOCKED: {
+    status: 429,
+    message: 'الكود اتقفل بعد محاولات غلط. غيّر الميعاد عشان يتبعت كود جديد',
+  },
+  CLIENT_HAS_LEAD: { status: 409, message: 'العميل له طلب تاني على نفس العقار. كمّل من الطلب ده' },
   RATE_LIMITED: { status: 429, message: 'بعت طلبات كتير. جرّب بعد شوية' },
   KEY_REUSED: { status: 409, message: 'أول محاولة وصلت واتسجلت. افتحها من القايمة وعدّل فيها' },
   PROPERTY_LOCKED: {

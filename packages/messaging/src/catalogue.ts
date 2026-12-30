@@ -28,6 +28,18 @@ export const catalogue: Catalogue = {
       ],
     }),
   },
+  // Spec §4: day, time, public meeting point and the attendance code. Never the address (BR-30).
+  // Meta may read the code as a one-time code and refuse the text; not submitted yet.
+  viewing_confirmed: {
+    whatsapp: ({ date = '', time = '', meeting_point = '', code = '' }) => ({
+      kind: 'template',
+      name: 'madar_viewing_confirmed',
+      language: 'ar',
+      components: [
+        { type: 'body', parameters: [text(date), text(time), text(meeting_point), text(code)] },
+      ],
+    }),
+  },
   login_code: {
     whatsapp: ({ code = '' }) => ({
       kind: 'template',
