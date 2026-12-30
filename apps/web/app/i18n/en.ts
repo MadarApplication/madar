@@ -12,7 +12,8 @@ export const en: Words = {
     VIEWING_CODE_WRONG: 'Wrong attendance code',
     VIEWING_CODE_LOCKED: 'The code is locked after wrong tries. Change the time to send a new one',
     CLIENT_HAS_LEAD: 'The client has another request on this property. Continue from that one',
-    OWNER_NUMBER_KNOWN: 'This owner’s number is already recorded from another source',
+    OWNER_NUMBER_KNOWN:
+      'This owner’s number is waiting on a referral or advert. A sales manager can see it and finish it',
     REVIEWER_IS_ADDER: 'You added this property, so someone else has to review it',
     REVIEWER_IS_EDITOR:
       'You changed this property or uploaded its papers, so someone else has to review it',

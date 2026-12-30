@@ -1127,6 +1127,25 @@ async function referralsAndAdverts(page: Page, staff: Page) {
   await expectAccessible(staff);
   await shot(staff, 'staff-referral', 'الترشيحات');
 
+  // D-61, D-65: while the referral waits, its owner is not added by hand, and neither of the two
+  // sources that only a record gives can be picked.
+  await staff.goto(`${STAFF}/collect`);
+  await expect(
+    staff.getByLabel('جه منين').getByRole('option', { name: /ترشيح|خارجي/ }),
+  ).toHaveCount(0);
+  await staff.getByLabel('النوع').selectOption({ label: 'مخزن' });
+  await staff.getByLabel('المنطقة').selectOption({ label: 'العاشر من رمضان' });
+  await staff.getByLabel('الاسم', { exact: true }).fill('مخزن بالإيد تجربة');
+  await staff.getByLabel('المساحة (م²)', { exact: true }).fill('700');
+  await staff.getByLabel('اسم المالك').fill('مالك تجربة');
+  await staff.getByLabel('موبايل المالك').fill(owner);
+  await staff.getByLabel(/قلت للمالك/).check();
+  await staff.getByRole('button', { name: 'احفظ المسودة' }).click();
+  await expect(staff.getByText('مدير المبيعات يقدر يشوفه ويكمّله')).toBeVisible();
+  // Leaving a filled form asks first.
+  staff.once('dialog', (dialog) => void dialog.accept());
+  await staff.goto(`${STAFF}/inbox`);
+
   await referrals.getByRole('link', { name: 'ضيفه عقار' }).click();
   await staff.waitForURL(/\/collect\?/);
   const form = staff.url();
@@ -1137,6 +1156,13 @@ async function referralsAndAdverts(page: Page, staff: Page) {
   await staff.getByRole('button', { name: 'احفظ المسودة' }).click();
   await staff.waitForURL(/\/properties\/[0-9a-f-]{36}$/);
   await expect(staff.getByRole('heading', { level: 1 })).toHaveText('مخزن من ترشيح تجربة');
+  // The source is not one to be chosen again, and a change needs a choice.
+  await staff.getByRole('button', { name: 'اطلب تغيير المصدر' }).click();
+  const change = staff.getByRole('dialog');
+  await expect(change.getByLabel('المصدر الجديد')).toHaveValue('');
+  await change.getByLabel('السبب').fill('سبب تجربة');
+  await change.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(change.getByLabel('المصدر الجديد')).toHaveAttribute('aria-invalid', 'true');
   // Going back to the form adds nothing a second time.
   await staff.goto(form);
   await expect(staff.getByText('أو اتضاف قبل كده')).toBeVisible();

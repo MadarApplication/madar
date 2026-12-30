@@ -207,7 +207,11 @@ export const reviewPropertyRequest = z.discriminatedUnion('decision', [
 ]);
 export type ReviewProperty = z.input<typeof reviewPropertyRequest>;
 export const sourceChangeRequest = z
-  .object({ source: z.enum(PROPERTY_SOURCES), staffId: z.uuid().nullable(), reason: reason(500) })
+  .object({
+    source: z.enum(PROPERTY_SOURCES, FIELD_MESSAGES.CHOICE_REQUIRED),
+    staffId: z.uuid().nullable(),
+    reason: reason(500),
+  })
   .refine((v) => PERSON_SOURCES.includes(v.source) === (v.staffId !== null), {
     path: ['staffId'],
     message: FIELD_MESSAGES.CHOICE_REQUIRED,
