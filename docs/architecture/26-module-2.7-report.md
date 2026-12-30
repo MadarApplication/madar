@@ -1,6 +1,6 @@
 # 26 — Module 2.7 Report: Requests, Acknowledgment, Protection and Inbox
 
-Built on 29 December 2026 on the branch `feat/2.7-requests`, on the development machine only. **Waiting for the owner's approval.**
+Built on 29 December 2026 on the branch `feat/2.7-requests`, on the development machine only. **Approved by the owner on 30 December 2026, with D-21, D-09, D-54 and D-55.**
 
 Nothing was created or changed in Cloudflare, Supabase or Meta, and no message was sent to anyone. Every person in the tests and screens is invented.
 

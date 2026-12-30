@@ -73,6 +73,15 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | A withdrawn photo stays reachable | Served by the API, which asks the database each time | Browsers may keep what they already loaded |
 | Heavy automated reading | None in the application | Edge rate limit with deployment |
 
+## Attendance, built in 2.8
+
+| Threat | Control | Left open |
+|---|---|---|
+| Staff recording a visit that did not happen | The code goes only to the client's number; it is in no answer to staff, audit row or stored message | A person with database access can read the code of an open viewing |
+| Guessing the code | Three tries, then a new code is needed | No limit on how often a viewing is set again; each time is audited |
+| Recording before the day or without the acknowledgment | Refused in the database (BR-17, D-40) | |
+| Two records of one visit | One record per viewing | |
+
 ## Public request forms, built in 2.7
 
 | Threat | Control | Left open |

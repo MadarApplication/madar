@@ -163,13 +163,16 @@ erDiagram
 | `prior_knowledge_claims` | — | S | Lead, statement, state, reviewer, reason |
 | `protections` | — | S | Contact, property, `starts_at`, `duration_months` pinned, `ends_at`, `state` provisional, active, lapsed, expired, removed |
 | `objections` | OBJ | S | Protection, by, reason, decision |
-| `viewings` | VW | S | Lead, slots, chosen time, state, attendance code hash, attempts |
-| `attendance_records` | — | I | Viewing (unique), recorded by, method, ACK used |
+| `viewings` | VW | S | Request, listing, time, meeting point, state, cancel reason, attempts; one open per request |
+| `viewing_codes` | — | E | The code of an open viewing, deleted when it closes. Read only by the sender |
+| `attendance_records` | — | I | Viewing (unique), recorded by, method, ACK used, time |
 | `offers` | OF | S | Lead, round, by, value, months, state (R3) |
 | `documented_agreements` | — | I | Lead, value, months, both approval dates, document or message |
 | `privacy_consents` | — | I | Contact, text version, purpose, channel, time |
 
-Built in 2.7 (`20261229000600_requests.sql`). Names differ from the plan above in places: `lead_activities` (not `activities`), `next_follow_up_on`, `provisional_until` on a protection, plus `close_reasons` and `public_submissions` (idempotency and rate limit). `viewings`, attendance, `objections`, `offers` and agreements are not built. Acknowledgments and activities are insert only.
+Built in 2.7 (`20261229000600_requests.sql`). Names differ from the plan above in places: `lead_activities` (not `activities`), `next_follow_up_on`, `provisional_until` on a protection, plus `close_reasons` and `public_submissions` (idempotency and rate limit). `objections`, `offers` and agreements are not built. Acknowledgments and activities are insert only.
+
+Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendance. The code is kept as written because it is sent after the viewing is saved; a hash of six digits would protect little. No staff function, audit row or stored message holds it. Clients choosing between times is R2.
 
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |
@@ -310,7 +313,7 @@ After a recalculation the line returns to `expected`, and moves on to `pending_a
 | Protection | Trigger |
 |---|---|
 | → provisional | LD recorded, ACK pending |
-| → active | ACK complete; term counted from the **first request** |
+| → active | ACK complete; term counted from the **first request**. An ACK after the 7 days starts a new term from that day (D-54) |
 | provisional → lapsed | 7 days without an ACK |
 | active → expired | End date; existing deals keep their right |
 | any live → removed | Prior knowledge accepted, or objection upheld |

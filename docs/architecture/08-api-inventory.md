@@ -129,9 +129,12 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /leads/{id}/prior-knowledge` | `protection.decide` | R1, built in 2.7 | |
 | `GET /protections` | `lead.read` | R1 | |
 | `POST /objections/{id}/decide` | `protection.decide` | R2 | |
-| `POST /leads/{id}/viewings` | `viewing.schedule` | R1 | |
-| `PATCH /viewings/{id}` | `viewing.schedule` | R1 | |
-| `POST /viewings/{id}/attendance` | `attendance.record` | R1 **I** | 409 `ACK_PENDING` |
+| `GET /viewings` | `viewing.schedule` or `attendance.record` | R1, built in 2.8 | A week and what waits |
+| `GET /leads/{id}/viewings` | the same | R1, built in 2.8 | |
+| `POST /leads/{id}/viewings` | `viewing.schedule` | R1, built in 2.8 | |
+| `POST /viewings/{id}/change` | `viewing.schedule` | R1, built in 2.8 | New time or place, and a new code |
+| `POST /viewings/{id}/cancel` | `viewing.schedule` | R1, built in 2.8 | With a reason (D-40) |
+| `POST /viewings/{id}/attendance` | `attendance.record` | R1 **I**, built in 2.8 | 409 `ACK_PENDING`, 422 wrong code, 429 after three |
 
 ### Deals and finance
 | Endpoint | Access | Rel. | Notes |
