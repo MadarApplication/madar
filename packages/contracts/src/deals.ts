@@ -90,6 +90,20 @@ export const CONFIRM_BLOCKS = [
   'no_payment',
 ] as const;
 
+/** Module 3.4 adds approved and collected. */
+export const LINE_STATES = ['expected', 'awaiting_approval', 'cancelled'] as const;
+export const NO_LINE_REASONS = [
+  'no_proof',
+  'no_rate_seen',
+  'prior_knowledge',
+  'client_not_from_madar',
+  'no_agreement',
+  'agreement_void',
+  'no_terms',
+  'no_rent_fee',
+  'deal_ended',
+] as const;
+
 export const dealRow = z.object({
   id: z.uuid(),
   refNo: z.string(),
@@ -195,6 +209,39 @@ export const deal = dealRow.extend({
   leaseUntil: z.iso.date().nullable(),
   terminatedOn: z.iso.date().nullable(),
   terminationReason: z.string().nullable(),
+  commission: z.array(
+    z.object({
+      capacity: z.enum(DEAL_CAPACITIES),
+      /** Why this party has no line, or why its line was cancelled. */
+      reason: z.enum(NO_LINE_REASONS).nullable(),
+      state: z.enum(LINE_STATES).nullable(),
+      evidence: z.object({
+        acknowledgment: z.string().optional(),
+        agreement: z.string().optional(),
+        terms: z.string().optional(),
+      }),
+      /** Null without `commission.read`, or without a line. */
+      line: z
+        .object({
+          refNo: z.string(),
+          rate: z.string(),
+          rateKind: z.enum(['fraction', 'months']),
+          net: z.string().nullable(),
+          vat: z.string().nullable(),
+          gross: z.string().nullable(),
+          history: z.array(
+            z.object({
+              at: when,
+              cause: z.string(),
+              state: z.enum(LINE_STATES),
+              net: z.string().nullable(),
+              gross: z.string().nullable(),
+            }),
+          ),
+        })
+        .nullable(),
+    }),
+  ),
   can: z.object({
     document: z.boolean(),
     end: z.boolean(),

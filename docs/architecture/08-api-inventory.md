@@ -144,7 +144,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /leads/{id}/documented-agreements` | `deal.manage` | R1, built in 3.1 | |
 | `POST /deals` | `deal.manage` | R1 **I**, built in 3.1 | Locks components |
 | `GET /deals` | `deal.read` | R1, built in 3.1 | |
-| `GET /deals/{id}` | `deal.read`; amounts also need `commission.read` | R1, built in 3.1 | Includes parties without a line, and why. Commission amounts are returned only to callers who also hold `commission.read`; a coordinator sees the deal without them |
+| `GET /deals/{id}` | `deal.read`; amounts also need `commission.read` | R1, built in 3.1 | Includes, since 3.3, each party’s line with its history, or why there is none. Commission amounts are returned only to callers who also hold `commission.read`; a coordinator sees the deal without them |
 | `PUT /deals/{id}/parties` | `deal.manage` | R1 | |
 | `POST /deals/{id}/move-to-documentation` | `deal.manage` | R1, built in 3.1 | |
 | `POST /deals/{id}/contract-versions` | `contract.upload` | R1 | Value review required; a repeat is refused by the deal version |
@@ -155,8 +155,8 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /deals/{id}/early-termination` | `deal.manage` | R1 | Releases a rent lock |
 | `GET /deals/{id}/economics` | `commission.read` | R1 | |
 | `POST /deals/{id}/costs` | `economics.write` | R1 | |
-| `GET /commission-lines` | `commission.read` | R1 | |
-| `GET /commission-lines/{id}/history` | `commission.read` | R1 | |
+| `GET /commission-lines` | `commission.read` | R1 | Moves to 3.4 with the finance queue |
+| `GET /commission-lines/{id}/history` | `commission.read` | R1 | Moves to 3.4 with the finance queue |
 | `POST /commission-lines/{id}/approve` | `commission.approve` | R1 **I** | Two confirmations + version ID |
 | `POST /commission-lines/{id}/receipts` | `receipt.record` | R1 **I** | Version ID, proof, invoice no. |
 | `POST /receipts/{id}/reversals` | `receipt.record` | R1 **I** | Creates a request; no money moves yet |

@@ -33,6 +33,7 @@ import { type FieldValues, type Resolver, useForm, type UseFormReturn } from 're
 import { useFieldText, useWords } from '../i18n/words';
 import { api } from '../lib/api';
 import { DocumentSlot } from './document-slot';
+import { useMe } from './staff-shell';
 import { Failure, requestResolver } from './form-parts';
 import { latestPaper } from './property-view';
 
@@ -137,12 +138,15 @@ type Task =
 export function ConsentPanel({ property: p }: { property: Property }) {
   const { consent: words, properties } = useWords();
   const { data } = useConsent(p);
+  const { permissions } = useMe();
   const [task, setTask] = useState<Task | null>(null);
   const send = useConsentCommand(words.sent);
   const withdraw = useConsentCommand(words.termsWithdrawn);
   const client = useQueryClient();
   if (!data || data.operations.length === 0) return null;
   const can = p.sold ? { request: false, manage: false, check: false } : data.can;
+  // D-01: only top management says that a consent was never valid, and can after a sale.
+  const mayVoid = 'agreement.void' in permissions;
   const rep = data.representation;
   const base = `/properties/${p.id}`;
   return (
@@ -228,7 +232,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
                   {words.paper}
                 </Button>
               )}
-              {can.manage && o.agreement && (
+              {(can.manage || mayVoid) && o.agreement && (
                 <Button
                   size="sm"
                   variant="quiet"
@@ -326,7 +330,16 @@ export function ConsentPanel({ property: p }: { property: Property }) {
       <div className="px-4.5 pb-3 empty:hidden">
         <Failure error={send.error ?? withdraw.error} />
       </div>
-      {task && <Window property={p} data={data} task={task} onClose={() => setTask(null)} />}
+      {task && (
+        <Window
+          property={p}
+          data={data}
+          task={task}
+          canRevoke={can.manage}
+          canVoid={mayVoid}
+          onClose={() => setTask(null)}
+        />
+      )}
     </Panel>
   );
 }
@@ -335,8 +348,12 @@ function Window({
   property: p,
   data,
   task,
+  canRevoke,
+  canVoid,
   onClose,
 }: {
+  canRevoke: boolean;
+  canVoid: boolean;
   property: Property;
   data: PropertyConsent;
   task: Task;
@@ -449,8 +466,8 @@ function Window({
               label={words.endKind}
               options={[
                 { value: '', label: properties.choose },
-                { value: 'revoked', label: words.ends.revoked },
-                { value: 'voided', label: words.ends.voided },
+                ...(canRevoke ? [{ value: 'revoked', label: words.ends.revoked }] : []),
+                ...(canVoid ? [{ value: 'voided', label: words.ends.voided }] : []),
               ]}
               error={text(errors.kind?.message)}
               {...register('kind')}

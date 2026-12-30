@@ -1392,8 +1392,13 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await staff.getByLabel('تاريخ الدفع').fill(today);
   await staff.getByRole('button', { name: 'سجّل الإثبات' }).click();
   await expect(staff.getByRole('button', { name: 'إثبات تاني' })).toBeVisible();
+  // T1: 1.25% of 90,000,000 on the client Madar brought; the owner only agreed by word.
+  await expect(staff.getByText('1.25% من قيمة العقد')).toBeVisible();
+  await expect(staff.getByText('1,125,000').first()).toBeVisible();
+  await expect(staff.getByText('مفيش اتفاق مع المالك بالكود أو برسالة أو على ورق.')).toBeVisible();
   await expectAccessible(staff);
   await shot(staff, 'staff-deal-papers');
+  await shot(staff, 'staff-deal-commission', 'سطور العمولة');
 
   const second = await (await browser.newContext()).newPage();
   await staffPassesCode(second, '+201000000014');
