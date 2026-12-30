@@ -181,7 +181,7 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 | `deal_stage_events` | — | I | From, to, actor, reason, deal owner at that time (also written when the owner changes) |
 | `scope_locks` | — | S | Component, deal, `locked_at`, `expires_on`, `released_at`, reason |
 | `deal_parties` | — | S | Deal, contact or company, capacity, brought by, evidence reference, source and closer staff; unique (`deal_id`, `capacity`) |
-| `contract_versions` | — | I | Deal, version, value kind, value, document, SHA-256, reviewed by and at, session proof, contract end date |
+| `contract_versions` | — | I | Deal, version, value kind, value, document, SHA-256, uploaded and reviewed by, reviewed at, session note, lease end date |
 | `commission_lines` | FEE | S | Party (unique), evidence reference, base, rate, net, VAT, gross, collected, state, approved event, flag |
 | `commission_line_history` | — | I | Full previous values, cause, contract version |
 | `commission_events` | — | I | Line, kind, actor, document, `contract_version_id`, two BR-40 confirmations |
@@ -193,6 +193,8 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 | `claims` | CLM | S | Property, protection, opened by, state, decision, amount, decided by |
 | `claim_evidence` | — | I | Claim, record type and ID; identity-reveal log (BR-63) |
 | `ad_spend` | — | M | Month, area, amount |
+
+As built in module 3.2: `deals` holds the first payment proof (document, who, when), who confirmed and when, the contract version that was current then, and an early end (date and reason). `properties.sold_deal_id` closes a sold property. Ended locks are released by a job every minute, and when a deal is made; listings follow in the same step.
 
 Built in 3.1 (`20261231000100_deals.sql`): `documented_agreements`, `deals`, `deal_stage_events`, `scope_locks` and `deal_parties`. `confirmer` and the first payment document arrive with 3.2. A document may also belong to a request.
 
@@ -255,7 +257,7 @@ alter table app.receipts
 
 -- BR-24: also checked inside the functions, using the pinned deal row
 alter table app.deals
-  add constraint deal_two_people check (confirmed_by is null or confirmed_by <> owner_staff_id),
+  add constraint deal_two_people check (confirmed_by is null or confirmed_by <> owner_id),
   add constraint deal_one_origin check (num_nonnulls(documented_agreement_id, offer_id) = 1);
 ```
 

@@ -1,4 +1,4 @@
-import type { Disclosure, Property, PropertyListings } from '@madar/contracts';
+import type { Deal, Disclosure, Property, PropertyListings } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pdf } from '../test/files';
 import { type Browser, PUBLIC, STAFF } from '../test/support';
@@ -155,6 +155,91 @@ const sound = (property: string) =>
           select 1 from app.scope_locks k where k.deal_id = d.id
             and k.component_id = x.component_id and k.released_at is null))
       then raise exception 'a deal without all its locks'; end if; end $$;`);
+
+const today = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(Date.now());
+async function paper(deal: string, kind: 'contract' | 'payment_proof') {
+  const query = `recordType=deal&recordId=${deal}&kind=${kind}`;
+  const sent = await ok(
+    noha.call<{ id: string }>('POST', `/documents/uploads?${query}`, pdf(kind)),
+  );
+  await ok(noha.call('POST', `/documents/${sent.id}/finalize`));
+  return sent.id;
+}
+const view = async (id: string) => ok(noha.call<Deal>('GET', `/deals/${id}`));
+const addContract = (who: Browser, deal: string, version: number, documentId: string) =>
+  who.call('POST', `/deals/${deal}/contract-versions`, {
+    version,
+    documentId,
+    value: '12000000',
+    valueReviewed: true,
+    endsOn: `${Number(today().slice(0, 4)) + 3}${today().slice(4, 8)}01`,
+    sessionNote: null,
+  });
+const confirm = (who: Browser, deal: string, version: number, contractVersionId: string) =>
+  who.call(
+    'POST',
+    `/deals/${deal}/confirm-completion`,
+    { version, contractVersionId },
+    { 'idempotency-key': crypto.randomUUID() },
+  );
+/** A deal of the hall's offer with its contract and first payment, run by noha. */
+async function documented() {
+  const made = await halls();
+  const { id } = await ok(open(noha, await agreement(made.slugs.hall)));
+  await ok(
+    noha.call('POST', `/deals/${id}/move-to-documentation`, { version: (await view(id)).version }),
+  );
+  await ok(addContract(noha, id, (await view(id)).version, await paper(id, 'contract')));
+  const proof = await paper(id, 'payment_proof');
+  await ok(
+    noha.call('POST', `/deals/${id}/payment-proof`, {
+      version: (await view(id)).version,
+      documentId: proof,
+    }),
+  );
+  return { ...made, deal: id };
+}
+
+describe('contracts and completion on a real PostgreSQL', () => {
+  it('keeps one of two contract versions sent at once', async () => {
+    const made = await documented();
+    const papers = [await paper(made.deal, 'contract'), await paper(made.deal, 'contract')];
+    const { version } = await view(made.deal);
+    const both = await Promise.all(
+      papers.map((p, i) => addContract(i ? rima : noha, made.deal, version, p)),
+    );
+    expect(both.map((r) => r.status).sort(), logs.join('\n')).toEqual([200, 409]);
+    expect((await view(made.deal)).contracts.map((c) => c.no)).toEqual([2, 1]);
+  });
+
+  it('never completes on a contract that a newer version or a cancellation overtook', async () => {
+    for (const rival of ['contract', 'cancel'] as const) {
+      const made = await documented();
+      const next = rival === 'contract' ? await paper(made.deal, 'contract') : '';
+      const seen = await view(made.deal);
+      const both = await Promise.all([
+        confirm(rima, made.deal, seen.version, seen.contracts[0]!.id),
+        rival === 'contract'
+          ? addContract(noha, made.deal, seen.version, next)
+          : noha.call('POST', `/deals/${made.deal}/cancel`, {
+              version: seen.version,
+              reason: 'DEMO client left',
+            }),
+      ]);
+      expect(both.map((r) => r.status).sort(), logs.join('\n')).toEqual([200, 409]);
+      const after = await view(made.deal);
+      const states = (await listings(made.id)).map((l) => l.state).sort();
+      if (both[0].status === 200) {
+        expect(after.stage).toBe('completed');
+        expect(states).toEqual(['rented', 'reserved']);
+      } else {
+        expect(after.stage).toBe(rival === 'cancel' ? 'cancelled' : 'documentation');
+      }
+      sound(made.id);
+    }
+  });
+});
 
 describe('deals on a real PostgreSQL', () => {
   it('gives overlapping offers to one deal only, in either order (CC-01, CC-02)', async () => {

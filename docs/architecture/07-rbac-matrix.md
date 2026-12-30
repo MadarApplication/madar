@@ -64,7 +64,7 @@ A = own area or assigned records. ✔ = all. — = none.
 | `report.sales` | own | own | ✔ | ✔ | ✔ | ✖ | — |
 | `role.verify` | ✔ | — | ✔ | — | ✔ | ✖ | ✔ |
 
-**Traceable to the spec:** the roles tables, BR-52, 72, 73 and the appendix. **Filled in by me because the documents are silent (confirm in D-10, D-15):** `deal.confirm` holders, `staff.manage`, `agreement.manage`, `role.verify`, `property.source_approve`, `claim.open`, coordinator access to deals, sales read access to commission lines.
+**Traceable to the spec:** the roles tables, BR-52, 72, 73 and the appendix. **Filled in by me because the documents are silent (confirm in D-10, D-15):** `deal.confirm` holders, `staff.manage`, `agreement.manage`, `role.verify`, `property.source_approve`, `claim.open`, coordinator access to deals, sales read access to commission lines. `deal.confirm` holders were approved with D-15 before module 3.2.
 
 **Documents have no permission of their own.** Whoever may see or change the property or deal may do the same with its papers. Properties answer since 2.4, deals from 3.1, and until then nobody opens the papers of a deal. A request takes the written agreement of its two sides (3.1): `deal.manage` adds it, and whoever reads the request or its deal opens it. Papers of a deal itself arrive with 3.2.
 

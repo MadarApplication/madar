@@ -71,6 +71,8 @@ export function ListingsPanel({ property: p }: { property: Property }) {
   });
   const create = useListingCommand(words.created);
   if (!data) return null;
+  // A sold property keeps its record, and offers nothing to do (BR-59).
+  const can = p.sold ? { create: false, edit: false, price: false, publish: false } : data.can;
   if (data.listings.length === 0 && (p.state !== 'verified' || p.scopes.length === 0)) return null;
   return (
     <Panel title={words.title} flush>
@@ -85,7 +87,7 @@ export function ListingsPanel({ property: p }: { property: Property }) {
                 {found ? (
                   <StatusTag tone={TONES[found.state]}>{words.states[found.state]}</StatusTag>
                 ) : (
-                  data.can.create &&
+                  can.create &&
                   p.state === 'verified' && (
                     <Button
                       size="sm"
@@ -99,7 +101,7 @@ export function ListingsPanel({ property: p }: { property: Property }) {
                   )
                 )}
               </div>
-              {found && <One property={p} listing={found} can={data.can} />}
+              {found && <One property={p} listing={found} can={can} />}
             </li>
           );
         })}

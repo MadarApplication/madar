@@ -23,6 +23,7 @@ import { type FormEvent, useState } from 'react';
 import { useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
 import { AgreementFacts } from './agreement-facts';
+import { Completion, Contracts, FirstPayment } from './deal-completion';
 import { DealStageTag } from './deal-stage';
 import { Failure } from './form-parts';
 import { useMe } from './staff-shell';
@@ -84,10 +85,13 @@ function Record({ deal: d }: { deal: Deal }) {
                 <AgreementFacts agreement={d.agreement} leadId={d.leadId} />
               </Panel>
             )}
+            <Contracts deal={d} />
+            <FirstPayment deal={d} />
             <Parties deal={d} />
             <History deal={d} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
+            <Completion deal={d} />
             <Panel title={words.property}>
               <KeyValues
                 items={[
@@ -114,7 +118,11 @@ function Record({ deal: d }: { deal: Deal }) {
                   <li key={part.name} className="flex items-center justify-between gap-2 py-2">
                     <span dir="auto">{part.name}</span>
                     <StatusTag tone={part.locked ? 'warning' : 'neutral'}>
-                      {part.locked ? words.locked : words.released}
+                      {!part.locked
+                        ? words.released
+                        : d.stage === 'completed'
+                          ? words.taken[d.operation]
+                          : words.locked}
                     </StatusTag>
                   </li>
                 ))}
@@ -242,7 +250,6 @@ function Actions({ deal: d }: { deal: Deal }) {
           </form>
         )}
         <Failure error={send.error} />
-        <p className="text-caption text-muted">{words.later}</p>
       </div>
     </Panel>
   );

@@ -149,7 +149,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /deals/{id}/move-to-documentation` | `deal.manage` | R1, built in 3.1 | |
 | `POST /deals/{id}/contract-versions` | `contract.upload` | R1 **I** | Value review required |
 | `POST /deals/{id}/payment-proof` | `contract.upload` | R1 | |
-| `POST /deals/{id}/confirm-completion` | `deal.confirm` | R1 **I** | |
+| `POST /deals/{id}/confirm-completion` | `deal.confirm` | R1 **I** | Never someone who runs or ran the deal; names the contract version seen |
 | `POST /deals/{id}/not-completed` | `deal.manage` | R1, built in 3.1 | |
 | `POST /deals/{id}/cancel` | `deal.manage` | R1 **I**, built in 3.1 | |
 | `POST /deals/{id}/early-termination` | `deal.manage` | R1 | Releases a rent lock |

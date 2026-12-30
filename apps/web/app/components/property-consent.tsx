@@ -142,6 +142,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
   const withdraw = useConsentCommand(words.termsWithdrawn);
   const client = useQueryClient();
   if (!data || data.operations.length === 0) return null;
+  const can = p.sold ? { request: false, manage: false, check: false } : data.can;
   const rep = data.representation;
   const base = `/properties/${p.id}`;
   return (
@@ -181,10 +182,8 @@ export function ConsentPanel({ property: p }: { property: Property }) {
                   : ''}
               </p>
             )}
-            {data.can.request && !o.terms && (
-              <p className="text-caption text-muted">{words.notReady}</p>
-            )}
-            {o.terms && data.can.request && !o.agreement && (
+            {can.request && !o.terms && <p className="text-caption text-muted">{words.notReady}</p>}
+            {o.terms && can.request && !o.agreement && (
               <details>
                 <summary className="cursor-pointer text-caption">{words.seeTerms}</summary>
                 <p dir="rtl" lang="ar" className="text-caption whitespace-pre-line">
@@ -193,7 +192,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
               </details>
             )}
             <div className="flex flex-wrap gap-2">
-              {data.can.request && !data.ownerProblem && (
+              {can.request && !data.ownerProblem && (
                 <>
                   {o.terms && !data.stopped && (!o.agreement || o.agreement.rateChanged) && (
                     <Button
@@ -220,7 +219,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
                   )}
                 </>
               )}
-              {data.can.manage && !data.ownerProblem && !o.agreement && data.papers.length > 0 && (
+              {can.manage && !data.ownerProblem && !o.agreement && data.papers.length > 0 && (
                 <Button
                   size="sm"
                   variant="quiet"
@@ -229,7 +228,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
                   {words.paper}
                 </Button>
               )}
-              {data.can.manage && o.agreement && (
+              {can.manage && o.agreement && (
                 <Button
                   size="sm"
                   variant="quiet"
@@ -242,7 +241,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
           </li>
         ))}
       </ul>
-      {data.can.manage && (
+      {can.manage && (
         <div className="border-t border-line">
           <DocumentSlot
             recordType="property"
@@ -274,7 +273,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
               <DateText value={rep.terms.acceptedAt} as="date" />
             </p>
           )}
-          {data.can.manage && (
+          {can.manage && (
             <div className="flex flex-wrap gap-2">
               {rep?.state !== 'confirmed' && !data.ownerProblem && (
                 <Button size="sm" onClick={() => setTask({ kind: 'broker' })}>
@@ -302,7 +301,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
           )}
         </div>
       )}
-      {(data.checks.length > 0 || (data.can.check && !data.ownerProblem)) && (
+      {(data.checks.length > 0 || (can.check && !data.ownerProblem)) && (
         <div className="flex flex-col gap-2 border-t border-line px-4.5 py-4">
           <p className="font-medium">{words.checks}</p>
           {data.checks.map((c) => (
@@ -312,7 +311,7 @@ export function ConsentPanel({ property: p }: { property: Property }) {
               {c.note ? ` · ${c.note}` : ''}
             </p>
           ))}
-          {data.can.check && !data.ownerProblem && (
+          {can.check && !data.ownerProblem && (
             <Button
               size="sm"
               variant="quiet"

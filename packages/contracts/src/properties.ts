@@ -345,6 +345,8 @@ export const property = z.object({
     }),
   ),
   /** What the caller may do now. Screens ask this and hold no rule of their own. */
+  /** Sold through Madar: the record is closed (BR-59). */
+  sold: z.boolean(),
   can: z.object({
     edit: z.boolean(),
     offer: z.boolean(),

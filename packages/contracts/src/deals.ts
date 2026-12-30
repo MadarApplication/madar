@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { FIELD_MESSAGES } from './messages';
 import { OPERATIONS } from './properties';
 
-/** BR-23. `completed` is reached from module 3.2. */
+/** BR-23. */
 export const DEAL_STAGES = [
   'preliminary',
   'documentation',
@@ -51,6 +51,35 @@ export type AgreementRequest = z.infer<typeof agreementRequest>;
 export const createDealRequest = z.object({ agreementId: z.uuid() });
 export const moveDealRequest = z.object({ version: z.number().int() });
 export const endDealRequest = z.object({ version: z.number().int(), reason: sentence(3, 500) });
+
+/** BR-43, BR-45: one uploaded version of the contract, with the value read on it. */
+export const contractVersionRequest = z.object({
+  version: z.number().int(),
+  documentId: z.uuid(FIELD_MESSAGES.CHOICE_REQUIRED),
+  /** Piastres as text: the final price of a sale, or the rent of one month. */
+  value: z.string().regex(/^[1-9]\d{0,14}$/, FIELD_MESSAGES.PRICE_INVALID),
+  valueReviewed: z.boolean(),
+  /** The last day of a lease; null for a sale. */
+  endsOn: day.nullable(),
+  sessionNote: sentence(3, 500).nullable(),
+});
+export type ContractVersionRequest = z.infer<typeof contractVersionRequest>;
+export const paymentProofRequest = z.object({
+  version: z.number().int(),
+  documentId: z.uuid(FIELD_MESSAGES.CHOICE_REQUIRED),
+});
+/** The contract version that the person saw, so that a newer one is not confirmed unseen. */
+export const confirmCompletionRequest = z.object({
+  version: z.number().int(),
+  contractVersionId: z.uuid(),
+});
+export const earlyTerminationRequest = z.object({
+  version: z.number().int(),
+  on: day,
+  reason: sentence(3, 500),
+});
+
+export const CONFIRM_BLOCKS = ['runs_deal', 'no_contract', 'no_payment'] as const;
 
 export const dealRow = z.object({
   id: z.uuid(),
@@ -132,7 +161,32 @@ export const deal = dealRow.extend({
       at: when,
     }),
   ),
-  can: z.object({ document: z.boolean(), end: z.boolean() }),
+  contracts: z.array(
+    z.object({
+      id: z.uuid(),
+      no: z.number().int(),
+      value: z.string(),
+      endsOn: z.iso.date().nullable(),
+      sessionNote: z.string().nullable(),
+      documentId: z.uuid(),
+      reviewedBy: z.string(),
+      at: when,
+    }),
+  ),
+  payment: z.object({ documentId: z.uuid(), by: z.string(), at: when }).nullable(),
+  confirmedBy: z.string().nullable(),
+  leaseUntil: z.iso.date().nullable(),
+  terminatedOn: z.iso.date().nullable(),
+  terminationReason: z.string().nullable(),
+  can: z.object({
+    document: z.boolean(),
+    end: z.boolean(),
+    contract: z.boolean(),
+    payment: z.boolean(),
+    confirm: z.boolean(),
+    confirmBlock: z.enum(CONFIRM_BLOCKS).nullable(),
+    terminate: z.boolean(),
+  }),
 });
 export type Deal = z.infer<typeof deal>;
 
