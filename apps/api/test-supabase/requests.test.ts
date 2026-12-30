@@ -189,3 +189,32 @@ it('records one attendance when the right code is sent twice at once (BR-18)', a
     if (select count(*) from app.attendance_records where viewing_id = '${set.data.id}') <> 1
       then raise exception 'expected one attendance record'; end if; end $$;`);
 });
+
+it('gives one number to one referrer when two name it at once (BR-33)', async () => {
+  const owner = newPhone();
+  const refer = () =>
+    browser(PUBLIC).call('POST', '/public/referrals', {
+      key: crypto.randomUUID(),
+      name: 'DEMO Referrer',
+      phone: newPhone(),
+      privacyVersionId,
+      ownerName: 'DEMO Owner',
+      ownerPhone: owner,
+      ownerAware: true,
+      type: 'warehouse',
+      area: '10th-of-ramadan',
+      operation: 'rent',
+      areaM2: null,
+    });
+  const answers = await Promise.all([refer(), refer()]);
+  expect(
+    answers.map((a) => a.status),
+    logs.join('\n'),
+  ).toEqual([200, 200]);
+  const states = sql(
+    `select string_agg('state=' || state, ',' order by state) from app.prospects
+     where owner_phone = '${owner}' or first_ref = (
+       select ref_no from app.prospects where owner_phone = '${owner}')`,
+  );
+  expect(states).toContain('state=duplicate,state=new');
+});

@@ -167,9 +167,11 @@ function Entry({ entry: n }: { entry: Notification }) {
   const href =
     n.recordType === 'lead' && n.recordId
       ? `/inbox/${n.recordId}`
-      : n.recordType === 'property' && n.recordName
-        ? `/properties/${n.recordId}`
-        : null;
+      : n.recordType === 'referral'
+        ? '/inbox'
+        : n.recordType === 'property' && n.recordName
+          ? `/properties/${n.recordId}`
+          : null;
   return (
     <li>
       {href ? (

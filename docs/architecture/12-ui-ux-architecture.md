@@ -58,6 +58,8 @@
 
 Moving between pages does not load the site again. The state of a list lives in the address, so "back" brings a filtered list as it was.
 
+**Added in 2.9:** `/refer` for visitors. Referrals are a panel under the requests in `/inbox`, and adverts a panel under the add form in `/collect`.
+
 **Added in 2.8:** `/viewings` for the team.
 
 **Added in 2.7:** `/inbox` and `/inbox/{id}` for the team; `/request` and the viewing form on a listing page for visitors.

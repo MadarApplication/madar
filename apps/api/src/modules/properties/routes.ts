@@ -24,7 +24,7 @@ import { runAsUser } from '../../lib/outcome';
 const params = z.object({ id: z.uuid() });
 const scopeParams = params.extend({ scopeId: z.uuid() });
 /** Made by the form when it opens, so that sending it twice adds one property. */
-const retryKey = z.object({ 'idempotency-key': z.uuid() });
+export const retryKey = z.object({ 'idempotency-key': z.uuid() });
 
 /** Every command answers with the id. The screen then reads the property again. */
 const changed = responses(propertyChanged, 'Done');
@@ -32,7 +32,7 @@ const run = async (c: Context<AppContext>, fn: string, args: Record<string, unkn
   reply(c, propertyChanged, await runAsUser<{ id: string }>(c, fn, args));
 
 /** The names of the table's columns. */
-const columns = (m: Measures) => ({
+export const columns = (m: Measures) => ({
   area_m2: m.areaM2,
   height_m: m.heightM,
   power_kva: m.powerKva,

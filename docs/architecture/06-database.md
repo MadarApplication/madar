@@ -49,8 +49,7 @@ erDiagram
   properties ||--o{ property_source_changes : ""
   properties ||--o{ owner_consents : ""
   properties ||--o{ representations : ""
-  referrals }o--o| properties : "may become"
-  external_leads }o--o| properties : "may become"
+  prospects }o--o| properties : "may become"
 ```
 
 ### 2.2 Demand and evidence
@@ -142,8 +141,8 @@ erDiagram
 | `listings` | L | S | Scope, price, `status` (BR-58), `public_slug` unique, public specs, `availability_confirmed_at` |
 | `listing_status_events` | — | I | From, to, cause, actor |
 | `listing_media` | — | M | Public copy of one photo: checksum, size, dimensions, `pending`, `ready` or `removed` (BR-30, D-52) |
-| `external_leads` | — | E | Link, where found, owner phone, state (BR-75) |
-| `referrals` | REF | E | Referrer, property hints, owner contact, state; first proven source kept |
+| `prospects` | REF, EXT | E | Referrals and adverts found elsewhere in one table: referrer, type, area, owner name and number (erasable), link, state, first record with the same number, property made from it |
+| `prospect_events` | — | I | State, staff member, time. No name or number |
 | `owner_consents` | — | S | Property, state: not requested, agreed, verbal, refused; sent text version, rate, expiry |
 | `agreements` | AG | S | Owner contact, property or all, operation, rate, `starts_at`, `ends_at`, `state` active, revoked, voided, expired |
 | `agreement_events` | — | I | Evidence: exact text, phone, time, channel, code or reply; revoke; void |
@@ -362,7 +361,7 @@ Lock order is always property → deal → line → receipt, which prevents dead
 
 ## 8. Deletion and retention
 
-No hard deletion of ACK, attendance, documents, audit, lines or receipts (spec, technical rules). Refused referral owners and abandoned external threads are anonymised by a job. Login codes are removed after 24 hours. An attendance code is deleted when its viewing is attended or cancelled, so a past viewing that nobody closes keeps its code; send counters after the lawyer-approved period. Replies and recipients of messages are personal data and have no period yet: L-03. Other periods depend on L-03 too.
+No hard deletion of ACK, attendance, documents, audit, lines or receipts (spec, technical rules). A refusal erases the owner of a referral or advert at once (BR-65). Nothing erases one that nobody closes: no period is set (L-03). Login codes are removed after 24 hours. An attendance code is deleted when its viewing is attended or cancelled, so a past viewing that nobody closes keeps its code; send counters after the lawyer-approved period. Replies and recipients of messages are personal data and have no period yet: L-03. Other periods depend on L-03 too.
 
 ## 9. Indexes beyond keys
 

@@ -3,6 +3,7 @@ import {
   type Disclosure,
   ERRORS,
   generalRequest,
+  referralRequest,
   submitted,
   toLatinDigits,
   viewingRequest,
@@ -321,6 +322,125 @@ export function RequestForm({
         agreed={!!agreed}
         send={send}
         action="سيب طلبك"
+      />
+    </form>
+  );
+}
+
+/** "رشّح عقار": someone names an owner who has a property (BR-33, BR-34, BR-65). */
+export function ReferForm({
+  types,
+  areas,
+  privacyVersionId,
+}: {
+  types: { value: string; label: string }[];
+  areas: { value: string; label: string }[];
+  privacyVersionId: string;
+}) {
+  const { key, send } = useSend('/public/referrals');
+  type Draft = Person & {
+    ownerName: string;
+    ownerPhone: string;
+    ownerAware: boolean;
+    type: string;
+    area: string;
+    operation: 'rent' | 'sale' | '';
+    areaM2: string;
+  };
+  const build = (d: Draft) => ({
+    key,
+    name: d.name,
+    phone: d.phone,
+    privacyVersionId,
+    ownerName: d.ownerName,
+    ownerPhone: d.ownerPhone,
+    ownerAware: d.ownerAware as true,
+    type: d.type,
+    area: d.area,
+    // Empty until chosen, and the schema says so.
+    operation: d.operation as 'rent' | 'sale',
+    areaM2: d.areaM2.trim() || null,
+  });
+  const form = useForm<Draft, unknown, unknown>({
+    resolver: requestResolver<Draft, typeof referralRequest>(referralRequest, build),
+    defaultValues: {
+      name: '',
+      phone: '',
+      agreed: false,
+      ownerName: '',
+      ownerPhone: '',
+      ownerAware: false,
+      type: '',
+      area: '',
+      operation: '',
+      areaM2: '',
+    },
+  });
+  const [agreed, ownerAware] = useWatch({ control: form.control, name: ['agreed', 'ownerAware'] });
+  const { errors } = form.formState;
+
+  if (send.isSuccess) {
+    return (
+      <Received>هتوصلك رسالة على واتساب برقم الترشيح، وحد من فريق مدار هيكلم المالك.</Received>
+    );
+  }
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(e) => void form.handleSubmit(() => send.mutate(build(form.getValues())))(e)}
+    >
+      <p className="font-medium">
+        الترشيح مش تفويض إنك تعرض العقار أو تمثل المالك، ومفيش عليه أي مقابل مالي.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label="النوع"
+          error={errors.type?.message}
+          options={[{ value: '', label: 'اختار النوع' }, ...types]}
+          {...form.register('type')}
+        />
+        <SelectField
+          label="المنطقة"
+          error={errors.area?.message}
+          options={[{ value: '', label: 'اختار المنطقة' }, ...areas]}
+          {...form.register('area')}
+        />
+        <SelectField
+          label="للإيجار ولا للبيع"
+          error={errors.operation?.message}
+          options={[
+            { value: '', label: 'اختار' },
+            { value: 'rent', label: 'للإيجار' },
+            { value: 'sale', label: 'للبيع' },
+          ]}
+          {...form.register('operation')}
+        />
+        <TextField
+          label="المساحة التقريبية (م²)"
+          inputMode="decimal"
+          error={errors.areaM2?.message}
+          {...form.register('areaM2')}
+        />
+        <TextField
+          label="اسم المالك"
+          error={errors.ownerName?.message}
+          {...form.register('ownerName')}
+        />
+        <PhoneField
+          label="موبايل المالك"
+          autoComplete="off"
+          error={errors.ownerPhone?.message}
+          {...form.register('ownerPhone')}
+        />
+      </div>
+      <Checkbox label="المالك يعلم إني بديكم رقمه" {...form.register('ownerAware')} />
+      <Sender
+        register={form.register}
+        errors={errors}
+        agreed={!!agreed && !!ownerAware}
+        send={send}
+        action="ابعت الترشيح"
       />
     </form>
   );

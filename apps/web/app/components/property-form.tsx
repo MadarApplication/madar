@@ -7,6 +7,7 @@ import {
   type Property,
   type PropertySource,
   type PropertyType,
+  type Prospect,
   propertyChanged,
   readNumber,
   readPounds,
@@ -34,7 +35,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { MapPin, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   type Control,
   type FieldErrors,
@@ -347,7 +348,14 @@ const chosenOffers = (d: AddDraft) =>
   (['rent', 'sale'] as const).filter((operation) => d.offers[operation].on);
 
 /** Made for a phone at the property: one column, the system's own pickers, and few questions. */
-export function AddProperty() {
+export function AddProperty({
+  from,
+  below,
+}: {
+  /** The referral or advert this property comes from: it decides the source. */
+  from?: Prospect | undefined;
+  below?: ReactNode;
+}) {
   const { roles, properties: words } = useWords();
   const me = useMe();
   const reference = useReference();
@@ -371,9 +379,12 @@ export function AddProperty() {
               ? reference.areas
               : reference.areas.filter((a) => me.areas.includes(a.code))
           }
-          sources={sourcesFor(me.roles)}
+          // The database sets the source of such a property, so none is asked for.
+          sources={from ? ['owner'] : sourcesFor(me.roles)}
+          from={from}
         />
       )}
+      {below}
     </PageBody>
   );
 }
@@ -382,10 +393,12 @@ function AddForm({
   types,
   areas,
   sources,
+  from,
 }: {
   types: PropertyType[];
   areas: Area[];
   sources: PropertySource[];
+  from: Prospect | undefined;
 }) {
   const { properties: words } = useWords();
   const fieldText = useFieldText();
@@ -411,15 +424,15 @@ function AddForm({
         path.replace(/^offers\.(\d)/, (_, i: string) => `offers.${chosenOffers(d)[Number(i)]}`),
     ),
     defaultValues: {
-      type: '',
-      areaId: areas.length === 1 ? areas[0]!.id : '',
+      type: from?.typeCode ?? '',
+      areaId: from?.areaId ?? (areas.length === 1 ? areas[0]!.id : ''),
       name: '',
       landM2: '',
       specs: noSpecs,
       address: '',
       plot: '',
-      ownerName: '',
-      ownerPhone: '',
+      ownerName: from?.ownerName ?? '',
+      ownerPhone: from?.ownerPhone ? localPhone(from.ownerPhone) : '',
       ownerInformed: false,
       represented: false,
       location: null,
@@ -431,7 +444,7 @@ function AddForm({
   const { errors, isDirty } = form.formState;
   const create = useMutation({
     mutationFn: (body: unknown) =>
-      api('POST', '/properties', propertyChanged, body, {
+      api('POST', from ? `/prospects/${from.id}/property` : '/properties', propertyChanged, body, {
         'idempotency-key': (key.current ??= crypto.randomUUID()),
       }),
     onSuccess: async ({ id }) => {

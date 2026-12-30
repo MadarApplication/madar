@@ -63,7 +63,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /public/listings/{slug}/viewing-requests` | public | R1 **I**, built in 2.7 | Lead, provisional protection and WhatsApp message in one step; prior knowledge is a field (D-21: no code) |
 | `POST /public/requests` | public | R1 **I**, built in 2.7 | General request |
 | `GET /public/terms` | public | R1, built in 2.7 | Rates and VAT of the policy in force |
-| `POST /referrals` | public | R1 **I** | |
+| `POST /public/referrals` | public | R1 **I**, built in 2.9 | The same answer whether or not the number is known |
 
 ### Properties and supply
 | Endpoint | Access | Rel. | Notes |
@@ -93,8 +93,10 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /broker-terms/{id}/withdraw` | `agreement.manage` | R1 | |
 | `GET /external-leads` | `property.create` | R1 | |
 | `POST /external-leads` | `property.create` | R1 | |
-| `GET /referrals` | `lead.read` | R1 | |
-| `POST /referrals/{id}/outcome` | `lead.write` | R1 | Refusal triggers anonymising |
+| `GET /prospects?kind=` | `lead.read` for referrals, `property.create` for adverts | R1, built in 2.9 | |
+| `POST /threads` | `property.create` | R1 **I**, built in 2.9 | An advert found elsewhere (BR-75) |
+| `POST /prospects/{id}/property` | `property.create` | R1 **I**, built in 2.9 | Draft property, after the owner agreed |
+| `POST /prospects/{id}/outcome` | `lead.write` or `property.create` | R1, built in 2.9 | A refusal erases the owner (BR-65) |
 | `GET /availability-checks` | `property.update` | R3 | |
 | `POST /availability-checks/{id}/complete` | `property.update` | R3 | |
 
@@ -115,7 +117,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### CRM and evidence
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `GET /leads` | `lead.read` | R1, built in 2.7 | The inbox. General and listing requests; referrals join in 2.9 |
+| `GET /leads` | `lead.read` | R1, built in 2.7 | The inbox. General and listing requests; referrals have their own list (`GET /prospects`) |
 | `GET /lead-assignees` | `lead.assign` or `staff.manage` | R1, built in 2.7 | |
 | `POST /leads` | `lead.write` | R1 **I** | Manual entry |
 | `GET /leads/{id}` | `lead.read` | R1 | |

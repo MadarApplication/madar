@@ -73,6 +73,16 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | A withdrawn photo stays reachable | Served by the API, which asks the database each time | Browsers may keep what they already loaded |
 | Heavy automated reading | None in the application | Edge rate limit with deployment |
 
+## Referrals and adverts, built in 2.9
+
+| Threat | Control | Left open |
+|---|---|---|
+| Using the form to learn whether a number is known | The same answer in both cases | |
+| Keeping an owner’s details after a refusal | Erased in the same step; no copy in the audit log, messages or notifications (tested) | Database backups, L-03 |
+| Flooding the form, or sending messages to a stranger’s number | The limits of the request forms | No bot check; the referrer’s number is not verified (D-60) |
+| A link that runs code when staff open it | Only `http` and `https` are accepted | The site it leads to is unknown |
+| Publishing an advert’s property without the owner | Publishing is refused for that source | |
+
 ## Attendance, built in 2.8
 
 | Threat | Control | Left open |

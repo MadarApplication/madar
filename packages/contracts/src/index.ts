@@ -10,6 +10,7 @@ export * from './notifications';
 export * from './permissions';
 export * from './phone';
 export * from './properties';
+export * from './prospects';
 export * from './reference';
 export * from './requests';
 export * from './staff';
