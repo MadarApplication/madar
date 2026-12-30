@@ -122,8 +122,14 @@ function Record({ property: p }: { property: Property }) {
               {names.area(p)}
             </span>
           }
-          status={<StatusTag tone={STATE_TONES[p.state]}>{words.states[p.state]}</StatusTag>}
-          next={<Next property={p} go={setTask} />}
+          status={
+            p.sold ? (
+              <StatusTag tone="neutral">{words.sold}</StatusTag>
+            ) : (
+              <StatusTag tone={STATE_TONES[p.state]}>{words.states[p.state]}</StatusTag>
+            )
+          }
+          {...(!p.sold && { next: <Next property={p} go={setTask} /> })}
         />
         {returned && (
           <Notice tone="danger" title={words.returnedTitle}>

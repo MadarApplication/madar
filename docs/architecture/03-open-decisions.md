@@ -28,6 +28,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, as recommended:** D-06 and D-08, before module 3.1. Module 3.1 was then approved with D-72 to D-77, as built.
 
+**Approved on 30 December 2026, before module 3.2:** D-15, for who confirms completion only: a coordinator, a sales manager or top management, and never someone who runs or ran the deal. The wider part of the row below (excluding the value reviewer and credited staff, and the staffing) was not part of that question and stays open as D-78.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
@@ -97,6 +99,12 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-75** ✅ | Who runs a new deal? **Built: the request assignee if they hold `deal.manage`, otherwise whoever opened it.** | Keep. | Before 3.2 |
 | **D-76** ✅ | A viewing is still open on the request. **Built: no deal until it is recorded or cancelled.** | Keep. | Before 3.2 |
 | **D-77** ✅ | May an agreement make a second deal after the first was cancelled? **Built: no; write a new agreement.** | Keep: the sides have to agree again. | Before 3.2 |
+| **D-78** | The rest of D-15: may the person who uploaded the contract and reviewed its value, or one credited as source or closer, confirm or approve? Is there enough staff? **Built: yes for confirmation:** a sales manager who never owned the deal can upload the contract, review its value and then confirm. | As in the D-15 row: exclude them. | Before 3.4 |
+| **D-79** | What proves that Madar ran the signing session (BR-11)? **Built: an optional note on the contract version.** The approver's own confirmation is in 3.4 (BR-40). | Keep the note optional; the approver confirms. | Before 3.4 |
+| **D-80** | How is a sold property sold again by its new owner? **Built: the sold record is closed to every change; a new owner needs a new record.** | Keep; add a link between the two records later. | Before launch |
+| **D-81** | What happens to the client's request after completion? **Built: it stays at the deal stage**, so it still counts as an open request for that client and property. | Close it as won. | Before 3.5 |
+| **D-82** | Does a former deal owner count as having run it? **Built: yes, they cannot confirm.** | Keep. | Before 3.4 |
+| **D-83** | What must the first payment proof record? **Built: the file, who and when.** No amount, date or method. | Add the amount and date with the commission lines. | Before 3.3 |
 
 ### Minimum people, not roles
 

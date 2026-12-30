@@ -1,15 +1,19 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   agreementRequest,
+  confirmCompletionRequest,
+  contractVersionRequest,
   createDealRequest,
   deal,
   dealChanged,
   dealPage,
   dealQuery,
   DEALS_PAGE_SIZE,
+  earlyTerminationRequest,
   endDealRequest,
   leadDeals,
   moveDealRequest,
+  paymentProofRequest,
 } from '@madar/contracts';
 import type { Context } from 'hono';
 import type { AppContext } from '../../context';
@@ -37,6 +41,70 @@ const notCompletedRoute = endRoute(
 );
 
 export const dealRoutes = createRouter()
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/deals/{id}/contract-versions',
+      summary: 'Record a version of the contract and the value read on it (BR-43, BR-45)',
+      request: { params, ...jsonBody(contractVersionRequest) },
+      responses: changed,
+    }),
+    (c) => {
+      const { version, ...data } = c.req.valid('json');
+      return run(c, 'add_contract_version', {
+        p_deal: c.req.valid('param').id,
+        p_version: version,
+        p_data: data,
+      });
+    },
+  )
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/deals/{id}/payment-proof',
+      summary: 'Record the proof of the first payment (BR-11)',
+      request: { params, ...jsonBody(paymentProofRequest) },
+      responses: changed,
+    }),
+    (c) =>
+      run(c, 'record_payment_proof', {
+        p_deal: c.req.valid('param').id,
+        p_version: c.req.valid('json').version,
+        p_document: c.req.valid('json').documentId,
+      }),
+  )
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/deals/{id}/confirm-completion',
+      summary: 'Confirm that the deal completed, by someone who did not run it (BR-24)',
+      request: { params, headers: retryKey, ...jsonBody(confirmCompletionRequest) },
+      responses: changed,
+    }),
+    (c) =>
+      run(c, 'confirm_completion', {
+        p_deal: c.req.valid('param').id,
+        p_version: c.req.valid('json').version,
+        p_contract: c.req.valid('json').contractVersionId,
+        p_key: c.req.valid('header')['idempotency-key'],
+      }),
+  )
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/deals/{id}/early-termination',
+      summary: 'Record that a lease ended before its date (BR-59)',
+      request: { params, ...jsonBody(earlyTerminationRequest) },
+      responses: changed,
+    }),
+    (c) =>
+      run(c, 'end_lease_early', {
+        p_deal: c.req.valid('param').id,
+        p_version: c.req.valid('json').version,
+        p_on: c.req.valid('json').on,
+        p_reason: c.req.valid('json').reason,
+      }),
+  )
   .openapi(
     createRoute({
       method: 'get',

@@ -37,6 +37,8 @@ export const DEMO = {
     // Both, so that one sign-in covers the inbox, the claim and the hand-over. No more people:
     // the team list shows twelve to a page.
     '+201000000013': ['coordinator', 'executive'],
+    // Confirms a completion that someone else ran (BR-24).
+    '+201000000014': ['coordinator'],
   } as Record<string, string[]>,
 };
 
@@ -52,6 +54,7 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000010': 'ماجد تجربة',
   '+201000000012': 'رنا تجربة',
   '+201000000013': 'هبة تجربة',
+  '+201000000014': 'ياسمين تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

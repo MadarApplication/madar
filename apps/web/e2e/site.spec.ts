@@ -226,7 +226,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(nav.getByRole('link', { name: 'الموظفين' })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: 'الرئيسية' })).not.toHaveAttribute('aria-current');
   const team = page.getByRole('table', { name: 'الموظفين الشغالين' });
-  await expect(team.getByRole('row')).toHaveCount(12);
+  await expect(team.getByRole('row')).toHaveCount(13);
   await expectAccessible(page);
 
   // Add: the form explains what is missing before anything is sent.
@@ -267,6 +267,7 @@ test('top management adds, changes, resets and deactivates staff', async ({ page
   await expect(team.getByRole('row')).toHaveCount(2);
   await expect(page.locator('body[data-same-page]')).toHaveCount(1);
   await page.getByRole('button', { name: 'شيل الفلاتر' }).click();
+  // A page holds twelve, so the thirteenth person is on the next one.
   await expect(team.getByRole('row')).toHaveCount(13);
 
   const person = await (await browser.newContext()).newPage();
@@ -1317,11 +1318,11 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain(href);
 
   await referralsAndAdverts(page, staff);
-  await dealOnTheListing(page, staff, href!);
+  await dealOnTheListing(browser, page, staff, href!);
 });
 
-/** BR-22, BR-28: an agreement becomes a deal, the listing is held, and cancelling frees it. */
-async function dealOnTheListing(page: Page, staff: Page, href: string) {
+/** BR-22 to BR-59: an agreement becomes a deal, and a sale that completes closes the property. */
+async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href: string) {
   // The step before this one read the screens in English.
   await staff.context().clearCookies({ name: '__Host-madar-lang' });
   // On sale again, so that the reservation is seen by a visitor.
@@ -1374,11 +1375,44 @@ async function dealOnTheListing(page: Page, staff: Page, href: string) {
   await shot(staff, 'staff-deals');
   await staff.getByRole('table', { name: 'الصفقات' }).getByRole('link').first().click();
 
-  await staff.getByRole('button', { name: 'إلغاء الصفقة' }).click();
-  await staff.getByLabel('السبب').fill('إلغاء تجربة');
-  await staff.getByRole('button', { name: 'إلغاء الصفقة' }).last().click();
-  await expect(staff.getByText('لم ينشأ استحقاق')).toBeVisible();
-  await expect(staff.getByText('اتفك', { exact: true })).toBeVisible();
+  // BR-24: whoever runs the deal is told why they cannot confirm it.
+  await expect(staff.getByText(/إنت مسؤول الصفقة|التأكيد من شخص/)).toBeVisible();
+  const file = (name: string) => ({
+    name: `${name}.pdf`,
+    mimeType: 'application/pdf',
+    buffer: pdf(`DEMO ${name}`),
+  });
+  await staff.getByLabel('ارفع العقد').setInputFiles(file('contract'));
+  await staff.getByLabel('قيمة البيع النهائية على العقد (جنيه)').fill('90,000,000');
+  await staff.getByLabel('راجعت القيمة على العقد').check();
+  await staff.getByRole('button', { name: 'سجّل النسخة' }).click();
+  await expect(staff.getByText('نسخة 1', { exact: true })).toBeVisible();
+  await staff.getByLabel('ارفع إثبات الدفع').setInputFiles(file('payment'));
+  await staff.getByRole('button', { name: 'سجّل الإثبات' }).click();
+  await expect(staff.getByRole('button', { name: 'إثبات تاني' })).toBeVisible();
+  await expectAccessible(staff);
+  await shot(staff, 'staff-deal-papers');
+
+  const second = await (await browser.newContext()).newPage();
+  await staffPassesCode(second, '+201000000014');
+  await staffSetsUpApp(second);
+  await second.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await second.goto(staff.url());
+  const confirm = second.getByRole('button', { name: 'أكّد اكتمال الصفقة' });
+  await expect(confirm).toBeVisible();
+  await expectAccessible(second);
+  await shot(second, 'staff-deal-confirm');
+  await confirm.click();
+  await expect(second.getByText('مكتملة').first()).toBeVisible();
+  await expect(second.getByText('العقار اتباع', { exact: false })).toBeVisible();
+  await shot(second, 'staff-deal-completed');
+  await second.context().close();
+
   await staff.goto(`${STAFF}/properties/${DEMO_VERIFIED}`);
-  await expect(staff.getByText('موقوف', { exact: true })).toBeVisible();
+  await expect(staff.getByText('اتباع', { exact: true }).first()).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'انشر', exact: true })).toBeHidden();
+  await expect(staff.getByRole('button', { name: 'ابعت للمالك' })).toHaveCount(0);
+  await shot(staff, 'staff-property-sold');
+  await page.goto(href);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('العقار ده مش متاح دلوقتي');
 }
