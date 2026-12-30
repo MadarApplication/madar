@@ -117,7 +117,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### CRM and evidence
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `GET /leads` | `lead.read` | R1, built in 2.7 | The inbox. General and listing requests; referrals join in 2.9 |
+| `GET /leads` | `lead.read` | R1, built in 2.7 | The inbox. General and listing requests; referrals have their own list (`GET /prospects`) |
 | `GET /lead-assignees` | `lead.assign` or `staff.manage` | R1, built in 2.7 | |
 | `POST /leads` | `lead.write` | R1 **I** | Manual entry |
 | `GET /leads/{id}` | `lead.read` | R1 | |

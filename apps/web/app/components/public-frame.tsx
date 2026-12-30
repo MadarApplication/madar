@@ -62,6 +62,16 @@ export function PublicFrame({
           <p className="text-caption text-on-frame-muted">
             العاشر من رمضان، مدينة نصر، التجمع الخامس
           </p>
+          {/* The header has no room for them on a phone. */}
+          {links.length > 1 && (
+            <nav aria-label="روابط الموقع" className="flex flex-col md:hidden">
+              {links.map((l) => (
+                <a key={l.label} href={l.href} className="min-h-11 content-center underline">
+                  {l.label}
+                </a>
+              ))}
+            </nav>
+          )}
           <a href="/legal/privacy" className="min-h-11 content-center text-caption underline">
             سياسة الخصوصية
           </a>

@@ -34,14 +34,19 @@ BR-33, BR-34 (nothing holds or pays money), BR-64, BR-65, BR-72, BR-74, BR-75 (p
 |---|---|
 | Type check, lint, format, build, bundle limit | Pass |
 | Messaging, contracts, UI | 25, 36, 122 pass |
-| Database | 163 pass |
+| Database | 164 pass |
 | Web, API | 34, 93 pass |
+| Browser journeys, this machine | 45 pass |
+| CI on the pull request (real Supabase, two referrals at once) | See the pull request: all four jobs must pass before merging |
 
 Four rules were broken on purpose, one at a time: the repeat check, the erasure, the limit on who sees referrals and the publishing block. A test failed each time.
 
 ## 7. Known limitations
 
 - No WhatsApp is connected, so no referrer receives the number.
+- A referral has no assignee or follow-up date, unlike the specification’s inbox (D-66).
+- A property can still be added by hand for a referred number (D-65).
+- "Owner agreed" here is not the consent to the commission (BR-69, BR-70): that is 2.5.
 - A referral cannot be edited or handed to a named person.
 - Nothing removes an advert that nobody closes: no period is set (L-03).
 - A converted record keeps the owner's number, which is also on the property.
@@ -55,7 +60,7 @@ Four rules were broken on purpose, one at a time: the repeat check, the erasure,
 
 ## 9. Remaining tasks
 
-D-04, D-39, D-60 to D-64, L-02, L-07, the WhatsApp connection, D-44 before launch.
+D-04, D-39, D-60 to D-66, L-02, L-07, the WhatsApp connection, D-44 before launch.
 
 ## 10. Recommended next step
 

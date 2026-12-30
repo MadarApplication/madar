@@ -13,6 +13,7 @@ import {
   Button,
   EmptyState,
   Ltr,
+  PageBody,
   Panel,
   Segmented,
   SelectField,
@@ -202,7 +203,9 @@ export function CollectScreen({ from, kind }: { from: string | undefined; kind: 
   if (from) {
     // The form takes its first values once, so it waits for them.
     if (!data) return error && <Failure error={error} />;
-    return <AddProperty from={data.items.find((p) => p.can.draft)} />;
+    const record = data.items.find((p) => p.can.draft);
+    // Never the ordinary form in its place: that would add a second property, under another source.
+    return record ? <AddProperty from={record} /> : <NotDraftable record={data.items[0]} />;
   }
   return (
     <AddProperty
@@ -215,6 +218,27 @@ export function CollectScreen({ from, kind }: { from: string | undefined; kind: 
         )
       }
     />
+  );
+}
+
+function NotDraftable({ record }: { record: Prospect | undefined }) {
+  const { prospects: words } = useWords();
+  return (
+    <PageBody>
+      <Panel>
+        <div className="flex flex-col gap-2">
+          <p>{words.gone}</p>
+          {record?.propertyId && (
+            <Link className="underline" href={`/properties/${record.propertyId}`}>
+              {words.openProperty}
+            </Link>
+          )}
+          <Link className="underline" href="/inbox">
+            {words.back}
+          </Link>
+        </div>
+      </Panel>
+    </PageBody>
   );
 }
 

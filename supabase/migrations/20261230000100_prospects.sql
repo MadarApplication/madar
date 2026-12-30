@@ -32,7 +32,7 @@ create table app.prospects (
   check ((state = 'converted') = (property_id is not null)),
   -- Nothing about the owner is kept once they refuse, or where another record came first.
   check (state not in ('refused', 'duplicate')
-    or num_nonnulls(owner_name, owner_phone, link, notes) = 0)
+    or num_nonnulls(owner_name, owner_phone, found_where, link, notes) = 0)
 );
 create index prospects_phone on app.prospects (owner_phone);
 create index prospects_list on app.prospects (kind, created_at);
@@ -95,7 +95,7 @@ $$;
 create function api.submit_referral(p_data jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_code text := app.accept_submission(p_data);
+  v_code text;
   v_type uuid := (select id from app.property_types where code = p_data ->> 'type');
   v_area uuid := (select id from app.areas where code = p_data ->> 'area');
   v_owner text := p_data ->> 'ownerPhone';
@@ -104,12 +104,14 @@ declare
   v_id uuid;
   v_ref text;
 begin
-  if v_code = 'repeat' then return jsonb_build_object('ok', true); end if;
-  if v_code is not null then return jsonb_build_object('ok', false, 'code', v_code); end if;
+  -- Before the form's key is taken, so that sending it again is not answered as received.
   if v_type is null or v_area is null or v_owner is null
      or (p_data ->> 'ownerAware')::boolean is not true then
     return jsonb_build_object('ok', false, 'code', 'VALIDATION_FAILED');
   end if;
+  v_code := app.accept_submission(p_data);
+  if v_code = 'repeat' then return jsonb_build_object('ok', true); end if;
+  if v_code is not null then return jsonb_build_object('ok', false, 'code', v_code); end if;
   v_first := app.number_already_from(v_owner);
   v_contact := app.contact_for(p_data ->> 'phone', p_data ->> 'name');
   v_ref := app.next_ref('REF');
@@ -204,7 +206,9 @@ begin
     owner_name = case when p_outcome <> 'refused' then owner_name end,
     owner_phone = case when p_outcome <> 'refused' then owner_phone end,
     link = case when p_outcome <> 'refused' then link end,
-    notes = case when p_outcome <> 'refused' then notes end
+    notes = case when p_outcome <> 'refused' then notes end,
+    -- Free text, which may name the person or their page.
+    found_where = case when p_outcome <> 'refused' then found_where end
     where id = p.id;
   insert into app.prospect_events (prospect_id, state, staff_id)
     values (p.id, p_outcome, authz.staff_id());
@@ -244,7 +248,7 @@ begin
       v_type, v_area,
       case when v_first is null then p_data ->> 'ownerName' end,
       case when v_first is null then p_data ->> 'ownerPhone' end,
-      p_data ->> 'foundWhere',
+      case when v_first is null then p_data ->> 'foundWhere' end,
       case when v_first is null then p_data ->> 'link' end,
       case when v_first is null then p_data ->> 'notes' end, v_first, v_me)
     returning id into v_id;
@@ -277,6 +281,11 @@ begin
   end if;
   if p.state <> 'agreed' then
     return app.refuse('VALIDATION_FAILED', 'prospect.convert', p.kind, p.id::text);
+  end if;
+  -- BR-33: a number typed here for the first time must not already be someone else's.
+  if p_data ->> 'ownerPhone' is distinct from p.owner_phone
+     and app.number_already_from(p_data ->> 'ownerPhone') is not null then
+    return app.refuse('OWNER_NUMBER_KNOWN', 'prospect.convert', p.kind, p.id::text);
   end if;
   v_source := case p.kind when 'referral' then 'referrer' else 'external' end;
   v_made := api.create_property(p_key, p_data || jsonb_build_object('source', v_source));

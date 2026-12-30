@@ -1104,7 +1104,10 @@ async function referralsAndAdverts(page: Page, staff: Page) {
   };
   await refer('مرشّح تجربة', '01098765432');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/refer');
+  // A phone visitor finds the form from the home page.
+  await page.goto('/');
+  await page.getByRole('link', { name: 'رشّح عقار' }).click();
+  await page.waitForURL(/\/refer$/);
   await expectNoSidewaysScroll(page);
   await shot(page, 'refer-phone');
   // The same owner again: the visitor is told the same thing.
@@ -1125,6 +1128,8 @@ async function referralsAndAdverts(page: Page, staff: Page) {
   await shot(staff, 'staff-referral', 'الترشيحات');
 
   await referrals.getByRole('link', { name: 'ضيفه عقار' }).click();
+  await staff.waitForURL(/\/collect\?/);
+  const form = staff.url();
   await expect(staff.getByLabel('اسم المالك')).toHaveValue('مالك مرشّح تجربة');
   await staff.getByLabel('الاسم', { exact: true }).fill('مخزن من ترشيح تجربة');
   await staff.getByLabel('المساحة (م²)', { exact: true }).fill('700');
@@ -1132,6 +1137,10 @@ async function referralsAndAdverts(page: Page, staff: Page) {
   await staff.getByRole('button', { name: 'احفظ المسودة' }).click();
   await staff.waitForURL(/\/properties\/[0-9a-f-]{36}$/);
   await expect(staff.getByRole('heading', { level: 1 })).toHaveText('مخزن من ترشيح تجربة');
+  // Going back to the form adds nothing a second time.
+  await staff.goto(form);
+  await expect(staff.getByText('أو اتضاف قبل كده')).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'احفظ المسودة' })).toHaveCount(0);
 
   await staff.goto(`${STAFF}/collect`);
   await staff.getByRole('button', { name: 'ضيف إعلان' }).click();

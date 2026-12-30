@@ -40,8 +40,8 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-30 | `property_private`<br>`listings`<br>`listing_media` | listings: public view | `GET /public/listings`<br>`GET /public/listings/{slug}` | public, fixed columns | PUB-HOME<br>PUB-LISTING | AT-30 | R1 |
 | BR-31 | `site_access`<br>`site_access_logs` | viewings | `PUT /owner/properties/{id}/site-access` | owner | OW-PORTAL | AT-31 | R2 |
 | BR-32 | `account_roles`<br>`role_verifications` | identity; properties | `POST /broker/properties` | verified broker | BR-PORTAL | AT-32 | R2 |
-| BR-33 | `referrals`<br>`properties`<br>`property_source_changes` | properties | `POST /referrals`<br>`GET /referrals` | public; lead.read | PUB-REFER | AT-33 | R1 |
-| BR-34 | `referrals`<br>`role_verifications`<br>`representations` | properties | none: no referrer payout path exists | absence test | PUB-REFER | AT-34 | R1 |
+| BR-33 | `prospects`<br>`properties` | prospects | `POST /public/referrals`<br>`GET /prospects` | public; lead.read | PUB-REFER | AT-33 | R1 |
+| BR-34 | `prospects`<br>`role_verifications`<br>`representations` | prospects | none: no referrer payout path exists | absence test | PUB-REFER | AT-34 | R1 |
 | BR-35 | `representations`<br>`otp_challenges` | agreements | `POST /representations` | agreement.manage | BR-PORTAL<br>ST-PROPERTIES | AT-35 | R2; entered by staff R1 |
 | BR-36 | `offers`<br>`leads` | deals | `POST /leads/{id}/offers` | seeker or owner; broker refused | BR-PORTAL | AT-36 | R2; offers R3 |
 | BR-37 | `audit_log` | audit | `GET /audit` | audit.read; no write grants | ST-AUDIT | AT-37 | R1 |
@@ -72,7 +72,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-62 | `staff`<br>`staff_roles`<br>`staff_areas`<br>`staff_handovers` | identity | `GET /staff`<br>`POST /staff`<br>`PATCH /staff/{id}`<br>`POST /staff/{id}/deactivate`<br>`POST /staff/{id}/hand-over` | staff.manage | ST-STAFF | AT-62 | R1 |
 | BR-63 | `agreements`<br>`claim_evidence` | claims | `POST /claims/{id}/reveal-identity` | claim.decide | ST-CLAIMS | AT-63 | R1 clause; R2 action |
 | BR-64 | `privacy_consents`<br>`content_versions` | identity | `POST /otp/send`<br>`POST /public/requests`<br>`POST /leads` | public | PUB-VIEWING<br>PUB-LEGAL | AT-64 | R1 |
-| BR-65 | `referrals`<br>`contacts` | properties: anonymise job | `POST /referrals/{id}/outcome` | lead.write | ST-INBOX | AT-65 | R1 |
+| BR-65 | `prospects` | prospects | `POST /prospects/{id}/outcome` | lead.write; property.create | ST-INBOX<br>ST-COLLECT | AT-65 | R1 |
 | BR-66 | `otp_sends`<br>`messages` | identity; messaging: within_budget | `POST /otp/send` | public, rate limited | PUB-LOGIN | AT-66, S8 | R1 |
 | BR-67 | `documents`<br>`document_uploads`<br>`document_scans` | documents | `POST /documents/uploads`<br>`POST /documents/{id}/finalize`<br>`GET /documents/{id}`<br>`GET /documents/{id}/url` | self + target record permission | ST-PROPERTIES<br>ST-DEALS | AT-67, S10 | R1 |
 | BR-68 | `staff`<br>`accounts` | identity | `POST /staff/session/totp` | staff, aal2 | ST-LOGIN | AT-68 | R1 |
@@ -82,7 +82,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-72 | `staff_roles`<br>`staff_areas`<br>`properties` | identity; properties | `POST /properties`<br>`PATCH /properties/{id}` | property.create, property.update; area scope | ST-COLLECT | AT-72, T19, T23 | R1 |
 | BR-73 | `properties`<br>`property_reviews` | properties: review_property | `POST /properties/{id}/submit`<br>`POST /properties/{id}/reviews` | property.create; property.review_first, property.review_second; not the adder | ST-REVIEW | AT-73, T19, T24 | R1 |
 | BR-74 | `properties`<br>`property_source_changes` | properties | `POST /properties/{id}/source-changes`<br>`POST /source-changes/{id}/decide` | property.update; property.source_approve (different people) | ST-PROPERTIES | AT-74 | R1 |
-| BR-75 | `external_leads` | properties | `GET /external-leads`<br>`POST /external-leads` | property.create | ST-COLLECT | AT-75 | R1 |
+| BR-75 | `prospects` | prospects | `GET /prospects`<br>`POST /threads` | property.create | ST-COLLECT | AT-75 | R1 |
 | BR-76 | `availability_checks`<br>`staff_areas` | listings: availability job | `POST /availability-checks/{id}/complete` | property.update | ST-COLLECT | AT-76 | R3 |
 
 ## Coverage notes

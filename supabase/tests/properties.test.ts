@@ -1344,6 +1344,10 @@ describe('requests, the acknowledgment and protection', () => {
       expect(
         (await call(SERVER, 'submit_referral', referral({ privacyVersionId: null }))).code,
       ).toBe('PRIVACY_CONSENT_REQUIRED');
+      const refused = referral({ ownerAware: false });
+      await call(SERVER, 'submit_referral', refused);
+      // The same form again is still refused, never answered as received.
+      expect((await call(SERVER, 'submit_referral', refused)).code).toBe('VALIDATION_FAILED');
       await expect(db.as(VISITOR, `select api.submit_referral('{}')`)).rejects.toThrow(
         /permission denied/,
       );
@@ -1395,6 +1399,12 @@ describe('requests, the acknowledgment and protection', () => {
       }
     });
 
+    it('BR-65: a refused advert keeps no text that could name the owner', async () => {
+      const made = await addThread(amr, thread({ foundWhere: 'DEMO page of Some Person' }));
+      await decide(amr, made.id, 'refused');
+      expect(await rowOf(made.id)).toMatchObject({ owner_phone: null, found_where: null });
+    });
+
     it('BR-72: each list is for its own people, within their areas', async () => {
       const { row } = await referred({ area: 'nasr-city' });
       const ids = async (caller: Caller) =>
@@ -1443,6 +1453,13 @@ describe('requests, the acknowledgment and protection', () => {
       });
       expect(await rowOf(row.id)).toMatchObject({ state: 'converted', property_id: made.id });
       expect((await draft(mona, row.id)).id).toBe(made.id);
+
+      // A number first typed at conversion cannot take a place that someone else holds.
+      const held = await referred();
+      const silent = await addThread(amr, thread({ ownerPhone: null }));
+      await decide(amr, silent.id, 'agreed');
+      const taking = input({ ownerPhone: held.data.ownerPhone });
+      expect((await draft(amr, silent.id, taking)).code).toBe('OWNER_NUMBER_KNOWN');
 
       // The collector's own additions are credited to them; an advert's property is not.
       const advert = await addThread(amr, thread());

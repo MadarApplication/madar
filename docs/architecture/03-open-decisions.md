@@ -78,6 +78,8 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-62** | A second referral of a number is closed as a repeat, even for another property of the same owner (found in 2.9). **Built that way** (AT-33). | Keep it: one owner is one contact, and staff see the first record. | Launch |
 | **D-63** | After an owner refuses, their number is erased, so nothing stops a later referral of it (found in 2.9). | Ask the lawyer whether a keyed fingerprint may be kept only to refuse it. | L-03 |
 | **D-64** | The referrer’s message promises to tell them the result, but the specification has no such message (found in 2.9). **Built:** only the “received” message, and its text must not promise more. | Drop “ونبلغك” from the text until a result message is decided. | WhatsApp connection |
+| **D-65** | Staff can still add a property by hand for an owner whose number is already referred, and become its source (found in 2.9). **Not changed.** | Refuse it, or ask for the referral to be used. | Launch |
+| **D-66** | The specification (§1.3) puts referrals in the inbox with an assignee and a follow-up date. **Built:** a panel under the requests with neither. | Add both if the team works many referrals. | Launch |
 
 ### Minimum people, not roles
 
