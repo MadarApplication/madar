@@ -5,6 +5,7 @@ import { requestContext, sameOrigin, surface } from './middleware/request';
 import { auditRoutes } from './modules/audit/routes';
 import { documentRoutes } from './modules/documents/routes';
 import { identityRoutes } from './modules/identity/routes';
+import { consentRoutes } from './modules/consent/routes';
 import { listingRoutes } from './modules/listings/routes';
 import { prospectRoutes } from './modules/prospects/routes';
 import { requestRoutes } from './modules/requests/routes';
@@ -53,6 +54,7 @@ export function createApp(services: Services) {
   app.route('/', propertyRoutes);
   app.route('/', notificationRoutes);
   app.route('/', listingRoutes);
+  app.route('/', consentRoutes);
   app.route('/', requestRoutes);
   app.route('/', viewingRoutes);
   app.route('/', prospectRoutes);

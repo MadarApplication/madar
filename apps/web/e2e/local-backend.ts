@@ -94,6 +94,12 @@ export async function startLocalBackend(port: number): Promise<void> {
     [DEMO_VERIFIED, address, plot, owner],
   );
   await db.admin(
+    `with c as (insert into app.contacts (phone_e164) values ('+201155550000') returning id)
+     update app.property_private set owner_contact_id = c.id, owner_informed_at = now() from c
+     where property_id = $1`,
+    [DEMO_VERIFIED],
+  );
+  await db.admin(
     `with s as (
        insert into app.scopes (property_id, operation, whole, price_piastres, price_at)
        values ($1, 'sale', true, 9500000000, now()) returning id, property_id)

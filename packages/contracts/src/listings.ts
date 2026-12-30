@@ -14,7 +14,14 @@ export const LISTING_STATES = [
   'expired',
 ] as const;
 export type ListingState = (typeof LISTING_STATES)[number];
-export const LISTING_BLOCKERS = ['not_verified', 'offer_removed', 'no_price', 'source'] as const;
+export const LISTING_BLOCKERS = [
+  'not_verified',
+  'offer_removed',
+  'no_price',
+  'owner_consent',
+  'owner_agreement',
+  'representation',
+] as const;
 
 /** A public copy of a photo is this small at most. The browser makes it, the server cleans it. */
 export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;

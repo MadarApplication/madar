@@ -809,7 +809,7 @@ begin
   insert into app.owner_checks (property_id, phone, confirmed, note, staff_id)
     values (p_property, v_phone, p_confirmed, btrim(p_note), authz.staff_id());
   perform app.write_audit('consent.check', 'property', p_property::text,
-    p_detail => jsonb_build_object('confirmed', p_confirmed));
+    p_detail => jsonb_build_object('result', case when p_confirmed then 'confirmed' else 'not_confirmed' end));
   return jsonb_build_object('ok', true, 'id', p_property);
 end $$;
 
