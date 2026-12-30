@@ -227,6 +227,6 @@ it('gives one number to one referrer when two name it at once (BR-33)', async ()
     `select string_agg('state=' || state, ',' order by state) from app.prospects
      where owner_phone = '${owner}' or first_ref = (
        select ref_no from app.prospects where owner_phone = '${owner}')`,
-  );
+  ).toString();
   expect(states).toContain('state=duplicate,state=new');
 });
