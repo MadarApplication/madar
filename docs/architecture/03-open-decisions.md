@@ -22,6 +22,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, as built:** module 2.8 with D-56 to D-59.
 
+**Approved on 30 December 2026, as recommended:** module 2.9 with D-60 to D-66. D-61 and D-65 change what is built and are **not built yet**. D-63 adds a question for the lawyer. D-66 waits until referrals are many.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
@@ -73,13 +75,13 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-57** ✅ | The specification (§4) also sends the owner a message when a viewing is set. **Left out in 2.8:** there is no owner consent to message them yet. | Add it with owner consent in 2.5, without the client's name or number. | 2.5 |
 | **D-58** ✅ | The attendance code is written in the message itself (found in 2.8). Meta may treat it as a one-time code and reject the text ([10](10-messaging-whatsapp.md)). **Built that way.** | Submit it as is. If Meta rejects it, the message carries a link to a page that shows the code. | WhatsApp connection |
 | **D-59** ✅ | A person sent "إيقاف". Is a viewing confirmation still sent? Staff set the viewing, possibly days after the person asked for it. **Built: it is sent**, which stretches D-45 ("only messages the person asked for a moment ago"). | Send it: without the code they cannot be recorded as attending. | WhatsApp connection |
-| **D-60** | A referrer’s own number is not verified by a code (found in 2.9). **Built that way**, as D-09 for requests. | Accept until payments to referrers are ever allowed (L-08). | Launch |
-| **D-61** | Staff can already choose “referrer” or “external” as a property’s source by hand, with no referral or advert behind it (2.4, found in 2.9). **Not changed.** | Allow those two only from a referral or an advert. | Launch |
-| **D-62** | A second referral of a number is closed as a repeat, even for another property of the same owner (found in 2.9). **Built that way** (AT-33). | Keep it: one owner is one contact, and staff see the first record. | Launch |
-| **D-63** | After an owner refuses, their number is erased, so nothing stops a later referral of it (found in 2.9). | Ask the lawyer whether a keyed fingerprint may be kept only to refuse it. | L-03 |
-| **D-64** | The referrer’s message promises to tell them the result, but the specification has no such message (found in 2.9). **Built:** only the “received” message, and its text must not promise more. | Drop “ونبلغك” from the text until a result message is decided. | WhatsApp connection |
-| **D-65** | Staff can still add a property by hand for an owner whose number is already referred, and become its source (found in 2.9). **Not changed.** | Refuse it, or ask for the referral to be used. | Launch |
-| **D-66** | The specification (§1.3) puts referrals in the inbox with an assignee and a follow-up date. **Built:** a panel under the requests with neither. | Add both if the team works many referrals. | Launch |
+| **D-60** ✅ | A referrer’s own number is not verified by a code (found in 2.9). **Built that way**, as D-09 for requests. | Accept until payments to referrers are ever allowed (L-08). | Launch |
+| **D-61** ✅ | Staff can already choose “referrer” or “external” as a property’s source by hand, with no referral or advert behind it (2.4, found in 2.9). **Not changed.** | Allow those two only from a referral or an advert. | Launch |
+| **D-62** ✅ | A second referral of a number is closed as a repeat, even for another property of the same owner (found in 2.9). **Built that way** (AT-33). | Keep it: one owner is one contact, and staff see the first record. | Launch |
+| **D-63** ✅ | After an owner refuses, their number is erased, so nothing stops a later referral of it (found in 2.9). | Ask the lawyer whether a keyed fingerprint may be kept only to refuse it. | L-03 |
+| **D-64** ✅ | The referrer’s message promises to tell them the result, but the specification has no such message (found in 2.9). **Built:** only the “received” message, and its text must not promise more. | Drop “ونبلغك” from the text until a result message is decided. | WhatsApp connection |
+| **D-65** ✅ | Staff can still add a property by hand for an owner whose number is already referred, and become its source (found in 2.9). **Not changed.** | Refuse it, or ask for the referral to be used. | Launch |
+| **D-66** ✅ | The specification (§1.3) puts referrals in the inbox with an assignee and a follow-up date. **Built:** a panel under the requests with neither. | Add both if the team works many referrals. | Launch |
 
 ### Minimum people, not roles
 
