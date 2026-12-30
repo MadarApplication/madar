@@ -1,6 +1,6 @@
 # 30 — Module 3.1: Documented agreements, deals and component locks
 
-Built on 30 December 2026 on the branch `feat/3.1-deals`, on the development machine only. D-06 and D-08 were approved before it started. **The module itself is not approved yet.**
+Built on 30 December 2026 on the branch `feat/3.1-deals`, on the development machine only. D-06 and D-08 were approved before it started. **Approved by the owner on 30 December 2026, with D-72 to D-77.**
 
 ## 1. Completed work
 
