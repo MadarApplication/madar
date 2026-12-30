@@ -102,6 +102,14 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-29, BR-30, BR-58, BR-72 | `supabase/tests/properties.test.ts` (listings), `apps/api/test/listings.test.ts`, `apps/api/test-supabase/listings.test.ts`, `apps/web/e2e/site.spec.ts` |
 | BR-49 | `apps/web/app/(public)/listings/[slug]/page.tsx`; the wording has no test of its own |
 
+## Where 2.9 proves its rules
+
+| Rule | Tests |
+|---|---|
+| BR-33, BR-65, BR-72, BR-75, BR-74 | `supabase/tests/properties.test.ts` (referrals and adverts) |
+| BR-33 with two referrals at once | `apps/api/test-supabase/requests.test.ts` |
+| BR-64, BR-34, the screens | `apps/web/e2e/site.spec.ts` (`referralsAndAdverts`) |
+
 ## Where 2.8 proves its rules
 
 | Rule | Tests |

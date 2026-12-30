@@ -1270,4 +1270,192 @@ describe('requests, the acknowledgment and protection', () => {
       expect((await call(elsewhere, 'record_attendance', id, '000000')).code).toBe('NOT_FOUND');
     });
   });
+
+  describe('referrals and adverts found elsewhere (BR-33, 34, 65, 75)', () => {
+    let owners = 0;
+    const referral = (change: object = {}) => ({
+      key: crypto.randomUUID(),
+      name: 'DEMO Referrer',
+      phone: `+2012100${String(++owners).padStart(5, '0')}`,
+      privacyVersionId: privacy,
+      ownerName: 'DEMO Secret Owner',
+      ownerPhone: `+2012200${String(owners).padStart(5, '0')}`,
+      ownerAware: true,
+      type: 'warehouse',
+      area: '10th-of-ramadan',
+      operation: 'rent',
+      areaM2: 700,
+      deviceHash: `referrer-${owners}`,
+      ipHash: `referrer-${owners}`,
+      ...change,
+    });
+    interface Row {
+      id: string;
+      state: string;
+      owner_name: string | null;
+      owner_phone: string | null;
+      first_ref: string | null;
+      ref_no: string;
+      version: number;
+      property_id: string | null;
+    }
+    const rowOf = async (id: string) =>
+      (await db.admin<Row>(`select * from app.prospects where id = $1`, [id]))[0]!;
+    async function referred(change: object = {}) {
+      const data = referral(change);
+      expect(await call(SERVER, 'submit_referral', data)).toEqual({ ok: true });
+      const [row] = await db.admin<Row>(
+        `select p.* from app.prospects p join app.contacts c on c.id = p.referrer_contact_id
+         where c.phone_e164 = $1`,
+        [data.phone],
+      );
+      return { data, row: row! };
+    }
+    const decide = async (caller: Caller, id: string, outcome: string) =>
+      call(caller, 'decide_prospect', id, (await rowOf(id)).version, outcome);
+    const listed = (caller: Caller, kind: string) =>
+      call<Result & { items: { id: string }[] }>(caller, 'list_prospects', kind);
+    const thread = (change: object = {}) => ({
+      type: 'warehouse',
+      areaId: area['10th-of-ramadan'],
+      foundWhere: 'DEMO group',
+      link: 'https://example.com/advert',
+      ownerName: null,
+      ownerPhone: `+2012300${String(++owners).padStart(5, '0')}`,
+      notes: null,
+      ...change,
+    });
+    const addThread = (caller: Caller, data: object, key = crypto.randomUUID()) =>
+      call<Result & { firstRef: string | null }>(caller, 'add_thread', key, data);
+
+    it('tells the referrer the number of the referral, and sends the owner nothing', async () => {
+      const { data, row } = await referred();
+      expect(row).toMatchObject({ state: 'new', owner_phone: data.ownerPhone });
+      expect(row.ref_no).toMatch(/^REF-/);
+      const sent = await db.admin<{ recipient: string; params: object }>(
+        `select recipient, params from app.messages where record_id = $1`,
+        [row.id],
+      );
+      expect(sent).toEqual([{ recipient: data.phone, params: { ref: row.ref_no } }]);
+      expect(JSON.stringify(sent)).not.toContain(data.ownerPhone);
+      expect((await call(SERVER, 'submit_referral', referral({ ownerAware: false }))).ok).toBe(
+        false,
+      );
+      expect(
+        (await call(SERVER, 'submit_referral', referral({ privacyVersionId: null }))).code,
+      ).toBe('PRIVACY_CONSENT_REQUIRED');
+      await expect(db.as(VISITOR, `select api.submit_referral('{}')`)).rejects.toThrow(
+        /permission denied/,
+      );
+    });
+
+    it('AT-33: the first source of a number wins, and the answer does not say which', async () => {
+      const first = await referred();
+      const again = await referred({ ownerPhone: first.data.ownerPhone });
+      expect(again.row).toMatchObject({
+        state: 'duplicate',
+        first_ref: first.row.ref_no,
+        owner_name: null,
+        owner_phone: null,
+      });
+      const advert = await addThread(amr, thread({ ownerPhone: first.data.ownerPhone }));
+      expect(advert).toMatchObject({ ok: true, firstRef: first.row.ref_no });
+      // A number that is already on a property was proven before either.
+      const known = '+201239999999';
+      await added(mona, { ownerPhone: known });
+      expect((await referred({ ownerPhone: known })).row).toMatchObject({
+        state: 'duplicate',
+        first_ref: expect.stringMatching(/^P-/),
+      });
+    });
+
+    it('BR-65: a refusal leaves nothing about the owner anywhere', async () => {
+      const { data, row } = await referred({ ownerName: 'DEMO Refusing Person' });
+      expect(await decide(hoda, row.id, 'contacted')).toMatchObject({ ok: true });
+      expect((await decide(hoda, row.id, 'contacted')).code).toBe('VALIDATION_FAILED');
+      expect(await decide(hoda, row.id, 'refused')).toMatchObject({ ok: true });
+      expect((await decide(hoda, row.id, 'agreed')).code).toBe('VALIDATION_FAILED');
+      for (const table of [
+        'prospects',
+        'prospect_events',
+        'contacts',
+        'messages',
+        'audit_log',
+        'notifications',
+        'public_submissions',
+        'idempotency_keys',
+        'outbox',
+      ]) {
+        const [found] = await db.admin<{ n: number }>(
+          `select count(*)::int as n from app.${table} t
+           where t::text like '%' || $1 || '%' or t::text like '%DEMO Refusing%'`,
+          [data.ownerPhone],
+        );
+        expect([table, found!.n]).toEqual([table, 0]);
+      }
+    });
+
+    it('BR-72: each list is for its own people, within their areas', async () => {
+      const { row } = await referred({ area: 'nasr-city' });
+      const ids = async (caller: Caller) =>
+        (await listed(caller, 'referral')).items.map((i) => i.id);
+      expect(await ids(hoda)).toContain(row.id);
+      // Mona sells in 10th of Ramadan only; a collector never sees a referral.
+      expect(await ids(mona)).not.toContain(row.id);
+      expect((await listed(amr, 'referral')).code).toBe('FORBIDDEN');
+      expect((await call(amr, 'decide_prospect', row.id, 1, 'agreed')).code).toBe('NOT_FOUND');
+      expect((await decide(mona, row.id, 'agreed')).code).toBe('NOT_FOUND');
+      expect((await listed(hoda, 'thread')).code).toBe('FORBIDDEN');
+      await addThread(amr, thread());
+      expect((await listed(far, 'thread')).items).toEqual([]);
+      expect((await addThread(far, thread())).code).toBe('FORBIDDEN');
+    });
+
+    it('keeps one advert for one form, however often it is sent', async () => {
+      const key = crypto.randomUUID();
+      const data = thread();
+      const made = await addThread(amr, data, key);
+      expect(await addThread(amr, data, key)).toEqual(made);
+    });
+
+    it('BR-74, BR-75: a draft says where it came from, and an advert’s cannot be published', async () => {
+      const property = () => input({ ownerPhone: `+2012400${String(++owners).padStart(5, '0')}` });
+      const draft = (caller: Caller, id: string, data = property()) =>
+        call(caller, 'draft_from_prospect', id, crypto.randomUUID(), data);
+      const source = async (id: string) =>
+        (
+          await db.admin<{ source: string; source_staff_id: string | null; state: string }>(
+            `select source, source_staff_id, state from app.properties where id = $1`,
+            [id],
+          )
+        )[0];
+
+      const { row } = await referred();
+      expect((await draft(mona, row.id)).code).toBe('VALIDATION_FAILED');
+      await decide(hoda, row.id, 'agreed');
+      expect((await draft(hoda, row.id)).code).toBe('FORBIDDEN');
+      const made = await draft(mona, row.id);
+      expect(made).toMatchObject({ ok: true });
+      expect(await source(made.id)).toEqual({
+        source: 'referrer',
+        source_staff_id: null,
+        state: 'draft',
+      });
+      expect(await rowOf(row.id)).toMatchObject({ state: 'converted', property_id: made.id });
+      expect((await draft(mona, row.id)).id).toBe(made.id);
+
+      // The collector's own additions are credited to them; an advert's property is not.
+      const advert = await addThread(amr, thread());
+      await decide(amr, advert.id, 'agreed');
+      const found = await draft(amr, advert.id);
+      expect(await source(found.id)).toMatchObject({ source: 'external', source_staff_id: null });
+
+      const listing = await drafted();
+      await db.admin(
+        `update app.properties set source = 'external', source_staff_id = null where id = $1`,
+        [listing.id],
+      );
+      expect((await one(listing.id)).blockers).toContain('source');
+    });
+  });
 });

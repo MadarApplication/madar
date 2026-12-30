@@ -6,6 +6,7 @@ import { auditRoutes } from './modules/audit/routes';
 import { documentRoutes } from './modules/documents/routes';
 import { identityRoutes } from './modules/identity/routes';
 import { listingRoutes } from './modules/listings/routes';
+import { prospectRoutes } from './modules/prospects/routes';
 import { requestRoutes } from './modules/requests/routes';
 import { viewingRoutes } from './modules/viewings/routes';
 import { webhookRoutes } from './modules/messages/webhooks';
@@ -54,6 +55,7 @@ export function createApp(services: Services) {
   app.route('/', listingRoutes);
   app.route('/', requestRoutes);
   app.route('/', viewingRoutes);
+  app.route('/', prospectRoutes);
 
   if (services.env.APP_ENV === 'development') {
     app.doc31('/openapi.json', { openapi: '3.1.0', info: { title: 'Madar API', version: '1' } });

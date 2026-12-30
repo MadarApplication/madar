@@ -40,6 +40,15 @@ export const catalogue: Catalogue = {
       ],
     }),
   },
+  // Spec §4. To the referrer only, with nothing about the owner.
+  referral_received: {
+    whatsapp: ({ ref = '' }) => ({
+      kind: 'template',
+      name: 'madar_referral_received',
+      language: 'ar',
+      components: [{ type: 'body', parameters: [text(ref)] }],
+    }),
+  },
   login_code: {
     whatsapp: ({ code = '' }) => ({
       kind: 'template',

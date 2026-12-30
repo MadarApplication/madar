@@ -7,6 +7,7 @@ export function PublicFrame({
   links = [
     { href: '/listings', label: 'العقارات' },
     { href: '/request', label: 'سيب طلبك' },
+    { href: '/refer', label: 'رشّح عقار' },
   ],
   children,
 }: {

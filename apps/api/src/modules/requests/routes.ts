@@ -34,7 +34,7 @@ const run = async (c: Context<AppContext>, fn: string, args: Record<string, unkn
   reply(c, leadChanged, await runAsUser<{ id: string }>(c, fn, args));
 
 /** Public forms go in through the server, which says where they came from without saying who. */
-async function send(c: Context<AppContext>, fn: string, data: Record<string, unknown>) {
+export async function send(c: Context<AppContext>, fn: string, data: Record<string, unknown>) {
   const { env } = c.var.services;
   const device = deviceId(c);
   const hash = (value: string) => hmacHex(env.OTP_HMAC_KEY, value);

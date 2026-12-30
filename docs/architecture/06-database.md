@@ -49,8 +49,7 @@ erDiagram
   properties ||--o{ property_source_changes : ""
   properties ||--o{ owner_consents : ""
   properties ||--o{ representations : ""
-  referrals }o--o| properties : "may become"
-  external_leads }o--o| properties : "may become"
+  prospects }o--o| properties : "may become"
 ```
 
 ### 2.2 Demand and evidence
@@ -142,8 +141,8 @@ erDiagram
 | `listings` | L | S | Scope, price, `status` (BR-58), `public_slug` unique, public specs, `availability_confirmed_at` |
 | `listing_status_events` | — | I | From, to, cause, actor |
 | `listing_media` | — | M | Public copy of one photo: checksum, size, dimensions, `pending`, `ready` or `removed` (BR-30, D-52) |
-| `external_leads` | — | E | Link, where found, owner phone, state (BR-75) |
-| `referrals` | REF | E | Referrer, property hints, owner contact, state; first proven source kept |
+| `prospects` | REF, EXT | E | Referrals and adverts found elsewhere in one table: referrer, type, area, owner name and number (erasable), link, state, first record with the same number, property made from it |
+| `prospect_events` | — | I | State, staff member, time. No name or number |
 | `owner_consents` | — | S | Property, state: not requested, agreed, verbal, refused; sent text version, rate, expiry |
 | `agreements` | AG | S | Owner contact, property or all, operation, rate, `starts_at`, `ends_at`, `state` active, revoked, voided, expired |
 | `agreement_events` | — | I | Evidence: exact text, phone, time, channel, code or reply; revoke; void |

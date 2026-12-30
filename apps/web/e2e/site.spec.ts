@@ -1079,12 +1079,100 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
   await staff.setViewportSize({ width: 1280, height: 860 });
 }
 
+/** An owner is named, or found in an advert, and becomes a property only after agreeing. */
+async function referralsAndAdverts(page: Page, staff: Page) {
+  const owner = '01223334444';
+  const refer = async (referrer: string, phone: string) => {
+    await page.goto('/refer');
+    await page.getByLabel('النوع', { exact: true }).selectOption('warehouse');
+    await page.getByLabel('المنطقة', { exact: true }).selectOption('10th-of-ramadan');
+    await expect(page.getByLabel('للإيجار ولا للبيع')).toHaveValue('');
+    await page.getByLabel('للإيجار ولا للبيع').selectOption('rent');
+    await page.getByLabel('اسم المالك').fill('مالك مرشّح تجربة');
+    await page.getByLabel('موبايل المالك').fill(owner);
+    await page.getByLabel('الاسم', { exact: true }).fill(referrer);
+    await page.getByLabel('رقم الموبايل (عليه واتساب)').fill(phone);
+    await page.getByRole('checkbox', { name: /موافق على/ }).check();
+    const send = page.getByRole('button', { name: 'ابعت الترشيح' });
+    // Not before the referrer says that the owner knows.
+    await expect(send).toBeDisabled();
+    await page.getByRole('checkbox', { name: 'المالك يعلم إني بديكم رقمه' }).check();
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    await send.click();
+    await expect(page.getByText('طلبك وصل')).toBeVisible();
+  };
+  await refer('مرشّح تجربة', '01098765432');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/refer');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'refer-phone');
+  // The same owner again: the visitor is told the same thing.
+  await refer('مرشّح تاني تجربة', '01098765433');
+  await page.setViewportSize({ width: 1280, height: 860 });
+
+  await staff.goto(`${STAFF}/inbox`);
+  const referrals = staff.getByRole('list', { name: 'الترشيحات' });
+  await expect(referrals.getByRole('listitem')).toHaveCount(1);
+  const said = referrals.getByLabel('المالك قال إيه');
+  await expect(said).toHaveValue('');
+  await referrals.getByRole('button', { name: 'سجّل' }).click();
+  await expect(referrals.getByText('جديد', { exact: true })).toBeVisible();
+  await said.selectOption('agreed');
+  await referrals.getByRole('button', { name: 'سجّل' }).click();
+  await expect(referrals.getByText('المالك وافق')).toBeVisible();
+  await expectAccessible(staff);
+  await shot(staff, 'staff-referral', 'الترشيحات');
+
+  await referrals.getByRole('link', { name: 'ضيفه عقار' }).click();
+  await expect(staff.getByLabel('اسم المالك')).toHaveValue('مالك مرشّح تجربة');
+  await staff.getByLabel('الاسم', { exact: true }).fill('مخزن من ترشيح تجربة');
+  await staff.getByLabel('المساحة (م²)', { exact: true }).fill('700');
+  await staff.getByLabel(/قلت للمالك/).check();
+  await staff.getByRole('button', { name: 'احفظ المسودة' }).click();
+  await staff.waitForURL(/\/properties\/[0-9a-f-]{36}$/);
+  await expect(staff.getByRole('heading', { level: 1 })).toHaveText('مخزن من ترشيح تجربة');
+
+  await staff.goto(`${STAFF}/collect`);
+  await staff.getByRole('button', { name: 'ضيف إعلان' }).click();
+  await staff.getByLabel('النوع').last().selectOption('warehouse');
+  await staff.getByLabel('المنطقة').last().selectOption({ label: 'العاشر من رمضان' });
+  await staff.getByLabel('شفته فين').fill('جروب تجربة');
+  await staff.getByLabel('لينك الإعلان (لو فيه)').fill('https://example.com/advert');
+  await staff.getByLabel('رقم المالك (لو معروف)').fill('01555556666');
+  await staff.getByRole('button', { name: 'ضيف إعلان' }).click();
+  const adverts = staff.getByRole('list', { name: 'إعلانات من برّه' });
+  await expect(adverts.getByRole('listitem')).toHaveCount(1);
+  await expectAccessible(staff);
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'staff-adverts', 'إعلانات من برّه');
+  await adverts.getByLabel('المالك قال إيه').selectOption('refused');
+  await adverts.getByRole('button', { name: 'سجّل' }).click();
+  await expect(staff.getByText('01555556666')).toHaveCount(0);
+  await staff.getByText('خلصت', { exact: true }).click();
+  await expect(staff.getByText('المالك رفض')).toBeVisible();
+
+  // The same two places in English, on every width.
+  await speakEnglish(staff.context());
+  for (const path of ['/inbox', '/collect']) {
+    for (const width of [390, 768, 1440]) {
+      await staff.setViewportSize({ width, height: 900 });
+      await staff.goto(STAFF + path);
+      const list = staff.getByText(path === '/inbox' ? 'Referrals' : 'Adverts found elsewhere');
+      await expect(list.first()).toBeVisible();
+      await staff.waitForLoadState('networkidle');
+      await expectNoSidewaysScroll(staff);
+    }
+    await expectAccessible(staff);
+  }
+}
+
 test('a listing goes public with its photo, and leaves when it is paused', async ({
   browser,
   page,
   request,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const staff = await (await browser.newContext()).newPage();
   const problems = watchConsole(staff);
   await staffPassesCode(staff, '+201000000012');
@@ -1176,4 +1264,6 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('العقار ده مش متاح دلوقتي');
   expect((await request.get(source)).status()).toBe(404);
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain(href);
+
+  await referralsAndAdverts(page, staff);
 });

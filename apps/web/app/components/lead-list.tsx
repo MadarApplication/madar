@@ -24,6 +24,7 @@ import { useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
 import { useAddress } from '../lib/list-address';
 import { NewLead } from './new-lead';
+import { ProspectPanel } from './prospect-list';
 import { useMe } from './staff-shell';
 import { localPhone } from './staff-view';
 
@@ -169,6 +170,7 @@ export function LeadList() {
           />
         )}
       </Panel>
+      <ProspectPanel kind="referral" />
       <NewLead open={adding} onClose={() => setAdding(false)} />
     </PageBody>
   );

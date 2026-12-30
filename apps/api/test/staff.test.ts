@@ -200,6 +200,12 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'GET /public/terms': 'public',
   'POST /public/listings/{slug}/viewing-requests': 'public',
   'POST /public/requests': 'public',
+  'POST /public/referrals': 'public',
+  // The list of adverts asks for property.create instead: properties.test.ts in the database.
+  'GET /prospects': 'lead.read',
+  'POST /prospects/{id}/outcome': ['lead.write', 'property.create'],
+  'POST /threads': 'property.create',
+  'POST /prospects/{id}/property': 'property.create',
   'GET /leads': 'lead.read',
   'GET /leads/{id}': 'lead.read',
   'GET /viewings': 'viewing.schedule',
@@ -252,6 +258,17 @@ const measures = {
 };
 /** Valid input, so that only permission can refuse. The person and the property do not exist. */
 const BODIES: Record<string, unknown> = {
+  'POST /prospects/{id}/outcome': { version: 1, outcome: 'contacted' },
+  'POST /threads': {
+    type: 'warehouse',
+    areaId: '00000000-0000-4000-8000-000000000000',
+    foundWhere: 'DEMO group',
+    link: null,
+    ownerName: null,
+    ownerPhone: null,
+    notes: null,
+  },
+  'POST /prospects/{id}/property': { ...facts, source: 'owner', measures, offers: [] },
   'POST /policy/versions': { values: { nonsense: 1 }, reason: 'walk test' },
   'POST /staff': person('01000000099'),
   'PATCH /staff/{id}': { version: 1, name: 'DEMO', roles: ['finance'], areaIds: [] },
@@ -352,10 +369,12 @@ describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
           ? `?documentId=${NOBODY}`
           : endpoint === 'GET /viewings'
             ? '?from=2030-01-01'
-            : '';
+            : endpoint === 'GET /prospects'
+              ? '?kind=referral'
+              : '';
       const target = path.replaceAll(/\{\w+\}/g, NOBODY) + query;
       const body =
-        endpoint === 'POST /properties'
+        endpoint === 'POST /properties' || endpoint === 'POST /threads'
           ? { ...(BODIES[endpoint] as object), areaId: area!.id }
           : BODIES[endpoint];
       const key = { 'idempotency-key': NOBODY };

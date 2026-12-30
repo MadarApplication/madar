@@ -1,6 +1,6 @@
 # 27 — Module 2.8: Viewings and attendance
 
-Built on 30 December 2026 on the branch `feat/2.8-viewings`, on the development machine only. **Waiting for the owner's approval.**
+Built on 30 December 2026 on the branch `feat/2.8-viewings`, on the development machine only. **Approved by the owner on 30 December 2026, with D-56 to D-59.**
 
 ## 1. Completed work
 
