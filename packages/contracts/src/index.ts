@@ -1,4 +1,5 @@
 export * from './audit';
+export * from './deals';
 export * from './digits';
 export * from './documents';
 export * from './errors';

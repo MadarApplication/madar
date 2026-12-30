@@ -1074,7 +1074,7 @@ describe('requests, the acknowledgment and protection', () => {
   });
 
   it('BR-62: a person with open requests hands them over before leaving', async () => {
-    const lina = await db.staff('+201000000009', 'sales');
+    const lina = await db.staff('+201000000909', 'sales');
     await db.areas(lina, '10th-of-ramadan');
     const general = form({ operation: 'rent', segment: 'industrial', areas: ['10th-of-ramadan'] });
     expect(await call(SERVER, 'submit_request', general)).toEqual({ ok: true });
@@ -1530,6 +1530,286 @@ describe('requests, the acknowledgment and protection', () => {
         [listing.id],
       );
       expect((await one(listing.id)).blockers).toContain('owner_agreement');
+    });
+  });
+
+  describe('the documented agreement and the deal (BR-22, BR-28)', () => {
+    let sara: Caller, saraSub: string;
+    beforeAll(async () => {
+      await terms();
+      saraSub = await db.staff('+201000000951', 'sales');
+      await db.areas(saraSub, '10th-of-ramadan');
+      sara = as(saraSub);
+    });
+    const staffId = async (caller: Caller) =>
+      (await db.as<{ id: string }>(caller, `select authz.staff_id() as id`))[0]!.id;
+    const stateOf = async (id: string) => (await listings(id)).map((l) => l.state).sort();
+    const today = () => new Date().toISOString().slice(0, 10);
+    const agreed = (change: object = {}) => ({
+      value: '12000000',
+      months: 36,
+      clientAgreedOn: today(),
+      ownerAgreedOn: today(),
+      messageChannel: 'whatsapp',
+      messageOn: today(),
+      messageText: 'DEMO both sides agreed by message',
+      ...change,
+    });
+
+    /** A rented-out warehouse of two halls: one listing for all of it, one for hall B. */
+    async function halls(offers: { operation: string; price: string }[] = []) {
+      const id = await added(mona, {
+        offers: [{ operation: 'rent', price: '9500000' }, ...offers],
+      });
+      const [first] = (await read(id)).components;
+      expect(
+        await call(
+          mona,
+          'set_property_parts',
+          id,
+          (await read(id)).version,
+          [
+            { ...whole, id: first!.id, name: 'DEMO hall A', kind: 'unit' },
+            { ...whole, name: 'DEMO hall B', kind: 'unit' },
+          ],
+          [],
+        ),
+      ).toMatchObject({ ok: true });
+      const hallB = (await read(id)).components.find((c) => c.name === 'DEMO hall B')!.id;
+      expect(
+        await call(mona, 'add_scope', id, 'rent', 'DEMO hall B', [hallB], '4000000'),
+      ).toMatchObject({ ok: true });
+      await paper(mona, id);
+      expect(await submit(mona, id)).toMatchObject({ ok: true });
+      expect(await review(dina, id)).toMatchObject({ ok: true });
+      expect(await review(noha, id)).toMatchObject({ ok: true });
+      for (const operation of new Set((await read(id)).scopes.map((s) => s.operation))) {
+        await call(noha, 'record_owner_answer', id, operation, 'verbal', 'DEMO call');
+      }
+      const scopes = (await read(id)).scopes;
+      const slugs: Record<string, string> = {};
+      for (const scope of scopes) {
+        const made = await call(noha, 'create_listing', id, scope.id);
+        expect(made).toMatchObject({ ok: true });
+        const l = (await listings(id)).find((x) => x.id === made.id)!;
+        expect(await call(noha, 'publish_listing', l.id, l.version, true)).toMatchObject({
+          ok: true,
+        });
+        const key = scope.operation === 'sale' ? 'sale' : scope.whole ? 'whole' : 'hall';
+        slugs[key] = l.slug;
+      }
+      return { id, slugs, hallB };
+    }
+    /** A client of one listing, with an agreement written down. */
+    async function client(slug: string, change: object = {}) {
+      const { data } = await ask(slug);
+      const lead = await leadOf(data.phone);
+      const made = await call(sara, 'record_agreement', lead, agreed(change));
+      expect(made).toMatchObject({ ok: true });
+      return { lead, agreement: made.id, phone: data.phone };
+    }
+    const open = (agreement: string, key = crypto.randomUUID(), who = sara) =>
+      call(who, 'create_deal', agreement, key);
+    interface Deal extends Result {
+      refNo: string;
+      stage: string;
+      version: number;
+      ownerId: string;
+      parts: { name: string; locked: boolean }[];
+      parties: { capacity: string; name: string; evidence: Record<string, unknown> }[];
+      history: { to: string; reason: string | null }[];
+      can: { document: boolean; end: boolean };
+    }
+    const deal = (id: string, who = sara) => call<Deal>(who, 'read_deal', id);
+    const move = async (id: string, who = sara) =>
+      call(who, 'move_deal_to_documentation', id, (await deal(id)).version);
+    const end = async (id: string, outcome = 'cancelled', who = sara) =>
+      call(who, 'end_deal', id, (await deal(id)).version, outcome, 'DEMO reason');
+
+    it('writes down an agreement only for a listing request, with its evidence', async () => {
+      const { slugs } = await halls();
+      const { data } = await ask(slugs.hall!);
+      const lead = await leadOf(data.phone);
+      const record = (change: object, who = sara) =>
+        call(who, 'record_agreement', lead, agreed(change));
+      expect((await record({ months: null })).code).toBe('VALIDATION_FAILED');
+      expect((await record({ ownerAgreedOn: '2099-01-01' })).code).toBe('VALIDATION_FAILED');
+      expect((await record({}, hoda)).code).toBe('FORBIDDEN');
+      expect((await record({}, amr)).code).toBe('FORBIDDEN');
+
+      // The written paper belongs to the request, and only a clean one counts.
+      const begun = await call(sara, 'begin_document_upload', 'lead', lead, 'agreement_evidence');
+      expect(begun).toMatchObject({ ok: true });
+      const sha = 'b'.repeat(64);
+      await call(SERVER, 'register_document', begun.id, 'application/pdf', 10, sha);
+      const paperOnly = {
+        documentId: begun.id,
+        messageChannel: null,
+        messageOn: null,
+        messageText: null,
+      };
+      expect((await record(paperOnly)).code).toBe('DOCUMENT_NOT_READY');
+      await call(SERVER, 'record_document_scan', begun.id, sha, 'clean', null, 'DEMO', today());
+      expect(await record(paperOnly)).toMatchObject({ ok: true });
+      expect(await call(hoda, 'get_document', begun.id)).toMatchObject({ ok: true });
+      expect((await call(amr, 'get_document', begun.id)).code).toBe('NOT_FOUND');
+    });
+
+    it('locks its parts, reserves every listing that shares one, and runs once', async () => {
+      const { id, slugs } = await halls();
+      const first = await client(slugs.hall!);
+      const second = await client(slugs.whole!);
+      const key = crypto.randomUUID();
+      const made = await open(first.agreement, key);
+      expect(made).toMatchObject({ ok: true });
+      // CC-09: the same key again is the same deal.
+      expect(await open(first.agreement, key)).toEqual(made);
+      expect((await open(second.agreement, key)).code).toBe('KEY_REUSED');
+      expect((await open(first.agreement)).code).toBe('LEAD_CLOSED');
+
+      const view = await deal(made.id);
+      expect(view).toMatchObject({ stage: 'preliminary', ownerId: await staffId(sara) });
+      expect(view.parts).toEqual([{ name: 'DEMO hall B', locked: true, until: null }]);
+      expect(await stateOf(id)).toEqual(['reserved', 'reserved']);
+      expect((await seen<{ stage: string }>(first.lead)).stage).toBe('deal');
+      expect((await call(sara, 'close_lead', first.lead, 1, 'DEMO', null)).code).toBe(
+        'LEAD_CLOSED',
+      );
+      // BR-28: the whole warehouse holds hall B, so it cannot be taken.
+      expect((await open(second.agreement)).code).toBe('COMPONENT_LOCKED');
+      const [other] = (await listings(id)).filter((l) => l.slug === slugs.whole);
+      expect(other!.blockers).toContain('component_locked');
+
+      // CC-03: the parts under a deal keep their shape, and their offer stays.
+      const property = await read(id);
+      await call(mona, 'reopen_property', id, property.version, 'DEMO edit');
+      const now = await read(id);
+      const parts = now.components.map((c) => ({ ...whole, id: c.id, name: c.name, kind: 'unit' }));
+      expect((await call(mona, 'set_property_parts', id, now.version, parts, [])).code).toBe(
+        'COMPONENT_LOCKED',
+      );
+      const hall = now.scopes.find((s) => !s.whole)!.id;
+      expect((await call(mona, 'remove_scope', id, hall)).code).toBe('COMPONENT_LOCKED');
+    });
+
+    it('moves only forward, and frees everything when it ends without completion', async () => {
+      const { id, slugs } = await halls();
+      const first = await client(slugs.whole!);
+      const made = await open(first.agreement);
+      expect(await move(made.id)).toMatchObject({ ok: true });
+      expect((await move(made.id)).code).toBe('INVALID_TRANSITION');
+      expect((await end(made.id, 'completed')).code).toBe('VALIDATION_FAILED');
+      expect((await call(sara, 'end_deal', made.id, 1, 'cancelled', 'DEMO reason')).code).toBe(
+        'STALE_VERSION',
+      );
+      expect(await end(made.id, 'not_completed')).toMatchObject({ ok: true });
+      expect((await end(made.id)).code).toBe('INVALID_TRANSITION');
+      const view = await deal(made.id);
+      expect(view.history.map((h) => h.to)).toEqual([
+        'not_completed',
+        'documentation',
+        'preliminary',
+      ]);
+      expect(view.parts.every((p) => !p.locked)).toBe(true);
+      expect(view.can).toEqual({ document: false, end: false });
+      // Back to a person to publish again, and the client is worked on again.
+      expect(await stateOf(id)).toEqual(['paused', 'paused']);
+      expect((await seen<{ stage: string }>(first.lead)).stage).toBe('qualified');
+      expect((await open(first.agreement)).code).toBe('AGREEMENT_USED');
+    });
+
+    it('BR-27, D-08: sells only the whole property, and nothing while a part is leased', async () => {
+      const { slugs, id } = await halls([{ operation: 'sale', price: '900000000' }]);
+      const tenant = await client(slugs.hall!);
+      const buyer = await client(slugs.sale!, { months: null, value: '900000000' });
+      const lease = await open(tenant.agreement);
+      expect(lease).toMatchObject({ ok: true });
+      expect((await open(buyer.agreement)).code).toBe('COMPONENT_LOCKED');
+
+      // BR-59: a lease that has ended frees its parts with no job having run.
+      await db.admin(
+        `update app.scope_locks set expires_on = current_date - 2 where deal_id = $1`,
+        [lease.id],
+      );
+      expect(await open(buyer.agreement)).toMatchObject({ ok: true });
+      expect((await deal(lease.id)).parts.every((p) => !p.locked)).toBe(true);
+      expect(await stateOf(id)).toEqual(['reserved', 'reserved', 'reserved']);
+    });
+
+    it('waits for an open viewing to be settled first', async () => {
+      const { slugs } = await halls();
+      const found = await client(slugs.hall!);
+      await db.admin(
+        `insert into app.viewings (lead_id, listing_id, starts_at, meeting_point, created_by)
+         select l.id, l.listing_id, now() + interval '1 day', 'DEMO square', $2
+         from app.leads l where l.id = $1`,
+        [found.lead, await staffId(sara)],
+      );
+      expect((await open(found.agreement)).code).toBe('VIEWING_STILL_OPEN');
+    });
+
+    it('BR-20: keeps what was held about each party, whatever happens later', async () => {
+      const { slugs } = await halls();
+      const found = await client(slugs.hall!);
+      const made = await open(found.agreement);
+      const before = (await deal(made.id)).parties;
+      expect(before.map((p) => [p.capacity, p.name])).toEqual([
+        ['client', 'DEMO Client'],
+        ['owner', 'DEMO Owner'],
+      ]);
+      // The acknowledgment was still pending, and can still be completed afterwards.
+      expect(
+        await call(hoda, 'complete_acknowledgment', found.lead, 'paper', 'DEMO paper'),
+      ).toMatchObject({ ok: true });
+      await db.admin(`update app.protections set state = 'expired'`);
+      expect((await deal(made.id)).parties).toEqual(before);
+      expect((await deal(made.id)).stage).toBe('preliminary');
+    });
+
+    it('is seen by those who may, and changed by whoever holds deal.manage there', async () => {
+      const { slugs } = await halls();
+      const found = await client(slugs.hall!);
+      const made = await open(found.agreement);
+      expect(await deal(made.id, hoda)).toMatchObject({ ok: true, can: { end: false } });
+      expect((await move(made.id, hoda)).code).toBe('FORBIDDEN');
+      expect((await deal(made.id, amr)).code).toBe('FORBIDDEN');
+      expect((await call(amr, 'list_deals')).code).toBe('FORBIDDEN');
+      const elsewhere = await db.staff('+201000000952', 'sales');
+      await db.areas(elsewhere, 'nasr-city');
+      expect((await deal(made.id, as(elsewhere))).code).toBe('NOT_FOUND');
+      const list = await call<{ ok: boolean; deals: { id: string }[] }>(
+        hoda,
+        'list_deals',
+        true,
+        false,
+        1,
+        100,
+      );
+      expect(list.deals.map((d) => d.id)).toContain(made.id);
+      expect(await call(sara, 'lead_deals', found.lead)).toMatchObject({
+        ok: true,
+        canRecord: false,
+        agreements: [{ dealId: made.id, canOpenDeal: false }],
+      });
+    });
+
+    it('BR-62: hands a running deal over before the account closes', async () => {
+      const { slugs } = await halls();
+      const found = await client(slugs.hall!);
+      const made = await open(found.agreement);
+      const staff = await staffId(sara);
+      const next = await db.staff('+201000000953', 'sales');
+      await db.areas(next, '10th-of-ramadan');
+      const [to, coordinator] = [await staffId(as(next)), await staffId(hoda)];
+      expect((await call(boss, 'deactivate_staff', staff)).code).toBe('STAFF_HAS_OPEN_WORK');
+      expect((await call(boss, 'hand_over_work', staff, coordinator)).code).toBe(
+        'VALIDATION_FAILED',
+      );
+      expect(await call(boss, 'hand_over_work', staff, to)).toMatchObject({ ok: true });
+      const view = await deal(made.id, as(next));
+      expect(view.ownerId).toBe(to);
+      expect(view.history[0]).toMatchObject({ to: 'preliminary', reason: 'hand_over' });
+      expect(await call(boss, 'deactivate_staff', staff)).toMatchObject({ ok: true });
     });
   });
 });

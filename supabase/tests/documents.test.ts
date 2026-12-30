@@ -31,7 +31,8 @@ const as = (sub: string, aal: 'aal1' | 'aal2' = 'aal2'): Caller => ({
 /** This file is about files. The real rules of a property are in properties.test.ts. */
 const gate = (answer: string | null) =>
   db.admin(
-    `create or replace function app.document_gate(p_property uuid, p_deal uuid, p_kind text, p_write boolean)
+    `create or replace function app.document_gate(
+       p_property uuid, p_deal uuid, p_lead uuid, p_kind text, p_write boolean)
      returns text language sql stable set search_path = '' as $$ select ${answer === null ? 'null' : `'${answer}'`}::text $$`,
   );
 async function call(caller: Caller, fn: string, ...args: unknown[]): Promise<Result> {
@@ -91,12 +92,12 @@ describe('limits (D-28)', () => {
 });
 
 describe('who may use documents', () => {
-  it('finds nothing without a property, and no deal before module 3.1', async () => {
+  it('finds nothing without a property, and no deal before module 3.2', async () => {
     const id = await upload();
     const fresh = await TestDatabase.create();
     const [row] = await fresh.admin(
-      `select app.document_gate($1, null, 'ownership', false) as property,
-              app.document_gate(null, $1, 'contract', false) as deal`,
+      `select app.document_gate($1, null, null, 'ownership', false) as property,
+              app.document_gate(null, $1, null, 'contract', false) as deal`,
       [PROPERTY],
     );
     expect(row).toEqual({ property: 'NOT_FOUND', deal: 'NOT_FOUND' });

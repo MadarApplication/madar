@@ -236,4 +236,8 @@ export const assignees = z.object({
   people: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
 export const handOverRequest = z.object({ to: z.uuid() });
-export const handedOver = z.object({ id: z.uuid(), moved: z.number().int() });
+export const handedOver = z.object({
+  id: z.uuid(),
+  moved: z.number().int(),
+  deals: z.number().int(),
+});

@@ -194,6 +194,8 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 | `claim_evidence` | — | I | Claim, record type and ID; identity-reveal log (BR-63) |
 | `ad_spend` | — | M | Month, area, amount |
 
+Built in 3.1 (`20261231000100_deals.sql`): `documented_agreements`, `deals`, `deal_stage_events`, `scope_locks` and `deal_parties`. `confirmer` and the first payment document arrive with 3.2. A document may also belong to a request.
+
 ### Platform
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|

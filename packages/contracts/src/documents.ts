@@ -5,6 +5,7 @@ export const DOCUMENT_KINDS = [
   'ownership',
   'licence',
   'contract',
+  'agreement_evidence',
   'payment_proof',
   'authority',
   'owner_agreement',
@@ -13,7 +14,7 @@ export const DOCUMENT_KINDS = [
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /** What a document can belong to. */
-export const DOCUMENT_RECORDS = ['property', 'deal'] as const;
+export const DOCUMENT_RECORDS = ['property', 'deal', 'lead'] as const;
 
 /** Decision D-28. The database and both buckets hold the same limits, and a test compares them. */
 export const DOCUMENT_TYPES = {

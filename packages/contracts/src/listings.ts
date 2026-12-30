@@ -17,6 +17,7 @@ export type ListingState = (typeof LISTING_STATES)[number];
 export const LISTING_BLOCKERS = [
   'not_verified',
   'offer_removed',
+  'component_locked',
   'no_price',
   'owner_consent',
   'owner_agreement',

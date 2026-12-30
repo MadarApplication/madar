@@ -302,8 +302,8 @@ function HandOver({ from, onDone }: { from: string; onDone: () => void }) {
   const options = (people.data?.people ?? []).filter((p) => p.id !== from);
   const move = useMutation({
     mutationFn: () => api('POST', `/staff/${from}/hand-over`, handedOver, { to }),
-    onSuccess: ({ moved }) => {
-      toast(words.moved(moved));
+    onSuccess: ({ moved, deals }) => {
+      toast(words.moved(moved, deals));
       onDone();
     },
   });

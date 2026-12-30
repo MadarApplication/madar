@@ -1207,7 +1207,7 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   page,
   request,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   const staff = await (await browser.newContext()).newPage();
   const problems = watchConsole(staff);
   await staffPassesCode(staff, '+201000000012');
@@ -1317,4 +1317,68 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain(href);
 
   await referralsAndAdverts(page, staff);
+  await dealOnTheListing(page, staff, href!);
 });
+
+/** BR-22, BR-28: an agreement becomes a deal, the listing is held, and cancelling frees it. */
+async function dealOnTheListing(page: Page, staff: Page, href: string) {
+  // The step before this one read the screens in English.
+  await staff.context().clearCookies({ name: '__Host-madar-lang' });
+  // On sale again, so that the reservation is seen by a visitor.
+  await staff.goto(`${STAFF}/properties/${DEMO_VERIFIED}`);
+  await staff.getByRole('button', { name: 'انشر', exact: true }).click();
+  const publish = staff.getByRole('dialog');
+  await publish.getByRole('checkbox').check();
+  await publish.getByRole('button', { name: 'انشر', exact: true }).click();
+  await expect(staff.getByText('منشور', { exact: true })).toBeVisible();
+
+  await staff.goto(`${STAFF}/inbox`);
+  await staff
+    .getByRole('table', { name: 'صندوق الوارد' })
+    .getByRole('row', { name: /عميل تجربة/ })
+    .getByRole('link')
+    .click();
+  await staff.getByRole('button', { name: 'سجّل اتفاق موثق' }).click();
+  const record = staff.getByRole('dialog');
+  await record.getByRole('button', { name: 'احفظ الاتفاق' }).click();
+  await expect(record.locator('[aria-invalid="true"]').first()).toBeVisible();
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  await record.getByLabel('القيمة بالجنيه').fill('٩٠,٠٠٠,٠٠٠');
+  await record.getByLabel('تاريخ موافقة العميل').fill(today);
+  await record.getByLabel('تاريخ موافقة المالك').fill(today);
+  await record.getByLabel('تاريخ الرسالة').fill(today);
+  await record.getByLabel('نص الرسالة').fill('رسالة تجربة: الطرفين وافقوا على البيع بالمبلغ ده');
+  await expectAccessible(staff);
+  await shot(staff, 'staff-agreement');
+  await record.getByRole('button', { name: 'احفظ الاتفاق' }).click();
+  await expect(record).toBeHidden();
+  await staff.getByRole('button', { name: 'افتح صفقة' }).click();
+  await staff.getByRole('link', { name: /^DEAL-/ }).click();
+  await expect(staff.getByText('اتفاق مبدئي').first()).toBeVisible();
+  await expect(staff.getByText('محجوز', { exact: true })).toBeVisible();
+
+  await page.goto(href);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('العقار ده مش متاح دلوقتي');
+
+  await staff.getByRole('button', { name: 'انقلها للتوثيق' }).click();
+  await expect(staff.getByText('قيد التوثيق').first()).toBeVisible();
+  await expectAccessible(staff);
+  await shot(staff, 'staff-deal');
+  await staff.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'staff-deal-phone');
+  await staff.setViewportSize({ width: 1280, height: 860 });
+  await staff.goto(`${STAFF}/deals`);
+  await expect(staff.getByRole('table', { name: 'الصفقات' })).toContainText('عميل تجربة');
+  await expectAccessible(staff);
+  await shot(staff, 'staff-deals');
+  await staff.getByRole('table', { name: 'الصفقات' }).getByRole('link').first().click();
+
+  await staff.getByRole('button', { name: 'إلغاء الصفقة' }).click();
+  await staff.getByLabel('السبب').fill('إلغاء تجربة');
+  await staff.getByRole('button', { name: 'إلغاء الصفقة' }).last().click();
+  await expect(staff.getByText('لم ينشأ استحقاق')).toBeVisible();
+  await expect(staff.getByText('اتفك', { exact: true })).toBeVisible();
+  await staff.goto(`${STAFF}/properties/${DEMO_VERIFIED}`);
+  await expect(staff.getByText('موقوف', { exact: true })).toBeVisible();
+}
