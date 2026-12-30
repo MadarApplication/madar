@@ -1,0 +1,147 @@
+import { z } from 'zod';
+import { FIELD_MESSAGES } from './messages';
+import { OPERATIONS } from './properties';
+
+/** BR-23. `completed` is reached from module 3.2. */
+export const DEAL_STAGES = [
+  'preliminary',
+  'documentation',
+  'completed',
+  'not_completed',
+  'cancelled',
+] as const;
+export type DealStage = (typeof DEAL_STAGES)[number];
+export const DEAL_CAPACITIES = ['client', 'owner', 'broker'] as const;
+export const AGREEMENT_CHANNELS = ['whatsapp', 'email', 'other'] as const;
+export const DEALS_PAGE_SIZE = 25;
+
+const when = z.iso.datetime({ offset: true });
+const day = z.iso.date(FIELD_MESSAGES.CHOICE_REQUIRED);
+const sentence = (min: number, max: number) =>
+  z.string().trim().min(min, FIELD_MESSAGES.TOO_SHORT).max(max, FIELD_MESSAGES.TOO_LONG);
+
+/** BR-22: the value, the length of a lease, both approvals, and a document or a message. */
+export const agreementRequest = z
+  .object({
+    /** Piastres as text. */
+    value: z.string().regex(/^[1-9]\d{0,14}$/, FIELD_MESSAGES.PRICE_INVALID),
+    months: z
+      .number({ error: FIELD_MESSAGES.COUNT_INVALID })
+      .int(FIELD_MESSAGES.COUNT_INVALID)
+      .min(1, FIELD_MESSAGES.COUNT_INVALID)
+      .max(600, FIELD_MESSAGES.COUNT_INVALID)
+      .nullable(),
+    clientAgreedOn: day,
+    ownerAgreedOn: day,
+    documentId: z.uuid().nullable(),
+    messageChannel: z.enum(AGREEMENT_CHANNELS).nullable(),
+    messageOn: day.nullable(),
+    messageText: sentence(10, 2000).nullable(),
+  })
+  .refine((v) => (v.documentId === null) !== (v.messageText === null), {
+    path: ['messageText'],
+    message: FIELD_MESSAGES.CHOICE_REQUIRED,
+  })
+  .refine((v) => (v.messageText === null) === (v.messageOn === null && v.messageChannel === null), {
+    path: ['messageOn'],
+    message: FIELD_MESSAGES.CHOICE_REQUIRED,
+  });
+export type AgreementRequest = z.infer<typeof agreementRequest>;
+
+export const createDealRequest = z.object({ agreementId: z.uuid() });
+export const moveDealRequest = z.object({ version: z.number().int() });
+export const endDealRequest = z.object({ version: z.number().int(), reason: sentence(3, 500) });
+
+export const dealRow = z.object({
+  id: z.uuid(),
+  refNo: z.string(),
+  stage: z.enum(DEAL_STAGES),
+  operation: z.enum(OPERATIONS),
+  propertyId: z.uuid(),
+  propertyRef: z.string(),
+  areaName: z.string(),
+  whole: z.boolean(),
+  scopeName: z.string().nullable(),
+  client: z.string(),
+  value: z.string().nullable(),
+  months: z.number().int().nullable(),
+  ownerId: z.uuid(),
+  owner: z.string(),
+  createdAt: when,
+});
+export type DealRow = z.infer<typeof dealRow>;
+export const dealPage = z.object({ total: z.number().int(), deals: z.array(dealRow) });
+export const dealQuery = z.object({
+  state: z.enum(['open', 'ended']).default('open'),
+  mine: z.enum(['0', '1']).default('0'),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+const agreement = z.object({
+  id: z.uuid(),
+  value: z.string(),
+  months: z.number().int().nullable(),
+  clientAgreedOn: z.iso.date(),
+  ownerAgreedOn: z.iso.date(),
+  documentId: z.uuid().nullable(),
+  messageChannel: z.enum(AGREEMENT_CHANNELS).nullable(),
+  messageOn: z.iso.date().nullable(),
+  messageText: z.string().nullable(),
+  recordedBy: z.string(),
+  recordedAt: when,
+});
+export type Agreement = z.infer<typeof agreement>;
+
+export const deal = dealRow.extend({
+  version: z.number().int(),
+  leadId: z.uuid(),
+  endReason: z.string().nullable(),
+  endedAt: when.nullable(),
+  agreement: agreement.nullable(),
+  parties: z.array(
+    z.object({
+      capacity: z.enum(DEAL_CAPACITIES),
+      name: z.string().nullable(),
+      /** What Madar held about them when the deal was made. */
+      evidence: z.object({
+        acknowledgment: z.string().optional(),
+        protection: z.object({ startsAt: when, endsAt: when }).optional(),
+        agreement: z.string().optional(),
+        representation: z.string().optional(),
+        terms: z.string().optional(),
+      }),
+      /** What happened after the deal was made. The snapshot above never changes. */
+      since: z.object({
+        acknowledgment: z.string().optional(),
+        priorKnowledge: z.enum(['pending', 'accepted', 'refused']).optional(),
+      }),
+      sourceStaff: z.string().nullable(),
+      closerStaff: z.string().nullable(),
+    }),
+  ),
+  parts: z.array(
+    z.object({ name: z.string(), locked: z.boolean(), until: z.iso.date().nullable() }),
+  ),
+  history: z.array(
+    z.object({
+      from: z.enum(DEAL_STAGES).nullable(),
+      to: z.enum(DEAL_STAGES),
+      by: z.string(),
+      owner: z.string(),
+      reason: z.string().nullable(),
+      at: when,
+    }),
+  ),
+  can: z.object({ document: z.boolean(), end: z.boolean() }),
+});
+export type Deal = z.infer<typeof deal>;
+
+export const leadDeals = z.object({
+  operation: z.enum(OPERATIONS).nullable(),
+  canRecord: z.boolean(),
+  agreements: z.array(agreement.extend({ dealId: z.uuid().nullable(), canOpenDeal: z.boolean() })),
+  deals: z.array(dealRow),
+});
+export type LeadDeals = z.infer<typeof leadDeals>;
+
+export const dealChanged = z.object({ id: z.uuid() });

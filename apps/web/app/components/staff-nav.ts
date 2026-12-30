@@ -63,7 +63,7 @@ export const NAV: NavGroup[] = [
   {
     title: 'money',
     items: [
-      { label: 'deals', icon: Handshake, needs: ['deal.read'] },
+      { label: 'deals', icon: Handshake, needs: ['deal.read'], href: '/deals' },
       { label: 'finance', icon: Banknote, needs: ['commission.read'] },
       { label: 'protection', icon: ShieldCheck, needs: ['lead.read'] },
     ],

@@ -72,7 +72,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /properties` | `property.create` | R1 **I** | Creates the default component; possible duplicates are on the record |
 | `GET /properties/{id}` | `property.update` or `property.source_approve` | R1 | With what the caller may do now, and why not |
 | `PATCH /properties/{id}` | `property.update` | R1 | Draft or returned only |
-| `PUT /properties/{id}/components` | `property.update` | R1 | Parts and facilities together. 409 while a lock is active (3.1) |
+| `PUT /properties/{id}/components` | `property.update` | R1 | Parts and facilities together. 409 `COMPONENT_LOCKED` while a deal holds a part |
 | `POST /properties/{id}/scopes` | `property.update` | R1 | Partial sale rejected |
 | `POST /properties/{id}/scopes/{scopeId}/price` | `property.update` | R1 | Added in 2.4. Allowed at any time |
 | `POST /properties/{id}/scopes/{scopeId}/remove` | `property.update` | R1 | Added in 2.4 |
@@ -140,17 +140,18 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### Deals and finance
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `POST /leads/{id}/documented-agreements` | `deal.manage` | R1 | |
-| `POST /deals` | `deal.manage` | R1 **I** | Locks components |
-| `GET /deals` | `deal.read` | R1 | |
-| `GET /deals/{id}` | `deal.read`; amounts also need `commission.read` | R1 | Includes parties without a line, and why. Commission amounts are returned only to callers who also hold `commission.read`; a coordinator sees the deal without them |
+| `GET /leads/{id}/deals` | `deal.read` | R1, built in 3.1 | Agreements and deals of one request |
+| `POST /leads/{id}/documented-agreements` | `deal.manage` | R1, built in 3.1 | |
+| `POST /deals` | `deal.manage` | R1 **I**, built in 3.1 | Locks components |
+| `GET /deals` | `deal.read` | R1, built in 3.1 | |
+| `GET /deals/{id}` | `deal.read`; amounts also need `commission.read` | R1, built in 3.1 | Includes parties without a line, and why. Commission amounts are returned only to callers who also hold `commission.read`; a coordinator sees the deal without them |
 | `PUT /deals/{id}/parties` | `deal.manage` | R1 | |
-| `POST /deals/{id}/move-to-documentation` | `deal.manage` | R1 | |
+| `POST /deals/{id}/move-to-documentation` | `deal.manage` | R1, built in 3.1 | |
 | `POST /deals/{id}/contract-versions` | `contract.upload` | R1 **I** | Value review required |
 | `POST /deals/{id}/payment-proof` | `contract.upload` | R1 | |
 | `POST /deals/{id}/confirm-completion` | `deal.confirm` | R1 **I** | |
-| `POST /deals/{id}/not-completed` | `deal.manage` | R1 | |
-| `POST /deals/{id}/cancel` | `deal.manage` | R1 **I** | |
+| `POST /deals/{id}/not-completed` | `deal.manage` | R1, built in 3.1 | |
+| `POST /deals/{id}/cancel` | `deal.manage` | R1 **I**, built in 3.1 | |
 | `POST /deals/{id}/early-termination` | `deal.manage` | R1 | Releases a rent lock |
 | `GET /deals/{id}/economics` | `commission.read` | R1 | |
 | `POST /deals/{id}/costs` | `economics.write` | R1 | |
@@ -170,7 +171,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 ### Documents, messaging, reporting, audit
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
-| `POST /documents/uploads` | self | R1 | The body is the file. Permission is checked on the target record before the first byte. **Until 3.1 every deal answers 404** |
+| `POST /documents/uploads` | self | R1 | The body is the file. Permission is checked on the target record before the first byte. **Until 3.2 every deal answers 404** |
 | `POST /documents/{id}/finalize` | self | R1 | Scans. `scanning` in the answer means: try again later |
 | `GET /documents/{id}` | self | R1 | State and details without the content |
 | `GET /documents/{id}/url` | self | R1 | 60-second link, audited |

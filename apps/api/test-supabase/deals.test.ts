@@ -1,0 +1,216 @@
+import type { Disclosure, Property, PropertyListings } from '@madar/contracts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { pdf } from '../test/files';
+import { type Browser, PUBLIC, STAFF } from '../test/support';
+import {
+  addAuthenticator,
+  addProperty,
+  addStaffMember,
+  api,
+  browser,
+  logs,
+  newPhone,
+  sql,
+} from './real';
+
+/** On a real PostgreSQL: two connections reach for the same parts at once (CC-01, 02, 03, 09). */
+async function person(role: string) {
+  const phone = newPhone();
+  addStaffMember(phone, role);
+  const b = browser(STAFF);
+  await b.login(api, phone, 'staff_login');
+  await addAuthenticator(b);
+  return b;
+}
+let noha: Browser, rima: Browser, dina: Browser;
+
+beforeAll(async () => {
+  [noha, rima] = [await person('sales_manager'), await person('sales_manager')];
+  dina = await person('system_reviewer');
+});
+
+const read = async (id: string) => (await noha.call<Property>('GET', `/properties/${id}`)).data;
+const listings = async (id: string) =>
+  (await noha.call<PropertyListings>('GET', `/properties/${id}/listings`)).data.listings;
+const hall = (id: string | null, name: string) => ({
+  id,
+  name,
+  kind: 'unit' as const,
+  areaM2: 200,
+  heightM: 8,
+  powerKva: 100,
+  loadingDoors: 1,
+  frontageM: null,
+});
+async function ok<T>(call: Promise<{ status: number; data: T }>) {
+  const answer = await call;
+  expect(answer.status, logs.join('\n')).toBe(200);
+  return answer.data;
+}
+
+/** A published warehouse of two halls: one listing for all of it and one for hall B. */
+async function halls() {
+  const { id } = (await addProperty(noha)).data;
+  const first = (await read(id)).components[0]!;
+  await ok(
+    noha.call('PUT', `/properties/${id}/components`, {
+      version: (await read(id)).version,
+      components: [hall(first.id, 'DEMO hall A'), hall(null, 'DEMO hall B')],
+      facilities: [],
+    }),
+  );
+  const hallB = (await read(id)).components.find((c) => c.name === 'DEMO hall B')!.id;
+  await ok(
+    noha.call('POST', `/properties/${id}/scopes`, {
+      operation: 'rent',
+      part: { name: 'DEMO hall B', componentIds: [hallB] },
+      price: '4000000',
+    }),
+  );
+  const query = `recordType=property&recordId=${id}&kind=ownership`;
+  const sent = await ok(noha.call<{ id: string }>('POST', `/documents/uploads?${query}`, pdf(id)));
+  await ok(noha.call('POST', `/documents/${sent.id}/finalize`));
+  await ok(noha.call('POST', `/properties/${id}/submit`, { version: (await read(id)).version }));
+  for (const reviewer of [dina, rima]) {
+    const p = await read(id);
+    await ok(
+      reviewer.call('POST', `/properties/${id}/reviews`, {
+        decision: 'approve',
+        version: p.version,
+        checklist: { ownership: true, owner: true, licence: 'not_needed' },
+        documentIds: p.documents.map((d) => d.id),
+      }),
+    );
+  }
+  await ok(
+    noha.call('POST', `/properties/${id}/owner-consent/record`, {
+      operation: 'rent',
+      answer: 'verbal',
+      note: 'DEMO call',
+    }),
+  );
+  const slugs: { whole: string; hall: string } = { whole: '', hall: '' };
+  for (const scope of (await read(id)).scopes) {
+    const made = await ok(
+      noha.call<{ id: string }>('POST', `/properties/${id}/listings`, { scopeId: scope.id }),
+    );
+    const listing = (await listings(id)).find((l) => l.id === made.id)!;
+    await ok(
+      noha.call('POST', `/listings/${made.id}/publish`, {
+        version: listing.version,
+        ownerAgreed: true,
+      }),
+    );
+    slugs[scope.whole ? 'whole' : 'hall'] = listing.slug;
+  }
+  return { id, slugs };
+}
+
+/** A visitor asks about one listing, and staff write down what was agreed. */
+async function agreement(slug: string) {
+  const visitor = browser(PUBLIC);
+  const shown = await ok(
+    visitor.call<{ disclosure: Disclosure }>('GET', `/public/listings/${slug}/disclosure`),
+  );
+  const privacy = await ok(visitor.call<{ id: string }>('GET', '/content/privacy/current'));
+  const phone = newPhone();
+  await ok(
+    visitor.call('POST', `/public/listings/${slug}/viewing-requests`, {
+      key: crypto.randomUUID(),
+      name: 'DEMO Client',
+      phone,
+      privacyVersionId: privacy.id,
+      disclosureHash: shown.disclosure.hash,
+      priorKnowledge: null,
+    }),
+  );
+  const page = await ok(noha.call<{ leads: { id: string; phone: string }[] }>('GET', '/leads'));
+  const leadId = page.leads.find((l) => l.phone === phone)!.id;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(Date.now());
+  const made = await ok(
+    noha.call<{ id: string }>('POST', `/leads/${leadId}/documented-agreements`, {
+      value: '12000000',
+      months: 36,
+      clientAgreedOn: today,
+      ownerAgreedOn: today,
+      documentId: null,
+      messageChannel: 'whatsapp',
+      messageOn: today,
+      messageText: 'DEMO both sides agreed by message',
+    }),
+  );
+  return made.id;
+}
+
+const open = (who: Browser, agreementId: string, key: string = crypto.randomUUID()) =>
+  who.call<{ id: string }>('POST', '/deals', { agreementId }, { 'idempotency-key': key });
+/** No part is held twice, none that is gone is held, and no deal holds only some of its offer. */
+const sound = (property: string) =>
+  sql(`do $$ begin
+    if exists (select 1 from app.scope_locks k join app.components c on c.id = k.component_id
+        where c.property_id = '${property}' and k.released_at is null and not c.active)
+      then raise exception 'a lock on a part that is gone'; end if;
+    if exists (select 1 from app.deals d join app.scope_components x on x.scope_id = d.scope_id
+        where d.property_id = '${property}' and d.stage = 'preliminary' and not exists (
+          select 1 from app.scope_locks k where k.deal_id = d.id
+            and k.component_id = x.component_id and k.released_at is null))
+      then raise exception 'a deal without all its locks'; end if; end $$;`);
+
+describe('deals on a real PostgreSQL', () => {
+  it('gives overlapping offers to one deal only, in either order (CC-01, CC-02)', async () => {
+    for (const reversed of [false, true]) {
+      const { id, slugs } = await halls();
+      const whole = await agreement(slugs.whole);
+      const part = await agreement(slugs.hall);
+      const [first, second] = reversed ? [part, whole] : [whole, part];
+      const both = await Promise.all([open(noha, first), open(rima, second)]);
+      expect(both.map((r) => r.status).sort(), logs.join('\n')).toEqual([200, 409]);
+      expect(both.find((r) => r.status === 409)!.code).toBe('COMPONENT_LOCKED');
+      expect((await listings(id)).map((l) => l.state)).toEqual(['reserved', 'reserved']);
+      sound(id);
+    }
+  });
+
+  it('opens one deal when the same button is sent twice at once (CC-09)', async () => {
+    const { id, slugs } = await halls();
+    const made = await agreement(slugs.hall);
+    const key = crypto.randomUUID();
+    const both = await Promise.all([open(noha, made, key), open(noha, made, key)]);
+    expect(
+      both.map((r) => r.status),
+      logs.join('\n'),
+    ).toEqual([200, 200]);
+    const [one, two] = both;
+    expect(one.data.id).toBe(two.data.id);
+    sound(id);
+  });
+
+  it('never holds a part that a change of the parts removed (CC-03)', async () => {
+    for (let round = 0; round < 3; round++) {
+      const { id, slugs } = await halls();
+      const made = await agreement(slugs.whole);
+      // Only hall B's own offer keeps hall B. Hall A can go from the whole property.
+      await ok(
+        noha.call('POST', `/properties/${id}/reopen`, {
+          version: (await read(id)).version,
+          reason: 'DEMO split again',
+        }),
+      );
+      const before = await read(id);
+      const hallB = before.components.find((c) => c.name === 'DEMO hall B')!;
+      const [deal, parts] = await Promise.all([
+        open(noha, made),
+        rima.call('PUT', `/properties/${id}/components`, {
+          version: before.version,
+          components: [hall(hallB.id, hallB.name)],
+          facilities: [],
+        }),
+      ]);
+      // Whichever came first, the other sees it: the deal takes what is left, or the parts stay.
+      expect(deal.status, logs.join('\n')).toBe(200);
+      expect([200, 409], logs.join('\n')).toContain(parts.status);
+      if (parts.status === 409) expect(parts.code).toBe('COMPONENT_LOCKED');
+      sound(id);
+    }
+  });
+});

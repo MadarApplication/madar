@@ -26,15 +26,17 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, as built:** module 2.5 with D-67 to D-71. It was built on the defaults, before the lawyer's answer on L-02. D-07 and D-18 are still open, D-57 was built, and D-50 is replaced by the consent record. D-67 still needs the lawyer before real use.
 
+**Approved on 30 December 2026, as recommended:** D-06 and D-08, before module 3.1. D-72 to D-77 below were built in 3.1 and wait for approval.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
 | **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
 | **D-02** | Which rate binds each party: the one they accepted, or the one at deal creation? (C-02) | The one they accepted. Charging a rate the client never saw contradicts BR-47 and weakens the evidence. | Phase 3 |
 | **D-03** | Contract value changes after full or partial collection. Who decides, and what are the options? (C-03, C-39) | Top management decides, must not be a participant. Options: keep, collect the difference, refund the difference, cancel. | Phase 3 |
 | **D-05** | Is a manual commission change allowed? (C-05) | Not in R1. If needed: discount only, by top management, with a reason, and it drops the approval. | Phase 3 |
-| **D-06** | What is an "existing deal" when protection expires? (C-06) | "Preliminary agreement" or later. | Phase 3 |
+| **D-06** ✅ | What is an "existing deal" when protection expires? (C-06) | "Preliminary agreement" or later. | Phase 3 |
 | **D-07** | Do we accept broker units in R1? (C-10) | Yes, entered by staff, published only after the owner's code. | Phase 2 |
-| **D-08** | May a leased property be sold through Madar during the lease? (C-11) | Keep blocked in R1. Later, a "sale subject to lease" lock type, after legal advice. | Phase 3 |
+| **D-08** ✅ | May a leased property be sold through Madar during the lease? (C-11) | Keep blocked in R1. Later, a "sale subject to lease" lock type, after legal advice. | Phase 3 |
 | **D-09** ✅ | May "leave a request" be saved before the phone is verified? (C-12) | Yes, marked unverified, so no lead is lost. | Phase 2 |
 | **D-10** ✅ | Approve the appendix proposals and small gaps as one package: C-13, C-19, C-20, C-21, C-25, C-36, C-42, C-45, C-53, C-54. | Approve all. | Phase 1 |
 | **D-11** ✅ | Staff login: mobile code + authenticator app, on a **work number that has no customer account**? (C-14) | Yes. One phone maps to one login identity, and BR-02 demands separation. | Phase 1 |
@@ -89,6 +91,12 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-69** ✅ | May an offer be published before the owner's answer is recorded? **Built: no.** Agreed, spoken or refused all allow it (BR-70); after a refusal the publisher confirms. An advert from elsewhere needs a real agreement (BR-75), and a broker's unit the owner's confirmation (BR-35). | Keep as built. | Launch |
 | **D-70** ✅ | The rate changes after consent (BR-71). **Built: the old agreement stays and is flagged; a pending question with the old rate is not accepted.** | Keep, and ask again before any new deal; settle with D-02. | Phase 3 |
 | **D-71** ✅ | The specification's message to the owner about a viewing names the client's activity. **Built with day and hour only.** | Keep: the activity is not always collected. | Launch |
+| **D-72** | A deal ends without completion. What becomes of its reserved listings and its request? **Built: listings go to paused and are published again by a person; the request returns to qualified.** | Keep. | Before 3.2 |
+| **D-73** | May a deal be opened while the property is back under review? **Built: yes, if the offer and its parts still exist.** | Require a verified property if reviews are often reopened for real doubts. | Before 3.2 |
+| **D-74** | Other clients have viewings set on a listing that becomes reserved. **Built: their viewings stay, and nobody is told.** | Tell the coordinator, who decides. | Launch |
+| **D-75** | Who runs a new deal? **Built: the request assignee if they hold `deal.manage`, otherwise whoever opened it.** | Keep. | Before 3.2 |
+| **D-76** | A viewing is still open on the request. **Built: no deal until it is recorded or cancelled.** | Keep. | Before 3.2 |
+| **D-77** | May an agreement make a second deal after the first was cancelled? **Built: no; write a new agreement.** | Keep: the sides have to agree again. | Before 3.2 |
 
 ### Minimum people, not roles
 
