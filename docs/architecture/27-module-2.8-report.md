@@ -10,6 +10,7 @@ Built on 30 December 2026 on the branch `feat/2.8-viewings`, on the development 
 - Attendance is recorded with the code, from the day of the viewing, only when the acknowledgment is complete. Three wrong codes lock the viewing until it is set again.
 - A general request is tied to a listing by its first viewing; protection and the acknowledgment message start then (D-41).
 - The viewings page: what waits, then a week.
+- Fixed while reviewing: the reason for cancelling a viewing, and for closing a request (2.7), was preselected. Both now have to be chosen.
 
 ## 2. Files
 
