@@ -24,7 +24,7 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, as recommended:** module 2.9 with D-60 to D-66. D-61 and D-65 change what was built in 2.4, and were built the same day (`20261230000200_source_guard.sql`). D-65 holds while the referral or advert is open: once it is a property, the same owner’s other properties are added as usual. D-63 adds a question for the lawyer. D-66 waits until referrals are many.
 
-**Module 2.5 was built on 30 December 2026** on the defaults, before the lawyer's answer on L-02, as the owner asked. D-07 and D-18 are still open, D-67 to D-71 wait for the module review, D-57 was built, and D-50 is replaced by the consent record.
+**Approved on 30 December 2026, as built:** module 2.5 with D-67 to D-71. It was built on the defaults, before the lawyer's answer on L-02. D-07 and D-18 are still open, D-57 was built, and D-50 is replaced by the consent record. D-67 still needs the lawyer before real use.
 
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
@@ -84,11 +84,11 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-64** ✅ | The referrer’s message promises to tell them the result, but the specification has no such message (found in 2.9). **Built:** only the “received” message, and its text must not promise more. | Drop “ونبلغك” from the text until a result message is decided. | WhatsApp connection |
 | **D-65** ✅ | Staff can still add a property by hand for an owner whose number is already referred, and become its source (found in 2.9). **Built** (`20261230000200_source_guard.sql`): refused while the referral or advert is open. A blank number passes at first, but review needs the number, and typing it later is refused the same way. | Refuse it, or ask for the referral to be used. | Launch |
 | **D-66** ✅ | The specification (§1.3) puts referrals in the inbox with an assignee and a follow-up date. **Built:** a panel under the requests with neither. | Add both if the team works many referrals. | Launch |
-| **D-67** | An owner's number is typed by staff, so no privacy box was ticked (BR-64). May the consent message go to it? **Built: yes, as the first contact; «إيقاف» still stops it** (found in 2.5). | Lawyer, with L-02 and L-07. | Go-live |
-| **D-68** | An agreement ends (withdrawn, voided, expired) or the owner's number changes while an offer is public. **Built: the offer stays, and management is told of a withdrawal or voiding.** Expiry and a new number tell nobody. | Pause automatically after a short notice period. | Launch |
-| **D-69** | May an offer be published before the owner's answer is recorded? **Built: no.** Agreed, spoken or refused all allow it (BR-70); after a refusal the publisher confirms. An advert from elsewhere needs a real agreement (BR-75), and a broker's unit the owner's confirmation (BR-35). | Keep as built. | Launch |
-| **D-70** | The rate changes after consent (BR-71). **Built: the old agreement stays and is flagged; a pending question with the old rate is not accepted.** | Keep, and ask again before any new deal; settle with D-02. | Phase 3 |
-| **D-71** | The specification's message to the owner about a viewing names the client's activity. **Built with day and hour only.** | Keep: the activity is not always collected. | Launch |
+| **D-67** ✅ | An owner's number is typed by staff, so no privacy box was ticked (BR-64). May the consent message go to it? **Built: yes, as the first contact; «إيقاف» still stops it** (found in 2.5). | Lawyer, with L-02 and L-07. | Go-live |
+| **D-68** ✅ | An agreement ends (withdrawn, voided, expired) or the owner's number changes while an offer is public. **Built: the offer stays, and management is told of a withdrawal or voiding.** Expiry and a new number tell nobody. | Pause automatically after a short notice period. | Launch |
+| **D-69** ✅ | May an offer be published before the owner's answer is recorded? **Built: no.** Agreed, spoken or refused all allow it (BR-70); after a refusal the publisher confirms. An advert from elsewhere needs a real agreement (BR-75), and a broker's unit the owner's confirmation (BR-35). | Keep as built. | Launch |
+| **D-70** ✅ | The rate changes after consent (BR-71). **Built: the old agreement stays and is flagged; a pending question with the old rate is not accepted.** | Keep, and ask again before any new deal; settle with D-02. | Phase 3 |
+| **D-71** ✅ | The specification's message to the owner about a viewing names the client's activity. **Built with day and hour only.** | Keep: the activity is not always collected. | Launch |
 
 ### Minimum people, not roles
 
