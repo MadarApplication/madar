@@ -41,7 +41,9 @@ BR-12 (the policy version is pinned), BR-20, BR-22 (agreement path; offers are R
 | Database | 188 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
-| Concurrency on a real Supabase (CC-01, CC-02, CC-03, CC-09) | Runs in CI only. See the pull request |
+| Concurrency on a real Supabase (CC-01, CC-02, CC-03, CC-09) | 3 pass on pull request #15 |
+
+On pull request #15 all four jobs passed after reruns. One browser test matched a price twice and was made exact. One run failed because the runner's database port was taken and a staff login timed out; the same commit passed when run again.
 
 ## 7. Known limitations
 
