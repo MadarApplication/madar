@@ -32,12 +32,17 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, with module 3.2:** D-78 to D-83, each as recommended. D-78, D-81 and D-83 were then built: nobody who ran the deal, uploaded or checked a contract value, or is credited on it may confirm it (nor approve it, in 3.4); completion closes the request as won; the first payment has an amount and a date.
 
+**Approved on 30 December 2026, before module 3.3:** D-01 to D-05 as recommended, with these details as they were explained to the owner:
+- D-01: any permitted employee records a withdrawal; only top management voids a consent, with a written reason.
+- D-04: VAT is added on top of the commission and shown before the party agrees; half-up to one piastre; receipts count against the gross. The rate has no default and comes from the accountant. Until it is set, lines are calculated but cannot be approved.
+- D-03 is used from module 3.4; it was approved from the row below.
+
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
-| **D-01** | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
-| **D-02** | Which rate binds each party: the one they accepted, or the one at deal creation? (C-02) | The one they accepted. Charging a rate the client never saw contradicts BR-47 and weakens the evidence. | Phase 3 |
-| **D-03** | Contract value changes after full or partial collection. Who decides, and what are the options? (C-03, C-39) | Top management decides, must not be a participant. Options: keep, collect the difference, refund the difference, cancel. | Phase 3 |
-| **D-05** | Is a manual commission change allowed? (C-05) | Not in R1. If needed: discount only, by top management, with a reason, and it drops the approval. | Phase 3 |
+| **D-01** ✅ | An owner withdraws consent after the deal exists. Does the owner line survive? (C-01) | Yes for withdrawal (BR-71). No if Madar finds the consent was never valid (S2/T12). Two separate actions. | Phase 3 |
+| **D-02** ✅ | Which rate binds each party: the one they accepted, or the one at deal creation? (C-02) | The one they accepted. Charging a rate the client never saw contradicts BR-47 and weakens the evidence. | Phase 3 |
+| **D-03** ✅ | Contract value changes after full or partial collection. Who decides, and what are the options? (C-03, C-39) | Top management decides, must not be a participant. Options: keep, collect the difference, refund the difference, cancel. | Phase 3 |
+| **D-05** ✅ | Is a manual commission change allowed? (C-05) | Not in R1. If needed: discount only, by top management, with a reason, and it drops the approval. | Phase 3 |
 | **D-06** ✅ | What is an "existing deal" when protection expires? (C-06) | "Preliminary agreement" or later. | Phase 3 |
 | **D-07** | Do we accept broker units in R1? (C-10) | Yes, entered by staff, published only after the owner's code. | Phase 2 |
 | **D-08** ✅ | May a leased property be sold through Madar during the lease? (C-11) | Keep blocked in R1. Later, a "sale subject to lease" lock type, after legal advice. | Phase 3 |
@@ -124,7 +129,7 @@ The approver must be finance or top management. With **no finance role**, the ex
 
 | ID | Question | Default |
 |---|---|---|
-| **D-04** | VAT: rate, and added or included? Rounding rule? Are receipts counted against the gross? | Rate is a policy value with no launch default. Gross is what gets collected. Half-up to one piastre. |
+| **D-04** ✅ | VAT: rate, and added or included? Rounding rule? Are receipts counted against the gross? | Rate is a policy value with no launch default. Gross is what gets collected. Half-up to one piastre. |
 | **A-02** | Registration in the e-invoice system and the manual process at the start (BR-54). | Invoice number required on each receipt. |
 
 ## 3. Lawyer
