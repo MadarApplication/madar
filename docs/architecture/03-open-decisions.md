@@ -26,7 +26,7 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 30 December 2026, as built:** module 2.5 with D-67 to D-71. It was built on the defaults, before the lawyer's answer on L-02. D-07 and D-18 are still open, D-57 was built, and D-50 is replaced by the consent record. D-67 still needs the lawyer before real use.
 
-**Approved on 30 December 2026, as recommended:** D-06 and D-08, before module 3.1. D-72 to D-77 below were built in 3.1 and wait for approval.
+**Approved on 30 December 2026, as recommended:** D-06 and D-08, before module 3.1. Module 3.1 was then approved with D-72 to D-77, as built.
 
 | ID | Question | Recommendation | Needed before |
 |---|---|---|---|
@@ -91,12 +91,12 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-69** ✅ | May an offer be published before the owner's answer is recorded? **Built: no.** Agreed, spoken or refused all allow it (BR-70); after a refusal the publisher confirms. An advert from elsewhere needs a real agreement (BR-75), and a broker's unit the owner's confirmation (BR-35). | Keep as built. | Launch |
 | **D-70** ✅ | The rate changes after consent (BR-71). **Built: the old agreement stays and is flagged; a pending question with the old rate is not accepted.** | Keep, and ask again before any new deal; settle with D-02. | Phase 3 |
 | **D-71** ✅ | The specification's message to the owner about a viewing names the client's activity. **Built with day and hour only.** | Keep: the activity is not always collected. | Launch |
-| **D-72** | A deal ends without completion. What becomes of its reserved listings and its request? **Built: listings go to paused and are published again by a person; the request returns to qualified.** | Keep. | Before 3.2 |
-| **D-73** | May a deal be opened while the property is back under review? **Built: yes, if the offer and its parts still exist.** | Require a verified property if reviews are often reopened for real doubts. | Before 3.2 |
-| **D-74** | Other clients have viewings set on a listing that becomes reserved. **Built: their viewings stay, and nobody is told.** | Tell the coordinator, who decides. | Launch |
-| **D-75** | Who runs a new deal? **Built: the request assignee if they hold `deal.manage`, otherwise whoever opened it.** | Keep. | Before 3.2 |
-| **D-76** | A viewing is still open on the request. **Built: no deal until it is recorded or cancelled.** | Keep. | Before 3.2 |
-| **D-77** | May an agreement make a second deal after the first was cancelled? **Built: no; write a new agreement.** | Keep: the sides have to agree again. | Before 3.2 |
+| **D-72** ✅ | A deal ends without completion. What becomes of its reserved listings and its request? **Built: listings go to paused and are published again by a person; the request returns to qualified.** | Keep. | Before 3.2 |
+| **D-73** ✅ | May a deal be opened while the property is back under review? **Built: yes, if the offer and its parts still exist.** | Require a verified property if reviews are often reopened for real doubts. | Before 3.2 |
+| **D-74** ✅ | Other clients have viewings set on a listing that becomes reserved. **Built: their viewings stay, and nobody is told.** | Tell the coordinator, who decides. | Launch |
+| **D-75** ✅ | Who runs a new deal? **Built: the request assignee if they hold `deal.manage`, otherwise whoever opened it.** | Keep. | Before 3.2 |
+| **D-76** ✅ | A viewing is still open on the request. **Built: no deal until it is recorded or cancelled.** | Keep. | Before 3.2 |
+| **D-77** ✅ | May an agreement make a second deal after the first was cancelled? **Built: no; write a new agreement.** | Keep: the sides have to agree again. | Before 3.2 |
 
 ### Minimum people, not roles
 
