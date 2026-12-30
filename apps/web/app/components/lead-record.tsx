@@ -394,7 +394,11 @@ function Actions({ lead: l }: { lead: Lead }) {
             <SelectField
               label={words.closeReason}
               name="reason"
-              options={CLOSE_REASONS.map((value) => ({ value, label: words.reasons[value] }))}
+              required
+              options={[
+                { value: '', label: words.chooseReason },
+                ...CLOSE_REASONS.map((value) => ({ value, label: words.reasons[value] })),
+              ]}
             />
             <TextField label={words.note} name="note" />
           </SmallForm>

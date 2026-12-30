@@ -194,7 +194,8 @@ function Open({
   const attend = useCommand(l.id);
   const change = useCommand(l.id);
   const cancel = useCommand(l.id);
-  const [editing, setEditing] = useState(false);
+  // Holds the version being edited, so that saving closes the form.
+  const [editing, setEditing] = useState(0);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -232,7 +233,7 @@ function Open({
           </CommandForm>
         ))}
       {can.change &&
-        (editing ? (
+        (editing === v.version ? (
           <CommandForm
             action={words.saveChange}
             command={change}
@@ -248,7 +249,7 @@ function Open({
           </CommandForm>
         ) : (
           <div>
-            <Button size="sm" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(v.version)}>
               {words.change}
             </Button>
           </div>
@@ -263,10 +264,12 @@ function Open({
           <SelectField
             label={words.cancelReason}
             name="reason"
-            options={VIEWING_CANCEL_REASONS.map((value) => ({
-              value,
-              label: words.reasons[value],
-            }))}
+            // Never preselected: the reason has to be the person's own choice (D-40).
+            required
+            options={[
+              { value: '', label: words.chooseReason },
+              ...VIEWING_CANCEL_REASONS.map((value) => ({ value, label: words.reasons[value] })),
+            ]}
           />
           <TextField label={words.note} name="note" />
         </CommandForm>

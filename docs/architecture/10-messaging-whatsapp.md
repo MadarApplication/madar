@@ -38,7 +38,7 @@ BR-48 and BR-69 want one message with the **code, the rate and a link**. Finding
 - Twilio documents that the body of these templates [is preset, and URLs, media and emoji are not allowed](https://www.twilio.com/docs/content/whatsappauthentication).
 - A template found to be in the wrong category can be [rejected](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization).
 
-So a WhatsApp message cannot hold the code and the disclosure together. Proposed design, pending D-21:
+So a WhatsApp message cannot hold the code and the disclosure together. Design, approved as D-21:
 
 | Purpose | WhatsApp |
 |---|---|

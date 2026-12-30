@@ -27,7 +27,7 @@ Nothing was created or changed in Cloudflare, Supabase or Meta, and no message w
 
 ## 3. Decisions and trade-offs
 
-- **D-21 is built as recommended, and it is still open.** The specification (§1.2) asks for one code. Here the visitor reads the full disclosure on screen, then approves by replying on WhatsApp. No code is typed.
+- **D-21 is built as recommended** (approved on 30 December 2026). The specification (§1.2) asks for one code. Here the visitor reads the full disclosure on screen, then approves by replying on WhatsApp. No code is typed.
 - **D-39:** the reasons for a lost request are our proposed list. Your own words are still needed.
 - **D-54 (new):** an approval after the 7 days starts a new protection.
 - **D-55 (new):** a paper or phone approval is a written note, with no file.

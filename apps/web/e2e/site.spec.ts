@@ -1023,12 +1023,22 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
     await expect(staff.getByRole('button', { name: 'الغي المعاينة' })).toBeVisible();
   };
   await set();
+  // No reason is chosen for them, and nothing is cancelled without one.
+  await expect(staff.getByLabel('سبب الإلغاء')).toHaveValue('');
+  await staff.getByRole('button', { name: 'الغي المعاينة' }).click();
+  await expect(staff.getByText(/اتلغت/)).toHaveCount(0);
   await staff.getByLabel('سبب الإلغاء').selectOption('client_cancelled');
   await staff.getByRole('button', { name: 'الغي المعاينة' }).click();
   await expect(staff.getByText('اتلغت — العميل لغى')).toBeVisible();
   await set();
   await expectAccessible(staff);
   await shot(staff, 'staff-viewing', 'المعاينة');
+
+  await staff.getByRole('button', { name: 'غيّر الميعاد' }).click();
+  await staff.getByLabel('نقطة اللقاء').fill('بوابة تجربة');
+  await staff.getByRole('button', { name: 'احفظ وابعت كود جديد' }).click();
+  await expect(staff.getByText('بوابة تجربة')).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'غيّر الميعاد' })).toBeVisible();
 
   const { code } = (await (
     await fetch('http://127.0.0.1:54321/__test/attendance-code')

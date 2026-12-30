@@ -1183,10 +1183,13 @@ describe('requests, the acknowledgment and protection', () => {
       expect((await attend(code)).code).toBe('VIEWING_CODE_LOCKED');
       const before = await viewingOf(lead);
       expect(before.triesLeft).toBe(0);
+      const old = (await codeOf(id))!;
       expect(await call(hoda, 'change_viewing', id, before.version, later(), PLACE)).toMatchObject({
         ok: true,
       });
       await today(id);
+      // The code sent before the change no longer works.
+      if ((await codeOf(id)) !== old) expect((await attend(old)).code).toBe('VIEWING_CODE_WRONG');
       expect(await attend((await codeOf(id))!, mona)).toMatchObject({ ok: true });
       expect(await seen(lead)).toMatchObject({ stage: 'viewed' });
       expect(await codeOf(id)).toBeUndefined();

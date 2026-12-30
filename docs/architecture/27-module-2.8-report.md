@@ -47,6 +47,8 @@ Four rules were broken on purpose, one at a time: the acknowledgment lock, the d
 - No WhatsApp is connected, so no client has received a code. The browser test reads it from the test database.
 - No other way to record attendance without the code (D-56).
 - The owner is not told (D-57), and the client is not told of a cancellation.
+- A viewing confirmation is sent even to a person who sent "إيقاف" (D-59).
+- A past viewing that nobody closes keeps its code.
 - A paused listing keeps its viewing, with a warning on the request.
 - The home page of the team does not list today's viewings.
 - Not built: clients choosing a time, site access for owners (both R2), referrals, offers, deals.
@@ -59,7 +61,7 @@ Four rules were broken on purpose, one at a time: the acknowledgment lock, the d
 
 ## 9. Remaining tasks
 
-D-04, D-39, D-56 to D-58, L-02 before 2.5, the WhatsApp connection, D-44 before launch.
+D-04, D-39, D-56 to D-59, L-02 before 2.5, the WhatsApp connection, D-44 before launch.
 
 ## 10. Recommended next step
 

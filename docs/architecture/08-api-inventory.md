@@ -130,7 +130,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /protections` | `lead.read` | R1 | |
 | `POST /objections/{id}/decide` | `protection.decide` | R2 | |
 | `GET /viewings` | `viewing.schedule` or `attendance.record` | R1, built in 2.8 | A week and what waits |
-| `GET /leads/{id}/viewings` | the same | R1, built in 2.8 | |
+| `GET /leads/{id}/viewings` | `lead.read` | R1, built in 2.8 | |
 | `POST /leads/{id}/viewings` | `viewing.schedule` | R1, built in 2.8 | |
 | `POST /viewings/{id}/change` | `viewing.schedule` | R1, built in 2.8 | New time or place, and a new code |
 | `POST /viewings/{id}/cancel` | `viewing.schedule` | R1, built in 2.8 | With a reason (D-40) |
