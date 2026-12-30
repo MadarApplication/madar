@@ -37,7 +37,7 @@ BR-08, BR-09, BR-10, BR-39, BR-43, BR-44, BR-46, BR-53, BR-71; D-01, D-02, D-04,
 | Database, with T1, T2, T3, T5, T11, T12, T14, S3, S4, AT-53 | 202 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
-| Concurrency on a real Supabase | Runs in CI; not run on this machine |
+| Concurrency on a real Supabase | Passed on pull request #20 (all four jobs on the first run), with the acknowledgment and contract race run three times |
 
 ## 7. Known limitations
 
