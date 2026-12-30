@@ -38,7 +38,7 @@ BR-11 (the contract and the payment proof; entitlement itself waits for approval
 | Database | 193 pass |
 | Web, API | 34, 93 pass |
 | Browser journeys, this machine | 45 pass |
-| Concurrency on a real Supabase | Runs in CI; not run on this machine |
+| Concurrency on a real Supabase | Passed on pull request #17 (all four jobs passed on the first run) |
 
 ## 7. Known limitations
 
