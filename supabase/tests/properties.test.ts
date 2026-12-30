@@ -1649,6 +1649,14 @@ describe('owner consent, agreements, representation and broker terms', () => {
     const message = await lastMessage(id, 'owner_consent');
     await reply(message.id, phone, 'موافق');
     expect(await stateOf(id)).toBe('agreed');
+    // Without quoting the message nothing is cancelled, and a person is told.
+    await reply(null, phone, 'إلغاء');
+    expect(await stateOf(id)).toBe('agreed');
+    const told = await db.admin(
+      `select 1 from app.notifications where kind = 'consent.reply_unmatched' and record_id = $1`,
+      [id],
+    );
+    expect(told.length).toBeGreaterThan(0);
     await reply(message.id, phone, 'إلغاء');
     expect(await stateOf(id)).toBe('not_requested');
 

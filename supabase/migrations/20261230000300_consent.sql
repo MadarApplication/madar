@@ -359,7 +359,10 @@ begin
   if m.id is null then
     -- A bare word could answer anything, so a person has to look.
     select * into c from app.owner_consents o
-      where o.state = 'sent' and o.phone = new.sender order by o.created_at desc limit 1;
+      where o.phone = new.sender
+        -- An owner who agreed may cancel without answering the old message (BR-71).
+        and o.state = any (case when v_word = 'الغاء' then array['sent', 'agreed'] else array['sent'] end)
+      order by o.created_at desc limit 1;
     if c.id is not null then
       perform app.notify(app.staff_with('agreement.manage'), 'consent.reply_unmatched', 'property',
         c.property_id::text);

@@ -40,7 +40,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 | 2.2 | Documents and scanning. Also: audit log screen (D-37). **Approved on 29 December 2026:** [22-module-2.2-report.md](22-module-2.2-report.md) | 1 |
 | 2.3 | Messaging core: WhatsApp and email transport, webhooks, queue (no SMS: D-43). **Approved:** [23-module-2.3-report.md](23-module-2.3-report.md) | 1 |
 | 2.4 | Properties, components, scopes, source, two-step review. Also: notifications (D-37). **Approved on 29 December 2026:** [24-module-2.4-report.md](24-module-2.4-report.md) | 2.1, 2.2 |
-| 2.5 | Owner consent, agreements, broker terms, representation entered by staff | 2.3, 2.4 |
+| 2.5 | Owner consent, agreements, broker terms, representation entered by staff. Built on 30 December 2026, awaiting approval: [29](29-module-2.5-report.md) | 2.3, 2.4 |
 | 2.6 | Listings and public site. Approved: [25](25-module-2.6-report.md) | 2.4 |
 | 2.7 | Requests, leads, ACK, protection, inbox. Also: request hand-over on deactivation (BR-62). Approved on 30 December 2026: [26](26-module-2.7-report.md) | 2.3, 2.6 |
 | 2.8 | Viewings and attendance. Approved on 30 December 2026: [27](27-module-2.8-report.md) | 2.7 |

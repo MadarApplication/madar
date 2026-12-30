@@ -51,8 +51,8 @@ Database tests never use a mock. Time-based rules take the clock as a parameter 
 | T17 | Collect 1 EGP | Partly collected. The spec expects a remainder of **624,999**, which is net − 1. The working default is gross − 1. **Depends on D-04** (C-04) |
 | T18 | Completion | Listing rented or sold, out of search |
 | T19 | Collector adds a property | Pending review, not public |
-| T20 | Wrong consent code | No consent |
-| T21 | Correct consent code | Active agreement |
+| T20 | A reply that is not from that number, on that message (was: wrong code, D-21) | No consent |
+| T21 | «موافق» from that number on that message (D-21) | Active agreement |
 | T22 | Verbal consent | No agreement |
 | T23 | Collector opens deals | 403 |
 | T24 | Reviewer first, sales manager second | Published |
