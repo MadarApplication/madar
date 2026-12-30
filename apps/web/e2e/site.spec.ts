@@ -1388,6 +1388,8 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await staff.getByRole('button', { name: 'سجّل النسخة' }).click();
   await expect(staff.getByText('نسخة 1', { exact: true })).toBeVisible();
   await staff.getByLabel('ارفع إثبات الدفع').setInputFiles(file('payment'));
+  await staff.getByLabel('مبلغ أول دفعة (جنيه)').fill('9,000,000');
+  await staff.getByLabel('تاريخ الدفع').fill(today);
   await staff.getByRole('button', { name: 'سجّل الإثبات' }).click();
   await expect(staff.getByRole('button', { name: 'إثبات تاني' })).toBeVisible();
   await expectAccessible(staff);

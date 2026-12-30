@@ -155,7 +155,8 @@ export const leadQuery = z.object({
 
 export const lead = leadRow.extend({
   version: z.number().int(),
-  closeReason: z.enum(CLOSE_REASONS).nullable(),
+  /** `won`: its deal completed (D-81). Nobody chooses it. */
+  closeReason: z.enum([...CLOSE_REASONS, 'won']).nullable(),
   verifiedAt: when.nullable(),
   /** The name we already had for this number, which the form did not change. */
   knownName: z.string().nullable(),

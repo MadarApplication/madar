@@ -1,6 +1,6 @@
 # 31 — Module 3.2: Contract versions and completion
 
-Built on 30 December 2026 on the branch `feat/3.2-contracts`, on the development machine only. The confirmer part of D-15 was approved before it started. **Awaiting the owner's approval.**
+Built on 30 December 2026 on the branch `feat/3.2-contracts`, on the development machine only. The confirmer part of D-15 was approved before it started. **Approved by the owner on 30 December 2026, with D-78 to D-83.** D-78, D-81 and D-83 were built after that approval, in `20261231000300_completion_decisions.sql`; sections 7 and 9 describe the module before it.
 
 ## 1. Completed work
 

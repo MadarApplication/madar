@@ -67,6 +67,9 @@ export type ContractVersionRequest = z.infer<typeof contractVersionRequest>;
 export const paymentProofRequest = z.object({
   version: z.number().int(),
   documentId: z.uuid(FIELD_MESSAGES.CHOICE_REQUIRED),
+  /** Piastres as text (D-83). */
+  amount: z.string().regex(/^[1-9]\d{0,14}$/, FIELD_MESSAGES.PRICE_INVALID),
+  paidOn: day,
 });
 /** The contract version that the person saw, so that a newer one is not confirmed unseen. */
 export const confirmCompletionRequest = z.object({
@@ -79,7 +82,13 @@ export const earlyTerminationRequest = z.object({
   reason: sentence(3, 500),
 });
 
-export const CONFIRM_BLOCKS = ['runs_deal', 'no_contract', 'no_payment'] as const;
+export const CONFIRM_BLOCKS = [
+  'runs_deal',
+  'reviewed_value',
+  'credited',
+  'no_contract',
+  'no_payment',
+] as const;
 
 export const dealRow = z.object({
   id: z.uuid(),
@@ -173,7 +182,15 @@ export const deal = dealRow.extend({
       at: when,
     }),
   ),
-  payment: z.object({ documentId: z.uuid(), by: z.string(), at: when }).nullable(),
+  payment: z
+    .object({
+      documentId: z.uuid(),
+      by: z.string(),
+      at: when,
+      amount: z.string(),
+      paidOn: z.iso.date(),
+    })
+    .nullable(),
   confirmedBy: z.string().nullable(),
   leaseUntil: z.iso.date().nullable(),
   terminatedOn: z.iso.date().nullable(),

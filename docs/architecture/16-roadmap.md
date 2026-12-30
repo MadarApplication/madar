@@ -51,7 +51,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 | # | Module | Needs decisions |
 |---|---|---|
 | 3.1 | Documented agreement, deal, component locks. Also: deal hand-over on deactivation (BR-62). Approved: [report](30-module-3.1-report.md) | D-06, D-08 |
-| 3.2 | Contract versions, completion. Built, awaiting approval: [report](31-module-3.2-report.md) | D-15 |
+| 3.2 | Contract versions, completion. Approved: [report](31-module-3.2-report.md) | D-15 |
 | 3.3 | Commission engine | D-01, D-02, D-04, D-05 |
 | 3.4 | Approval, receipts, reversal, settlement (stays disabled until D-03) | D-03, D-15, D-17 |
 | 3.5 | Economics, sales dashboard, incentive data export | D-12 |
