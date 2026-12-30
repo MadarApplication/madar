@@ -24,6 +24,10 @@ export const PROPERTY_SOURCES = [
   'external',
 ] as const;
 export type PropertySource = (typeof PROPERTY_SOURCES)[number];
+/** What a person may pick. The other two come only from a referral or an advert (D-61). */
+export const HAND_SOURCES: readonly PropertySource[] = PROPERTY_SOURCES.filter(
+  (s) => s !== 'referrer' && s !== 'external',
+);
 /** These two name a person, whose incentive depends on it. */
 export const PERSON_SOURCES: readonly PropertySource[] = ['collector', 'sales'];
 
@@ -31,7 +35,7 @@ export const PERSON_SOURCES: readonly PropertySource[] = ['collector', 'sales'];
 export function sourcesFor(roles: readonly string[]): PropertySource[] {
   const has = (...any: StaffRole[]) => any.some((r) => roles.includes(r));
   if (!has('sales', 'sales_manager')) return ['collector'];
-  return PROPERTY_SOURCES.filter((s) => s !== 'collector' || has('data_collector'));
+  return HAND_SOURCES.filter((s) => s !== 'collector' || has('data_collector'));
 }
 
 export const OPERATIONS = ['rent', 'sale'] as const;
@@ -203,7 +207,11 @@ export const reviewPropertyRequest = z.discriminatedUnion('decision', [
 ]);
 export type ReviewProperty = z.input<typeof reviewPropertyRequest>;
 export const sourceChangeRequest = z
-  .object({ source: z.enum(PROPERTY_SOURCES), staffId: z.uuid().nullable(), reason: reason(500) })
+  .object({
+    source: z.enum(PROPERTY_SOURCES, FIELD_MESSAGES.CHOICE_REQUIRED),
+    staffId: z.uuid().nullable(),
+    reason: reason(500),
+  })
   .refine((v) => PERSON_SOURCES.includes(v.source) === (v.staffId !== null), {
     path: ['staffId'],
     message: FIELD_MESSAGES.CHOICE_REQUIRED,

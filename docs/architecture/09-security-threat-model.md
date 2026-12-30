@@ -82,6 +82,7 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | Flooding the form, or sending messages to a stranger’s number | The limits of the request forms | No bot check; the referrer’s number is not verified (D-60) |
 | A link that runs code when staff open it | Only `http` and `https` are accepted | The site it leads to is unknown |
 | Publishing an advert’s property without the owner | Publishing is refused for that source | |
+| Staff taking a referrer’s place | The two sources are never picked by hand, and a number waiting on a referral or advert is refused when typed (D-61, D-65) | A different number of the same owner. The refusal tells anyone who may add a property that a number is known |
 
 ## Attendance, built in 2.8
 

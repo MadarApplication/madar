@@ -46,7 +46,10 @@ export const ERRORS = {
     message: 'الكود اتقفل بعد محاولات غلط. غيّر الميعاد عشان يتبعت كود جديد',
   },
   CLIENT_HAS_LEAD: { status: 409, message: 'العميل له طلب تاني على نفس العقار. كمّل من الطلب ده' },
-  OWNER_NUMBER_KNOWN: { status: 409, message: 'رقم المالك ده متسجل قبل كده من مصدر تاني' },
+  OWNER_NUMBER_KNOWN: {
+    status: 409,
+    message: 'رقم المالك ده مستني في ترشيح أو إعلان. مدير المبيعات يقدر يشوفه ويكمّله',
+  },
   RATE_LIMITED: { status: 429, message: 'بعت طلبات كتير. جرّب بعد شوية' },
   KEY_REUSED: { status: 409, message: 'أول محاولة وصلت واتسجلت. افتحها من القايمة وعدّل فيها' },
   PROPERTY_LOCKED: {

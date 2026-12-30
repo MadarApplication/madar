@@ -7,7 +7,7 @@ import {
   type Operation,
   PERSON_SOURCES,
   type Property,
-  PROPERTY_SOURCES,
+  HAND_SOURCES,
   type PropertySource,
   reopenPropertyRequest,
   reviewPropertyRequest,
@@ -572,7 +572,11 @@ function SourceForm({ property: p, onDone }: FormProps) {
         reason: d.reason,
       }),
     ),
-    defaultValues: { source: p.source.kind, staffId: '', reason: '' },
+    defaultValues: {
+      source: HAND_SOURCES.includes(p.source.kind) ? p.source.kind : ('' as PropertySource),
+      staffId: '',
+      reason: '',
+    },
   });
   const { errors } = form.formState;
   const source = useWatch({ control: form.control, name: 'source' });
@@ -586,7 +590,12 @@ function SourceForm({ property: p, onDone }: FormProps) {
     >
       <SelectField
         label={words.newSource}
-        options={PROPERTY_SOURCES.map((value) => ({ value, label: words.sources[value] }))}
+        error={fieldText(errors.source?.message)}
+        options={[
+          // A source that only a referral or an advert gives is shown, never offered again (D-61).
+          ...(HAND_SOURCES.includes(p.source.kind) ? [] : [{ value: '', label: words.choose }]),
+          ...HAND_SOURCES.map((value) => ({ value, label: words.sources[value] })),
+        ]}
         {...form.register('source')}
       />
       {PERSON_SOURCES.includes(source) && (

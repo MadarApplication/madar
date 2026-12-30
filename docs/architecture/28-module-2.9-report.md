@@ -45,7 +45,7 @@ Four rules were broken on purpose, one at a time: the repeat check, the erasure,
 
 - No WhatsApp is connected, so no referrer receives the number.
 - A referral has no assignee or follow-up date, unlike the specification’s inbox (D-66).
-- A property can still be added by hand for a referred number (D-65).
+- A property can still be added by hand for a referred number (D-65). Closed later the same day.
 - "Owner agreed" here is not the consent to the commission (BR-69, BR-70): that is 2.5.
 - A referral cannot be edited or handed to a named person.
 - Nothing removes an advert that nobody closes: no period is set (L-03).
@@ -55,7 +55,7 @@ Four rules were broken on purpose, one at a time: the repeat check, the erasure,
 ## 8. Security concerns
 
 - The referrer's number is not verified (D-60), and there is no bot check.
-- Staff can still choose the sources "referrer" and "external" by hand (D-61).
+- Staff can still choose the sources "referrer" and "external" by hand (D-61). Closed later the same day.
 - Collecting numbers from public adverts waits for the lawyer (L-07): use demo data only until then.
 
 ## 9. Remaining tasks

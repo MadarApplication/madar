@@ -212,8 +212,8 @@ describe('adding a property', () => {
     const id = await added(amr, { source: 'marketing' });
     expect(await read(id)).toMatchObject({ source: { kind: 'collector', staff: 'DEMO Staff' } });
     expect((await create(mona, { source: 'collector' })).code).toBe('INVALID_PROPERTY');
-    expect(await read(await added(mona, { source: 'referrer' }))).toMatchObject({
-      source: { kind: 'referrer', staff: null },
+    expect(await read(await added(mona, { source: 'marketing' }))).toMatchObject({
+      source: { kind: 'marketing', staff: null },
     });
   });
 
@@ -602,7 +602,7 @@ describe('AT-74: the source changes only by a request that someone else approves
     const ask = (caller: Caller, source: string, staff: string | null = null) =>
       call(caller, 'request_source_change', id, source, staff, 'DEMO reason');
     expect((await ask(noha, 'collector')).code).toBe('INVALID_PROPERTY');
-    const request = await ask(noha, 'referrer');
+    const request = await ask(noha, 'owner');
     expect(request.ok).toBe(true);
     expect((await ask(mona, 'owner')).code).toBe('SOURCE_CHANGE_OPEN');
     expect((await call(noha, 'decide_source_change', request.id, true)).code).toBe(
@@ -612,16 +612,14 @@ describe('AT-74: the source changes only by a request that someone else approves
     expect(await read(id)).toMatchObject({ source: { kind: 'sales' } });
     expect((await call(boss, 'decide_source_change', request.id, true)).ok).toBe(true);
     expect(await read(id)).toMatchObject({
-      source: { kind: 'referrer', staff: null },
+      source: { kind: 'owner', staff: null },
       sourceRequest: null,
     });
     expect((await call(boss, 'decide_source_change', request.id, false)).code).toBe(
       'SOURCE_CHANGE_CLOSED',
     );
     const changes = `select old_source, new_source from app.property_source_changes where property_id = $1`;
-    expect(await db.admin(changes, [id])).toEqual([
-      { old_source: 'sales', new_source: 'referrer' },
-    ]);
+    expect(await db.admin(changes, [id])).toEqual([{ old_source: 'sales', new_source: 'owner' }]);
     expect(await notices('boss', id)).toEqual(['source.requested']);
     expect(await notices('noha', id)).toEqual(['source.approved']);
   });
@@ -1426,6 +1424,58 @@ describe('requests, the acknowledgment and protection', () => {
       const data = thread();
       const made = await addThread(amr, data, key);
       expect(await addThread(amr, data, key)).toEqual(made);
+    });
+
+    it('D-61: nobody picks "referrer" or "external" by hand', async () => {
+      for (const source of ['referrer', 'external']) {
+        expect((await create(mona, { source })).code).toBe('INVALID_PROPERTY');
+        const id = await added(mona);
+        const asked = await call(noha, 'request_source_change', id, source, null, 'DEMO reason');
+        expect(asked.code).toBe('INVALID_PROPERTY');
+      }
+      await expect(
+        db.as(mona, `select app.create_property($1, '{}')`, [crypto.randomUUID()]),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it('D-65: a number waiting on a referral or an advert is not added by hand', async () => {
+      const { data, row } = await referred();
+      const ownerPhone = data.ownerPhone;
+      expect((await create(mona, { ownerPhone })).code).toBe('OWNER_NUMBER_KNOWN');
+      // Nor typed into a property afterwards.
+      const id = await added(mona);
+      const changed = await call(
+        mona,
+        'update_property',
+        id,
+        (await read(id)).version,
+        facts({ ownerPhone }),
+      );
+      expect(changed.code).toBe('OWNER_NUMBER_KNOWN');
+      // Once it has become a property, the owner may have others.
+      await decide(hoda, row.id, 'agreed');
+      const made = await call(
+        mona,
+        'draft_from_prospect',
+        row.id,
+        crypto.randomUUID(),
+        input({ ownerPhone }),
+      );
+      expect(made).toMatchObject({ ok: true });
+      expect((await create(mona, { ownerPhone })).ok).toBe(true);
+    });
+
+    it('D-65: an answered form is answered the same after a referral arrives', async () => {
+      const ownerPhone = '+201239999111';
+      const key = crypto.randomUUID();
+      const data = input({ ownerPhone });
+      const first = await call(mona, 'create_property', key, data);
+      await db.admin(
+        `update app.prospects set owner_phone = $1 where state = 'new' and id =
+           (select id from app.prospects where state = 'new' limit 1)`,
+        [ownerPhone],
+      );
+      expect(await call(mona, 'create_property', key, data)).toEqual(first);
     });
 
     it('BR-74, BR-75: a draft says where it came from, and an advert’s cannot be published', async () => {
