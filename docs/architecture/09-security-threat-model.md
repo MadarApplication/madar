@@ -58,7 +58,7 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 
 ## 5. Privacy (Law 151/2020)
 
-Privacy text version and purpose are stored before any number is kept (BR-64). Service messages and marketing need separate consent. Data export and anonymising are supported from R1 (**not built yet**; the schema only leaves room for anonymising). The hosting-country question (L-01) must be closed before real data is stored.
+Privacy text version and purpose are stored before any number is kept (BR-64). Service messages and marketing need separate consent. A customer takes their own copy and asks for anonymising from their account; top management decides ([37](37-privacy-report.md)). Evidence is kept, with no period until L-03. The hosting-country question (L-01) must be closed before real data is stored.
 
 ## 6. Verification
 
@@ -127,4 +127,4 @@ Made by the same engineer who built the system, so it is **not** the independent
 | Direct database access with a browser key | Tested on a real Supabase: exactly the intended reads, no writes |
 | Insert-only tables, concurrency | Listed by a snapshot test; CC-10 added |
 
-Not built and needed before a public launch: Turnstile (T-09, T-11), sealing the audit log on a schedule with a copy elsewhere (T-21), the remaining monitoring controls, and data export and anonymising (§5).
+Not built and needed before a public launch: Turnstile (T-09, T-11), sealing the audit log on a schedule with a copy elsewhere (T-21), and the remaining monitoring controls.

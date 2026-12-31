@@ -12,6 +12,12 @@ export const ANON_FUNCTIONS = [
 export const AUTHENTICATED_FUNCTIONS = [
   'api.add_scope',
   'api.my_account',
+  'api.my_privacy',
+  'api.request_erasure',
+  'api.export_my_data',
+  'api.list_privacy_requests',
+  'api.get_privacy_request',
+  'api.decide_privacy_request',
   'api.request_role',
   'api.request_company',
   'api.list_verifications',

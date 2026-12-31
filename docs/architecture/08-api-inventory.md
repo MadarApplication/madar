@@ -36,6 +36,12 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /role-verifications` | `role.verify` | R1, built | Waiting or decided, 25 a page |
 | `GET /role-verifications/{id}` | `role.verify` | R1, built | With the papers; audited |
 | `POST /role-verifications/{id}/decide` | `role.verify` | R1, built | Company requests too. Approval needs the clean papers |
+| `GET /me/data` | self, customers | R1, built | Their own copy; audited; five a day |
+| `GET /me/privacy` | self, customers | R1, built | Where their erasure request stands |
+| `POST /me/erasure-request` | self, customers | R1, built | One waiting at a time |
+| `GET /privacy-requests` | `privacy.manage` | R1, built | Waiting or decided |
+| `GET /privacy-requests/{id}` | `privacy.manage` | R1, built | What goes, what stays, what stands in the way |
+| `POST /privacy-requests/{id}/decide` | `privacy.manage` | R1, built | Erase or refuse with a reason |
 | `GET /staff` | `staff.manage` | R1 | The whole team, without paging, sorting or filters: the list is as long as the team |
 | `POST /staff` | `staff.manage` | R1 | 409 when the number is already known (D-11) |
 | `PATCH /staff/{id}` | `staff.manage` | R1 | Name, roles and areas, with `version` |

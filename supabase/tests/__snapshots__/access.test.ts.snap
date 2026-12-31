@@ -24,6 +24,8 @@ exports[`exposed surface > never changes or empties a table that only takes new 
   "owner_checks",
   "policy_versions",
   "privacy_consents",
+  "privacy_decisions",
+  "privacy_requests",
   "property_reviews",
   "property_source_changes",
   "prospect_events",

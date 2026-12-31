@@ -175,6 +175,12 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'GET /audit': 'audit.read',
   // A customer's own account: supabase/tests/verification.test.ts refuses staff there.
   'GET /me/account': 'self',
+  'GET /me/privacy': 'self',
+  'GET /me/data': 'self',
+  'POST /me/erasure-request': 'self',
+  'GET /privacy-requests': 'privacy.manage',
+  'GET /privacy-requests/{id}': 'privacy.manage',
+  'POST /privacy-requests/{id}/decide': 'privacy.manage',
   'POST /me/roles': 'self',
   'POST /me/companies': 'self',
   'GET /role-verifications': 'role.verify',
@@ -300,6 +306,7 @@ const measures = {
 };
 /** Valid input, so that only permission can refuse. The person and the property do not exist. */
 const BODIES: Record<string, unknown> = {
+  'POST /privacy-requests/{id}/decide': { verdict: 'erased' },
   'POST /role-verifications/{id}/decide': { verdict: 'approved' },
   'POST /prospects/{id}/outcome': { version: 1, outcome: 'contacted' },
   'POST /threads': {

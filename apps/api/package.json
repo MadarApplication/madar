@@ -8,7 +8,7 @@
     "dev:worker": "wrangler dev --config wrangler.worker.jsonc --test-scheduled",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "test:supabase": "vitest run --config vitest.supabase.config.ts access && vitest run --config vitest.supabase.config.ts login && vitest run --config vitest.supabase.config.ts documents && vitest run --config vitest.supabase.config.ts messages && vitest run --config vitest.supabase.config.ts properties && vitest run --config vitest.supabase.config.ts listings && vitest run --config vitest.supabase.config.ts requests && vitest run --config vitest.supabase.config.ts deals && vitest run --config vitest.supabase.config.ts verification"
+    "test:supabase": "vitest run --config vitest.supabase.config.ts access && vitest run --config vitest.supabase.config.ts login && vitest run --config vitest.supabase.config.ts documents && vitest run --config vitest.supabase.config.ts messages && vitest run --config vitest.supabase.config.ts properties && vitest run --config vitest.supabase.config.ts listings && vitest run --config vitest.supabase.config.ts requests && vitest run --config vitest.supabase.config.ts deals && vitest run --config vitest.supabase.config.ts verification && vitest run --config vitest.supabase.config.ts privacy"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.7.2",

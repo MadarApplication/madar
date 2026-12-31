@@ -148,6 +148,12 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-107** | **Built: a commercial register number is unique in the whole system.** Registers are kept by office, so two offices could use one number. | Ask the lawyer or accountant; add the office if so. | Approved 31 Dec 2026; still to ask the lawyer or accountant |
 | **D-108** | Should recording a broker's representation need a verified broker (BR-32)? **Built: no**, representation works as in 2.5, with the registration number typed by staff. | Require it with the broker portal (R2), where BR-32 sits in the matrix. | Approved 31 Dec 2026; to build with R2 |
 | **D-109** | May the person who uploaded a paper of a role also approve it? **Built: yes.** Property reviews forbid it (BR-29); BR-04 says nothing. Also assumed: a tax card number is 9 digits, and a person may send five requests a day. | Keep for R1, or require a second person. | Approved 31 Dec 2026 as built (the uploader may approve) |
+| **D-110** | Who decides an erasure request? **Built: top management only** (`privacy.manage`). | Keep. | Before approving data erasure |
+| **D-111** | Who may ask? **Built: only the person, signed in with their number.** Staff cannot file a request for someone, so there is no staff search by phone. | Keep. | Before approving data erasure |
+| **D-112** | What stops an erasure? **Built:** a staff account; an open request, deal, commission, owner consent, referral or verification; a running protection or owner agreement; a confirmed broker representation; an advertised property. | Keep; ask the lawyer whether open business may hold a request, and for how long. | Before go-live |
+| **D-113** | Evidence keeps the name, number or papers after erasure, identity cards included, and `role.verify` can still open those. Messages behind an acknowledgment, consent or representation are kept with their replies. **Built: kept, listed to the person who decides.** | Stop opening the identity papers of an erased person; delete only on the lawyer’s word (BR-38, L-03). | Before go-live |
+| **D-114** | What does the person’s own copy hold? **Built:** their own records, without staff notes, other people, protection or commission; five copies a day. | Keep; lawyer checks that nothing owed is left out. | Before go-live |
+| **D-115** | No retention period or automatic deletion is built: the documents give no period and do not say what expires. | Lawyer answers L-03 first; then build what expires. | Go-live |
 
 ### Minimum people, not roles
 

@@ -53,6 +53,7 @@ export const ERRORS = {
   ALREADY_REVERSED: { status: 409, message: 'القيد ده اتعكس قبل كده' },
   REQUEST_OPEN: { status: 409, message: 'فيه طلب عكس مستني قرار' },
   ALREADY_REQUESTED: { status: 409, message: 'فيه طلب بنفس الحاجة، مستني مراجعة أو متقبل' },
+  ERASURE_BLOCKED: { status: 409, message: 'فيه شغل مفتوح مع الشخص ده، مينفعش يتمسح دلوقتي' },
   PAPERS_MISSING: { status: 409, message: 'ناقص ورق سليم عشان الطلب يتقبل' },
   REQUEST_DECIDED: { status: 409, message: 'الطلب ده اتاخد فيه قرار خلاص' },
   COMPONENT_LOCKED: { status: 409, message: 'فيه جزء من العقار محجوز بصفقة' },

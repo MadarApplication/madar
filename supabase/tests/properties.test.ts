@@ -3364,3 +3364,110 @@ describe('owner consent, agreements, representation and broker terms', () => {
     expect(waiting).toBeDefined();
   });
 });
+
+// Runs last, on everything the journeys above left behind: clients with acknowledgments and
+// viewings, owners with consents and agreements, brokers, referrers and parties to deals.
+describe('anonymising people who did real business', () => {
+  /** Where a number or a name may stay: evidence, and rows that only take new entries. */
+  const KEPT = [
+    'acknowledgments.phone',
+    'agreement_events.phone',
+    'agreements.owner_phone',
+    // Only for the messages that evidence points to, checked below.
+    'message_replies.sender',
+    'message_replies.sender_id',
+    'messages.recipient',
+    'owner_checks.phone',
+    'owner_consents.phone',
+    'representations.phone',
+  ];
+
+  it('says what stands in the way of each kind of open business', async () => {
+    const rows = await db.admin<{ code: string }>(
+      `select distinct unnest(app.erasure_blockers(id)) as code from app.contacts
+       where anonymised_at is null order by 1`,
+    );
+    // PENDING_VERIFICATION is tried in apps/api/test/privacy.test.ts.
+    expect(rows.map((r) => r.code)).toEqual([
+      'LIVE_AGREEMENT',
+      'LIVE_LISTING',
+      'LIVE_PROTECTION',
+      'OPEN_CONSENT',
+      'OPEN_DEAL',
+      'OPEN_LEAD',
+      'OPEN_MONEY',
+      'OPEN_REFERRAL',
+      'STAFF',
+    ]);
+  });
+
+  it('removes the number and the name from everything that is not listed as kept', async () => {
+    const people = await db.admin<{ id: string; phone: string; name: string | null }>(
+      `select c.id, c.phone_e164 as phone, c.name from app.contacts c
+       where c.anonymised_at is null and not exists (select 1 from app.accounts a
+         where a.contact_id = c.id and a.kind = 'staff')`,
+    );
+    expect(people.length).toBeGreaterThan(10);
+    for (const { id } of people) await db.admin(`select app.anonymise_contact($1)`, [id]);
+
+    const patterns = people.flatMap((p) => [`%${p.phone.slice(1)}%`, `%0${p.phone.slice(3)}%`]);
+    const columns = await db.admin<{ t: string; c: string }>(
+      `select table_name as t, column_name as c from information_schema.columns
+       where table_schema = 'app' and data_type in ('text', 'jsonb', 'ARRAY')
+         and is_generated = 'NEVER' order by 1, 2`,
+    );
+    const found: string[] = [];
+    for (const { t, c } of columns) {
+      const [row] = await db.admin<{ n: number }>(
+        `select count(*)::int as n from app."${t}" where "${c}"::text like any ($1::text[])`,
+        [patterns],
+      );
+      if (row!.n > 0) found.push(`${t}.${c}`);
+    }
+    expect(found).toEqual(KEPT);
+
+    const [loose] = await db.admin<{ n: number }>(
+      `select (select count(*) from app.messages m where m.recipient like any ($1::text[])
+           and m.id not in (select app.evidence_messages()))
+         + (select count(*) from app.message_replies r where r.sender like any ($1::text[])
+           and (r.message_id is null or r.message_id not in (select app.evidence_messages())))
+         as n`,
+      [patterns],
+    );
+    expect(Number(loose!.n)).toBe(0);
+
+    const names = [...new Set(people.flatMap((p) => (p.name ? [p.name] : [])))];
+    const named: string[] = [];
+    for (const { t, c } of columns) {
+      const [row] = await db.admin<{ n: number }>(
+        `select count(*)::int as n from app."${t}" where "${c}"::text like any ($1::text[])`,
+        [names.map((n) => `%${n}%`)],
+      );
+      if (row!.n > 0) named.push(`${t}.${c}`);
+    }
+    expect(named).toEqual([
+      'broker_terms.accepted_by',
+      // Only in the message of a representation, which is evidence.
+      'messages.params',
+      // Only where the owner's number is a staff member's, who cannot be erased.
+      'property_private.owner_name',
+      'representations.body',
+      'representations.broker_name',
+    ]);
+    const [other] = await db.admin<{ n: number }>(
+      `select (select count(*) from app.messages m where m.params::text like any ($1::text[])
+           and m.id not in (select app.evidence_messages()))
+         + (select count(*) from app.property_private x where x.owner_name like any ($1::text[])
+           and not exists (select 1 from app.accounts a
+             where a.contact_id = x.owner_contact_id and a.kind = 'staff')
+           and x.owner_contact_id is not null)
+         as n`,
+      [names.map((n) => `%${n}%`)],
+    );
+    expect(Number(other!.n)).toBe(0);
+
+    // Every property, request and deal still opens.
+    for (const { id } of await db.admin<{ id: string }>(`select id from app.properties`))
+      expect(await read(id, dina)).toMatchObject({ ok: true });
+  });
+});

@@ -18,6 +18,7 @@ import { notificationRoutes } from './modules/notifications/routes';
 import { propertyRoutes } from './modules/properties/routes';
 import { referenceRoutes } from './modules/reference/routes';
 import { staffRoutes } from './modules/staff/routes';
+import { privacyRoutes } from './modules/privacy/routes';
 import { verificationRoutes } from './modules/verification/routes';
 import { HTTPException } from 'hono/http-exception';
 import type { Context } from 'hono';
@@ -66,6 +67,7 @@ export function createApp(services: Services) {
   app.route('/', viewingRoutes);
   app.route('/', prospectRoutes);
   app.route('/', verificationRoutes);
+  app.route('/', privacyRoutes);
 
   if (services.env.APP_ENV === 'development') {
     app.doc31('/openapi.json', { openapi: '3.1.0', info: { title: 'Madar API', version: '1' } });
