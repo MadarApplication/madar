@@ -40,6 +40,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 31 December 2026, before module 3.5:** D-12 as recommended: the data is recorded and exported monthly. No incentive is calculated, and no “external broker share” exists (BR-06).
 
+**Approved on 31 December 2026, with module 3.5:** D-95 to D-102, each as built.
+
 **Approved on 30 December 2026, before module 3.3:** D-01 to D-05 as recommended, with these details as they were explained to the owner:
 - D-01: any permitted employee records a withdrawal; only top management voids a consent, with a written reason.
 - D-04: VAT is added on top of the commission and shown before the party agrees; half-up to one piastre; receipts count against the gross. The rate has no default and comes from the accountant. Until it is set, lines are calculated but cannot be approved.
@@ -131,14 +133,14 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-92** ✅ | BR-25 allows cancellation “by settlement decision”. **Built: the decision cancels lines; a completed deal is never cancelled**, and no other deal has an entitlement. | Keep. | Before 3.5 |
 | **D-93** ✅ | A new contract version on a line with money: **built: it always asks for a decision, even at the same value.** After “keep”, the line stays on the version it was approved on, and later receipts name that one, which AT-45 read strictly would refuse. | Keep. | Before 3.5 |
 | **D-94** ✅ | May a request to reverse a receipt be refused? **Built: yes**, by whoever could approve it. Without this a wrong request would block the receipt for ever. | Keep. | Before 3.5 |
-| **D-95** | Who may download the incentive data? **Built: whoever reads both the sales report and commission over everything** (sales manager, finance, top management). Each download is written to the audit log. | Keep. | Before approving 3.5 |
-| **D-96** | Who types advert spend? The specification says nothing about finance. **Built: the sales manager and top management only.** | Keep, or add finance. | Before approving 3.5 |
-| **D-97** | Does correcting a deal cost need a second person? **Built: no.** Nothing is edited: a reversing row with a reason, by anyone who may enter costs. | Keep: it moves no money. | Before approving 3.5 |
-| **D-98** | Whom does a figure count for? **Built:** verified → who added the property; qualified → who qualified it first; viewing → who recorded attendance; deal → who ran it when it completed; request → who holds it now. | Keep. | Before approving 3.5 |
-| **D-99** | What is “the week” of the four weekly numbers? **Built: the last 7 days of Cairo, ending today**, beside whole months. | Keep, or Saturday to Friday. | Before approving 3.5 |
-| **D-100** | Does a property verified a second time (after being reopened) count again? **Built: no, only the first time.** Same for a request qualified twice. | Keep. | Before approving 3.5 |
-| **D-101** | Kinds of deal cost: the specification names adverts and transport and “staff incentive”. **Built: those three and “other”**; no kind pays a broker or referrer. | Keep. | Before approving 3.5 |
-| **D-102** | In which month does a collection count when it is typed in late? **Built: the month of the date the money was paid**; the export also shows the date it was recorded. So a month already exported can change. | Keep, or count by the recording date so that an exported month is fixed. | Before approving 3.5 |
+| **D-95** ✅ | Who may download the incentive data? **Built: whoever reads both the sales report and commission over everything** (sales manager, finance, top management). Each download is written to the audit log. | Keep. | Before approving 3.5 |
+| **D-96** ✅ | Who types advert spend? The specification says nothing about finance. **Built: the sales manager and top management only.** | Keep, or add finance. | Before approving 3.5 |
+| **D-97** ✅ | Does correcting a deal cost need a second person? **Built: no.** Nothing is edited: a reversing row with a reason, by anyone who may enter costs. | Keep: it moves no money. | Before approving 3.5 |
+| **D-98** ✅ | Whom does a figure count for? **Built:** verified → who added the property; qualified → who qualified it first; viewing → who recorded attendance; deal → who ran it when it completed; request → who holds it now. | Keep. | Before approving 3.5 |
+| **D-99** ✅ | What is “the week” of the four weekly numbers? **Built: the last 7 days of Cairo, ending today**, beside whole months. | Keep, or Saturday to Friday. | Before approving 3.5 |
+| **D-100** ✅ | Does a property verified a second time (after being reopened) count again? **Built: no, only the first time.** Same for a request qualified twice. | Keep. | Before approving 3.5 |
+| **D-101** ✅ | Kinds of deal cost: the specification names adverts and transport and “staff incentive”. **Built: those three and “other”**; no kind pays a broker or referrer. | Keep. | Before approving 3.5 |
+| **D-102** ✅ | In which month does a collection count when it is typed in late? **Built: the month of the date the money was paid**; the export also shows the date it was recorded. So a month already exported can change. | Keep, or count by the recording date so that an exported month is fixed. | Before approving 3.5 |
 
 ### Minimum people, not roles
 
