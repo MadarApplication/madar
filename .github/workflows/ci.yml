@@ -66,6 +66,8 @@ jobs:
           echo "::add-mask::$SECRET_KEY"
           SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" SUPABASE_SECRET_KEY="$SECRET_KEY" \
             pnpm --filter @madar/api test:supabase
+      # Release gate: the database, as the tests just left it, is dumped and restored elsewhere.
+      - run: bash scripts/restore-rehearsal.sh supabase_db_madar
 
   browser:
     runs-on: ubuntu-latest
@@ -86,5 +88,12 @@ jobs:
       - run: pnpm check:bundle
       - run: pnpm --filter @madar/web exec playwright install --with-deps --only-shell chromium
       - run: pnpm --filter @madar/web e2e
+      # What the screen looked like when a test failed. The data in it is all made up.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-failure
+          path: apps/web/test-results
+          retention-days: 7
       - name: The site still builds with Next.js itself (ADR-002 fallback)
         run: pnpm --filter @madar/web build:next
