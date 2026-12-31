@@ -155,13 +155,13 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /deals/{id}/early-termination` | `deal.manage` | R1 | Releases a rent lock |
 | `GET /deals/{id}/economics` | `commission.read` | R1 | |
 | `POST /deals/{id}/costs` | `economics.write` | R1 | |
-| `GET /commission-lines` | `commission.read` | R1 | Moves to 3.4 with the finance queue |
-| `GET /commission-lines/{id}/history` | `commission.read` | R1 | Moves to 3.4 with the finance queue |
+| `GET /commission-lines` | `commission.read` | R1, built in 3.4 | By tab: approval, collection, settlement, money going back |
+| `GET /commission-lines/{id}/history` | `commission.read` | Not built | The history is part of `GET /deals/{id}` |
 | `POST /commission-lines/{id}/approve` | `commission.approve` | R1 **I** | Two confirmations + version ID |
 | `POST /commission-lines/{id}/receipts` | `receipt.record` | R1 **I** | Version ID, proof, invoice no. |
 | `POST /receipts/{id}/reversals` | `receipt.record` | R1 **I** | Creates a request; no money moves yet |
-| `POST /reversals/{id}/approve` | `receipt.reverse_approve` | R1 **I** | Neither the requester nor the original recorder |
-| `POST /settlements` | `settlement.decide` | R1 | Disabled until D-03 |
+| `POST /money-back-requests/{id}/decision` | `receipt.reverse_approve` | R1 **I** | Reversals and refunds. Neither the requester nor the original recorder; built in 3.4 |
+| `POST /commission-lines/{id}/settlement` | `settlement.decide` | R1 **I**, built in 3.4 | D-03. Version and reason |
 | `GET /finance/overdue` | `commission.read` | R3 | |
 | `POST /claims` | `claim.open` | R2 | Opened by hand; the decision path is R3 (spec 3.4) |
 | `POST /claims/{id}/refer` | `claim.decide` | R3 | |

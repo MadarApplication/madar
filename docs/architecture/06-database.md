@@ -186,8 +186,8 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 | `commission_line_history` | — | I | Full previous values, cause, contract version |
 | `commission_events` | — | I | Line, kind, actor, document, `contract_version_id`, two BR-40 confirmations |
 | `receipts` | RC | I | Line, amount, date, method, proof, invoice no., `reverses_receipt_id` unique, reason, requested by, approved by |
-| `receipt_reversal_requests` | — | S | Receipt, amount copied from it, reason, requested by, state. Approval inserts the reversing `receipts` row |
-| `settlement_decisions` | — | I | Line or deal, decision, amount, reason, by (pending D-03) |
+| `money_back_requests` | — | S | Receipt, amount copied from it, reason, requested by, state. Approval inserts the reversing `receipts` row |
+| `settlement_decisions` | — | I | Line or deal, decision, amount, reason, by (D-03) |
 | `deal_costs` | — | I | Kind, amount, entered by; correction by reversing row |
 | `completion_reports` | — | I | Property, reported by owner, details; may open a claim (BR-19) |
 | `claims` | CLM | S | Property, protection, opened by, state, decision, amount, decided by |
@@ -196,7 +196,9 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 
 As built in module 3.2: `deals` holds the first payment proof (document, amount, date paid, who, when), who confirmed and when, the contract version that was current then, and an early end (date and reason). `properties.sold_deal_id` closes a sold property. Ended locks are released by a job every minute, and when a deal is made; listings follow in the same step.
 
-As built in module 3.3: `commission_lines` (one per party, with a key to each evidence record and to the contract version used; states expected, awaiting approval, cancelled) and the insert-only `commission_line_history`. Deferred triggers on every record that can change a line call one function, `app.recalculate_deal`. Collection and approval columns arrive in 3.4.
+As built in module 3.3: `commission_lines` (one per party, with a key to each evidence record and to the contract version used; states expected, awaiting approval, cancelled) and the insert-only `commission_line_history`. Deferred triggers on every record that can change a line call one function, `app.recalculate_deal`. Collection and approval columns arrived in 3.4.
+
+As built in module 3.4: `commission_events` (approvals and dropped approvals, with the contract version and its hash), `receipts` (receipts, reversals and refunds, insert-only), `money_back_requests` and `settlement_decisions`. A line has a version, the approval in force, what is collected, and whether it waits for a settlement. Line states: expected, awaiting approval, due, partly collected, collected, cancelled.
 
 Built in 3.1 (`20261231000100_deals.sql`): `documented_agreements`, `deals`, `deal_stage_events`, `scope_locks` and `deal_parties`. `confirmer` and the first payment document arrive with 3.2. A document may also belong to a request.
 
@@ -338,11 +340,11 @@ Each one: derive actor → check permission and `aal2` → lock → validate →
 | `create_deal` | Property, components in ID order | `COMPONENT_LOCKED`, `SALE_SCOPE_PARTIAL` |
 | `change_deal_stage`, `confirm_completion`, `cancel_deal` | Deal | `INVALID_TRANSITION`, `TWO_PERSON_RULE`, `HAS_ENTITLEMENT` |
 | `add_contract_version` | Deal, its lines | `VALUE_NOT_REVIEWED` |
-| `approve_line` | Deal, line | `PARTICIPANT`, `CONFIRMATIONS_MISSING`, `CONDITIONS_NOT_MET` |
+| `approve_line` | Deal, line | `TWO_PERSON_RULE`, `CONFIRMATIONS_MISSING`, `CONDITIONS_NOT_MET` |
 | `record_receipt` | Line | `STALE_CONTRACT_VERSION`, `AMOUNT_OUT_OF_RANGE` |
-| `request_receipt_reversal` | Receipt | `ALREADY_REVERSED`, `REQUEST_OPEN`. Writes a request only; the balance does not change |
-| `reverse_receipt` | Line, receipt, request | `SAME_PERSON`, `ALREADY_REVERSED`. Approves the request. The approver may be neither the requester nor the person who recorded the original receipt |
-| `decide_settlement` | Deal, lines | Always refuses until D-03 is decided |
+| `request_reversal` | Receipt | `ALREADY_REVERSED`, `REQUEST_OPEN`. Writes a request only; the balance does not change |
+| `decide_money_back` | Line, receipt, request | `SAME_PERSON`, `ALREADY_REVERSED`. Decides the request. The approver may be neither the requester nor the person who recorded the original receipt |
+| `settle_line` | Deal, line | `TWO_PERSON_RULE`, `STALE_VERSION` (D-03) |
 | `recalculate_deal_lines` | Deal, lines | Internal only |
 
 A refused attempt must still be audited (S5), but raising an error would roll the audit row back. These functions therefore **return** a refusal result and commit the audit row; the API turns it into 403 or 409.

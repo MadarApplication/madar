@@ -6,6 +6,7 @@ import { auditRoutes } from './modules/audit/routes';
 import { documentRoutes } from './modules/documents/routes';
 import { identityRoutes } from './modules/identity/routes';
 import { consentRoutes } from './modules/consent/routes';
+import { commissionRoutes } from './modules/commissions/routes';
 import { dealRoutes } from './modules/deals/routes';
 import { listingRoutes } from './modules/listings/routes';
 import { prospectRoutes } from './modules/prospects/routes';
@@ -57,6 +58,7 @@ export function createApp(services: Services) {
   app.route('/', listingRoutes);
   app.route('/', consentRoutes);
   app.route('/', dealRoutes);
+  app.route('/', commissionRoutes);
   app.route('/', requestRoutes);
   app.route('/', viewingRoutes);
   app.route('/', prospectRoutes);
