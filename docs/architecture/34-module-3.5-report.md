@@ -1,6 +1,6 @@
 # 34 — Module 3.5: Deal economics, the sales dashboard and incentive data
 
-Built on 31 December 2026 on the branch `feat/3.5-economics`, on the development machine only. D-12 was approved before it started. **Awaiting the owner's approval.**
+Built on 31 December 2026 on the branch `feat/3.5-economics`, on the development machine only. D-12 was approved before it started. **Approved by the owner on 31 December 2026, with D-95 to D-102.**
 
 ## 1. Completed work
 
