@@ -39,7 +39,7 @@ BR-11, BR-24, BR-25, BR-40, BR-43, BR-45, BR-52, BR-54, BR-55, BR-56, BR-71; D-0
 | Messaging, contracts, UI | 25, 36, 122 pass |
 | Database, with T8 to T10, T13, T17, S5, S7, S9, S11, AT-43, AT-45, AT-52, AT-54, AT-56 | 215 pass |
 | Web, API | 34, 93 pass |
-| Browser journeys, this machine | 45 pass. In CI one demo screen test (English, 360px) failed once and passed on the rerun |
+| Browser journeys, this machine | 45 pass. In CI a demo screen width test failed twice at 360px, on different pages; it measured before the layout settled and now waits for it |
 | Concurrency on a real Supabase (CC-04 to CC-07, CC-09) | Passed on pull request #22; not run on this machine |
 
 ## 7. Known limitations

@@ -30,14 +30,20 @@ export async function openReady(page: Page, url: string) {
 
 /** The workspace scrolls inside its own frame, so the page alone would not show the problem. */
 export async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(() => {
-    const main = document.querySelector('main')!;
-    return Math.max(
-      document.documentElement.scrollWidth - window.innerWidth,
-      main.scrollWidth - main.clientWidth,
-    );
-  });
-  expect(overflow, `${page.url()} at ${page.viewportSize()!.width}px`).toBeLessThanOrEqual(0);
+  // Asked until it holds: just after a resize, the layout has not yet followed the new width.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const main = document.querySelector('main')!;
+          return Math.max(
+            document.documentElement.scrollWidth - window.innerWidth,
+            main.scrollWidth - main.clientWidth,
+          );
+        }),
+      { message: `${page.url()} at ${page.viewportSize()!.width}px` },
+    )
+    .toBeLessThanOrEqual(0);
 }
 
 /** Collects anything the browser complains about, including blocked scripts. */
