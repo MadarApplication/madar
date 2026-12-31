@@ -1295,6 +1295,7 @@ export const en: Words = {
     reason: 'Reason',
     csv: {
       paidOn: 'Date paid',
+      recordedOn: 'Date recorded',
       receiptNo: 'Entry number',
       kind: 'Kind',
       amount: 'Amount',

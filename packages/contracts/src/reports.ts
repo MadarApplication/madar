@@ -117,6 +117,7 @@ export const incentiveData = z.object({
   money: z.array(
     z.object({
       paidOn: z.iso.date(),
+      recordedOn: z.iso.date(),
       receiptNo: z.string(),
       kind: z.enum(RECEIPT_KINDS),
       amount,

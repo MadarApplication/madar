@@ -2862,6 +2862,14 @@ describe('requests, the acknowledgment and protection', () => {
               before + 1,
             );
             expect((await report(boss, '2001-02-01', '2001-02-28')).totals.requests).toBe(0);
+            // 00:10 on 1 February in Cairo is still January in UTC.
+            await db.admin(
+              `update app.leads set created_at = timestamp '2001-02-01 00:10' at time zone 'Africa/Cairo'
+               where id = $1`,
+              [made.lead],
+            );
+            expect((await report(boss, '2001-01-01', '2001-01-31')).totals.requests).toBe(before);
+            expect((await report(boss, '2001-02-01', '2001-02-28')).totals.requests).toBe(1);
           });
 
           it('counts a request as qualified from the first time it was, not from a refusal', async () => {
@@ -2933,11 +2941,58 @@ describe('requests, the acknowledgment and protection', () => {
                 'lineVat',
                 'ownerConsentBy',
                 'paidOn',
+                'recordedOn',
                 'receiptNo',
                 'source',
                 'sourceStaff',
               ].sort(),
             );
+            // Who did what is as it was then, whatever changes afterwards (BR-74).
+            const [{ ref_no: dealNo }] = (await db.admin<{ ref_no: string }>(
+              `select ref_no from app.deals where id = $1`,
+              [made.deal],
+            )) as [{ ref_no: string }];
+            await db.admin(
+              `insert into app.agreement_events (agreement_id, kind, channel, staff_id)
+               select a.id, 'created', 'paper', $2 from app.agreements a
+               join app.deals d on d.property_id = a.property_id where d.id = $1`,
+              [made.deal, await staffId(sara)],
+            );
+            const facts = async () =>
+              (await data(fin)).money.find((r) => r.dealNo === dealNo && r.amount === '1000')!;
+            const before = await facts();
+            expect(before).toMatchObject({
+              closer: expect.any(String) as unknown,
+              sourceStaff: expect.any(String) as unknown,
+              ownerConsentBy: expect.any(String) as unknown,
+            });
+            const other = await staffId(noha);
+            await db.admin(`update app.deals set owner_id = $2 where id = $1`, [made.deal, other]);
+            await db.admin(
+              `update app.properties set source_staff_id = $2
+               where id = (select property_id from app.deals where id = $1)`,
+              [made.deal, other],
+            );
+            expect(await facts()).toMatchObject({
+              closer: before.closer,
+              sourceStaff: before.sourceStaff,
+              ownerConsentBy: before.ownerConsentBy,
+            });
+            // A reversal made now takes nothing out of the month the money arrived in.
+            await db.admin(`alter table app.receipts disable trigger all`);
+            await db.admin(
+              `update app.receipts set paid_on = '2001-01-15' where line_id in
+                 (select id from app.commission_lines where deal_id = $1)`,
+              [made.deal],
+            );
+            await db.admin(`alter table app.receipts enable trigger all`);
+            await call(fin2, 'request_reversal', (await read_(made.deal)).receipts[0]!.id, 'DEMO');
+            await decide(made.deal, boss);
+            const sum = async (of: string) =>
+              (await call<Result & { money: { amount: string }[] }>(fin, 'incentive_data', of))
+                .money;
+            expect((await sum('2001-01-01')).map((r) => r.amount)).toEqual(['1000']);
+            expect((await sum(month())).map((r) => r.amount)).toContain('-1000');
             expect(
               await db.admin(
                 `select count(*)::int > 0 as logged from app.audit_log where action = 'report.export'`,

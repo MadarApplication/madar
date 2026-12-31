@@ -1165,6 +1165,7 @@ export const ar = {
     reason: 'السبب',
     csv: {
       paidOn: 'تاريخ الدفع',
+      recordedOn: 'تاريخ التسجيل',
       receiptNo: 'رقم القيد',
       kind: 'النوع',
       amount: 'المبلغ',

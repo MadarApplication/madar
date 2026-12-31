@@ -16,8 +16,8 @@ Built on 31 December 2026 on the branch `feat/3.5-economics`, on the development
 ## 3. Architecture decisions
 
 - Figures are counted from the records each time. Nothing is stored as a total that could drift.
-- Days and months are Cairo's. Reversals and refunds count in the month they happen, so an exported month does not change later.
-- The people, areas and totals come from one list of events, so they add up.
+- Days and months are Cairo's. Reversals and refunds are dated the day they are agreed. A receipt's date is typed, so one recorded late changes an earlier month; the export carries both dates.
+- People, areas and totals come from one list of events. Requests with no assignee are in the totals and areas but in no person's row.
 - The database filters by scope: coordinators and sales see their own work, and no money without `commission.read`.
 
 ## 4. Database changes
@@ -42,6 +42,7 @@ Specification 1.3 (dashboard and deal economics), the appendix on incentives as 
 ## 7. Known limitations
 
 - Incentives are not calculated, and the appendix's rates, targets and fake-advert deduction are not stored anywhere.
+- The property's kind of source is not pinned on a deal, so the export shows the kind as it is now. The staff member credited is the pinned one.
 - “Closer” in the export is whoever ran the deal when it completed; the party record has no closer of its own.
 - Open requests, overdue follow-ups, upcoming viewings, and expected and uncollected money are as of now, whatever period is chosen.
 - Cost per deal needs a whole month and covers the whole company; there is none per area.
@@ -54,8 +55,8 @@ This is the last module of Phase 3.
 
 ## 9. Open decisions
 
-D-95 to D-101 in [03](03-open-decisions.md). Still open from before: the VAT rate and D-86 with the accountant.
+D-95 to D-102 in [03](03-open-decisions.md). Still open from before: the VAT rate and D-86 with the accountant.
 
 ## 10. Recommended next step
 
-Review and approve 3.5 with D-95 to D-101. Nothing further is started before that.
+Review and approve 3.5 with D-95 to D-102. Nothing further is started before that.

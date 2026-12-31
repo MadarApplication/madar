@@ -68,6 +68,8 @@ begin
   -- Every party's commission is revenue, the broker's fee included (BR-06).
   select sum(net_piastres) into v_net from app.commission_lines
     where deal_id = p_deal and state <> 'cancelled';
+  -- A deal that fell through brings nothing, so what was spent on it shows as a loss.
+  if d.stage in ('cancelled', 'not_completed') then v_net := 0; end if;
   select coalesce(sum(case when reverses_id is null then amount_piastres else -amount_piastres end), 0)
     into v_cost from app.deal_costs where deal_id = p_deal;
   return jsonb_build_object('ok', true,
@@ -356,14 +358,20 @@ begin
     return app.refuse('VALIDATION_FAILED', 'report.export', 'report', 'incentives');
   end if;
   select jsonb_build_object('ok', true,
-    -- One row for each movement of money, so that a past month never changes.
+    -- One row for each movement of money, by the day the money moved. That day is typed, so the
+    -- day it was recorded goes beside it: a movement recorded late changes an earlier month.
     'money', (select coalesce(jsonb_agg(jsonb_build_object(
-        'paidOn', r.paid_on, 'receiptNo', r.ref_no, 'kind', r.kind,
+        'paidOn', r.paid_on, 'recordedOn', (r.at at time zone 'Africa/Cairo')::date,
+        'receiptNo', r.ref_no, 'kind', r.kind,
         'amount', (case when r.kind = 'receipt' then r.amount_piastres else -r.amount_piastres end)::text,
         'lineNo', l.ref_no, 'dealNo', d.ref_no, 'capacity', x.capacity,
         'lineNet', l.net_piastres::text, 'lineVat', l.vat_piastres::text,
         'lineGross', l.gross_piastres::text,
-        'source', p.source, 'sourceStaff', app.staff_name(p.source_staff_id),
+        'source', p.source,
+        -- As pinned on the parties when the deal was made (BR-74). The kind is not pinned.
+        'sourceStaff', app.staff_name((select y.source_staff_id from app.deal_parties y
+          where y.deal_id = d.id and y.source_staff_id is not null
+          order by y.capacity desc limit 1)),
         'addedBy', app.staff_name(p.added_by),
         'closer', app.staff_name((select e.owner_id from app.deal_stage_events e
           where e.deal_id = d.id and e.to_stage = 'completed' order by e.at limit 1)),

@@ -1422,6 +1422,14 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await adverts.getByLabel('المبلغ بالجنيه').fill('15,000');
   await adverts.getByRole('button', { name: 'احفظ' }).click();
   await expect(adverts.getByText('15,000')).toBeVisible();
+  // Another month starts from its own figures: nothing of this one is left in the form.
+  const period = staff.getByLabel('الفترة');
+  const thisMonth = await period.inputValue();
+  await period.selectOption({ index: 1 });
+  await expect(adverts.getByText('15,000')).toHaveCount(0);
+  await expect(adverts.getByLabel('المبلغ بالجنيه')).toHaveValue('');
+  await period.selectOption(thisMonth);
+  await expect(adverts.getByText('15,000')).toBeVisible();
   await expectAccessible(staff);
   await staff.locator('main').evaluate((main) => main.scrollTo(0, 0));
   await shot(staff, 'staff-sales');

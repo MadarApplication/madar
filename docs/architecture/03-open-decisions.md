@@ -138,6 +138,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-99** | What is “the week” of the four weekly numbers? **Built: the last 7 days of Cairo, ending today**, beside whole months. | Keep, or Saturday to Friday. | Before approving 3.5 |
 | **D-100** | Does a property verified a second time (after being reopened) count again? **Built: no, only the first time.** Same for a request qualified twice. | Keep. | Before approving 3.5 |
 | **D-101** | Kinds of deal cost: the specification names adverts and transport and “staff incentive”. **Built: those three and “other”**; no kind pays a broker or referrer. | Keep. | Before approving 3.5 |
+| **D-102** | In which month does a collection count when it is typed in late? **Built: the month of the date the money was paid**; the export also shows the date it was recorded. So a month already exported can change. | Keep, or count by the recording date so that an exported month is fixed. | Before approving 3.5 |
 
 ### Minimum people, not roles
 

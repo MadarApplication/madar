@@ -29,7 +29,7 @@ import {
   useLang,
   useToast,
 } from '@madar/ui';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useAreaName, useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
@@ -72,7 +72,6 @@ export function SalesDashboard() {
     queryKey: ['sales', from, to],
     queryFn: () => api('GET', `/reports/sales?from=${from}&to=${to}`, salesReport),
     enabled: allowed,
-    placeholderData: keepPreviousData,
   });
   const monthName = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', {
     month: 'long',
@@ -346,6 +345,7 @@ function Export({ month }: { month: string | null }) {
           ? [
               head([
                 'paidOn',
+                'recordedOn',
                 'receiptNo',
                 'kind',
                 'amount',
@@ -363,6 +363,7 @@ function Export({ month }: { month: string | null }) {
               ]),
               ...data.money.map((r) => [
                 r.paidOn,
+                r.recordedOn,
                 r.receiptNo,
                 commission.receiptKinds[r.kind],
                 pounds(r.amount),
