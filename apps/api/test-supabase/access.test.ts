@@ -26,14 +26,23 @@ describe('what a browser key reaches on a real Supabase', () => {
     expect(functions('authenticated')).toEqual([...AUTHENTICATED_FUNCTIONS].sort());
   });
 
-  it('touches no table, and every table is closed row by row', () => {
-    expect(
+  it('writes no table, reads only the three meant to be read, and every row is guarded', () => {
+    const held = (privileges: string) =>
       rows(`select r.role || ' ' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
         cross join unnest(array['anon', 'authenticated']) r(role)
         where n.nspname = 'app' and c.relkind in ('r', 'v')
           and has_schema_privilege(r.role, n.oid, 'usage')
-          and has_table_privilege(r.role, c.oid, 'select, insert, update, delete');`),
-    ).toEqual([]);
+          and has_table_privilege(r.role, c.oid, '${privileges}');`).sort();
+    expect(held('insert, update, delete, truncate')).toEqual([]);
+    // Which rows of these a person sees is decided by a policy on each: the audit log needs
+    // \`audit.read\`. The schema is not served by the Data API at all.
+    expect(held('select')).toEqual([
+      'anon areas',
+      'anon property_types',
+      'authenticated areas',
+      'authenticated audit_log',
+      'authenticated property_types',
+    ]);
     expect(
       rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
         where n.nspname = 'app' and c.relkind = 'r'
