@@ -1,5 +1,6 @@
 import type { Permission } from '@madar/contracts';
 import {
+  BadgeCheck,
   Banknote,
   Building2,
   CalendarCheck,
@@ -71,6 +72,7 @@ export const NAV: NavGroup[] = [
   {
     title: 'admin',
     items: [
+      { label: 'verifications', icon: BadgeCheck, needs: ['role.verify'], href: '/verifications' },
       { label: 'staff', icon: UsersRound, needs: ['staff.manage'], href: '/staff' },
       { label: 'audit', icon: ScrollText, needs: ['audit.read'], href: '/audit' },
     ],

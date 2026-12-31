@@ -111,8 +111,9 @@ erDiagram
 | `accounts` | ACC | S | `auth_user_id` unique, `login_key` unique (ADR-004), `kind` external or staff, `contact_id`, `status` |
 | `contacts` | — | E | `phone_e164` unique while not anonymised, `name`, `verified_at`, `anonymised_at` |
 | `account_roles` | — | S | unique (`account_id`, `role`): seeker, owner, broker, referrer; `verification_status`. Trigger: only on `kind=external` |
-| `role_verifications` | — | I | Type, document, reviewer, result, broker registration number and expiry |
-| `companies` | CO | S | Name, commercial register no. unique, tax card, verification state |
+| `verification_requests` | VR | I | What a person asked for (broker, referrer, company) and typed. Built after 5A in place of `role_verifications` |
+| `verification_decisions` | — | I | One per request: verdict, reason, broker registration expiry, reviewer |
+| `companies` | CO | S | Name, commercial register no. unique, tax card, as first given. The verification state belongs to each request |
 | `company_members` | — | S | unique (`account_id`, `company_id`, `capacity`) |
 | `staff` | STF | S | `account_id` unique, `active`, `deactivated_at`, `version` |
 | `staff_roles` | — | S | unique (`staff_id`, `role`), granted by |

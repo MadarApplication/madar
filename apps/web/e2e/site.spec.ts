@@ -595,7 +595,7 @@ test('a property goes from the field to verified through three people', async ({
   page,
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const problems = watchConsole(page);
   // The collector works on a phone, at the property.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -844,7 +844,65 @@ test('a property goes from the field to verified through three people', async ({
   await page.goto(`${STAFF}/properties/${DEMO_PROPERTY}`);
   await expect(page.getByText('العقار ده مش متاح ليك')).toBeVisible();
   expect([...problems, ...hers, ...his].filter((p) => !/40[134]/.test(p))).toEqual([]);
+
+  await aRoleIsVerified(browser, dina);
 });
+
+/** BR-01, BR-04: a customer asks, a reviewer reads the paper and decides, the customer sees it. */
+async function aRoleIsVerified(browser: Browser, dina: Page) {
+  const customer = await (await browser.newContext()).newPage();
+  const problems = watchConsole(customer);
+  await customer.goto('/account');
+  await customer.getByLabel('رقم الموبايل').fill('01155555555');
+  await customer.getByRole('checkbox').check();
+  const code = await askForCode(customer, '+201155555555');
+  await customer.getByLabel('الكود', { exact: true }).fill(code);
+  await customer.getByRole('button', { name: 'دخول' }).click();
+  await expect(customer.getByRole('heading', { name: 'اطلب صفة' })).toBeVisible();
+
+  await customer.getByRole('button', { name: 'ابعت طلب الصفة' }).click();
+  await expect(customer.getByText('اكتب رقم القيد في سجل السماسرة')).toBeVisible();
+  await customer.getByLabel('الصفة', { exact: true }).selectOption('referrer');
+  await customer.getByLabel('اسمك زي ما هو في الورق').fill('سامي تجربة');
+  await customer.getByRole('button', { name: 'ابعت طلب الصفة' }).click();
+  await expect(customer.getByText('مستني المراجعة')).toBeVisible();
+
+  await customer.getByLabel('اسم الشركة').fill('شركة الحديد التجريبية');
+  await customer.getByLabel('رقم السجل التجاري').fill('٥٥٠١');
+  await customer.getByLabel('رقم البطاقة الضريبية').fill('123-456-789');
+  await customer.getByRole('button', { name: 'ابعت بيانات الشركة' }).click();
+  await expect(customer.getByText('مستني المراجعة')).toHaveCount(2);
+  await expectAccessible(customer);
+  await customer.evaluate(() => window.scrollTo(0, 0));
+  await shot(customer, 'account');
+
+  await dina.goto(`${STAFF}/verifications`);
+  const list = dina.getByRole('table', { name: 'طلبات التوثيق' });
+  await expect(list.getByRole('row')).toHaveCount(3);
+  await expectAccessible(dina);
+  await shot(dina, 'verifications');
+  await dina.getByRole('link', { name: /سامي تجربة/ }).click();
+  await dina.getByRole('button', { name: 'اعتمد' }).click();
+  await expect(dina.getByText('ناقص ورق سليم عشان الطلب يتقبل')).toBeVisible();
+  const paper = { name: 'id.pdf', mimeType: 'application/pdf', buffer: pdf('DEMO national id') };
+  await dina.getByLabel('ارفع البطاقة القومية').setInputFiles(paper);
+  await expect(dina.getByRole('button', { name: 'نزّل الملف' })).toBeVisible();
+  // The refusal was about the missing paper, and it is gone with it.
+  await expect(dina.getByText('ناقص ورق سليم عشان الطلب يتقبل')).toHaveCount(0);
+  await expectAccessible(dina);
+  await shot(dina, 'verification');
+  await dina.getByRole('button', { name: 'اعتمد' }).click();
+  await expect(dina.getByText('مين قرّر')).toBeVisible();
+
+  await customer.reload();
+  await expect(customer.getByText('متأكد', { exact: true })).toBeVisible();
+  await customer.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(customer);
+  await shot(customer, 'account-phone');
+  // The refused calls before signing in are expected.
+  expect(problems.filter((p) => !/40[134]/.test(p))).toEqual([]);
+  await customer.context().close();
+}
 
 /** Saved only when the report needs its pictures: SHOTS is the folder for them. */
 const shot = async (page: Page, name: string, panel?: string) => {

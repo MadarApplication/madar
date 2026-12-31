@@ -30,9 +30,12 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /staff/session/totp` | self | R1 | Raises the session to `aal2` |
 | `GET /me` | self | R1 | |
 | `GET /me/permissions` | self | R1 | |
-| `POST /me/companies` | self | R1 | Link by capacity |
-| `POST /me/roles` | self | R1 | Request a role |
-| `POST /role-verifications/{id}/decide` | `role.verify` | R1 | |
+| `GET /me/account` | self, customers | R1, built | Own roles and companies with what was decided |
+| `POST /me/companies` | self, customers | R1, built | Link by capacity; the same answer whether the company is known |
+| `POST /me/roles` | self, customers | R1, built | Broker or referrer; five requests a day with companies |
+| `GET /role-verifications` | `role.verify` | R1, built | Waiting or decided, 25 a page |
+| `GET /role-verifications/{id}` | `role.verify` | R1, built | With the papers; audited |
+| `POST /role-verifications/{id}/decide` | `role.verify` | R1, built | Company requests too. Approval needs the clean papers |
 | `GET /staff` | `staff.manage` | R1 | The whole team, without paging, sorting or filters: the list is as long as the team |
 | `POST /staff` | `staff.manage` | R1 | 409 when the number is already known (D-11) |
 | `PATCH /staff/{id}` | `staff.manage` | R1 | Name, roles and areas, with `version` |

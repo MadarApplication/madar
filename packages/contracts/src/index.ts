@@ -19,3 +19,4 @@ export * from './staff';
 export * from './viewings';
 export * from './reports';
 export * from './home';
+export * from './verification';

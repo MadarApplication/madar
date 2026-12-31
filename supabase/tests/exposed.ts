@@ -11,6 +11,12 @@ export const ANON_FUNCTIONS = [
 
 export const AUTHENTICATED_FUNCTIONS = [
   'api.add_scope',
+  'api.my_account',
+  'api.request_role',
+  'api.request_company',
+  'api.list_verifications',
+  'api.get_verification',
+  'api.decide_verification',
   'api.begin_document_upload',
   'api.begin_listing_photo',
   'api.begin_second_factor',
