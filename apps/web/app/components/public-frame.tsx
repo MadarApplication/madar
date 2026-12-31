@@ -72,6 +72,9 @@ export function PublicFrame({
               ))}
             </nav>
           )}
+          <a href="/account" className="min-h-11 content-center text-caption underline">
+            حسابي
+          </a>
           <a href="/legal/privacy" className="min-h-11 content-center text-caption underline">
             سياسة الخصوصية
           </a>

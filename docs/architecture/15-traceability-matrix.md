@@ -8,10 +8,10 @@ RLS applies to every table listed; the authorization column shows the additional
 
 | BR | Database | Service / function | API | Authorization | Frontend | Tests | Rel. |
 |---|---|---|---|---|---|---|---|
-| BR-01 | `accounts`<br>`companies`<br>`company_members` | identity | `POST /me/companies` | self | PUB-LOGIN | AT-01 | R1 |
+| BR-01 | `accounts`<br>`companies`<br>`company_members` | identity | `POST /me/companies` | self | `/account` | AT-01 | R1 |
 | BR-02 | `accounts`<br>`account_roles`<br>`staff` | identity | `GET /me/permissions` | self; trigger: one login is external or staff | ST-LOGIN | AT-02 | R1 |
 | BR-03 | `otp_challenges` | identity | `POST /otp/send`<br>`POST /otp/verify` | public, rate limited | PUB-LOGIN | AT-03 | R1 |
-| BR-04 | `account_roles`<br>`role_verifications`<br>`companies` | identity | `POST /me/roles`<br>`POST /role-verifications/{id}/decide` | role.verify | ST-STAFF | AT-04 | R1 |
+| BR-04 | `account_roles`<br>`verification_requests`<br>`verification_decisions`<br>`companies` | identity | `POST /me/roles`<br>`POST /role-verifications/{id}/decide` | role.verify | `/verifications` | AT-04 | R1 |
 | BR-05 | `deal_parties`<br>`broker_terms` | finance: recalculate_deal_lines | `PUT /deals/{id}/parties` | deal.manage | ST-DEALS | AT-05, T3, T4 | R1 |
 | BR-06 | `commission_lines` | finance | none: no broker payout path exists | absence test | ST-FINANCE | AT-06 | R1 |
 | BR-07 | `staff_roles`<br>`account_roles` | identity | none: role absent from role list | absence test | ST-STAFF | AT-07 | R1 |

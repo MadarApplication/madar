@@ -52,6 +52,8 @@ export const ERRORS = {
   AMOUNT_OUT_OF_RANGE: { status: 422, message: 'المبلغ لازم يكون أكبر من صفر ومايزيدش عن المتبقي' },
   ALREADY_REVERSED: { status: 409, message: 'القيد ده اتعكس قبل كده' },
   REQUEST_OPEN: { status: 409, message: 'فيه طلب عكس مستني قرار' },
+  ALREADY_REQUESTED: { status: 409, message: 'فيه طلب بنفس الحاجة، مستني مراجعة أو متقبل' },
+  PAPERS_MISSING: { status: 409, message: 'ناقص ورق سليم عشان الطلب يتقبل' },
   REQUEST_DECIDED: { status: 409, message: 'الطلب ده اتاخد فيه قرار خلاص' },
   COMPONENT_LOCKED: { status: 409, message: 'فيه جزء من العقار محجوز بصفقة' },
   AGREEMENT_USED: { status: 409, message: 'الاتفاق ده اتعملت منه صفقة قبل كده' },

@@ -104,6 +104,15 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | Agreeing to other figures than shown | The form returns a hash of the text; the database compares it | |
 | Staff reading client details | Permission and area scope in the database; every list and record read is audited | |
 
+## Role verification (BR-04)
+
+| Threat | Control | Left open |
+|---|---|---|
+| Claiming to be a broker or a company | No role counts before a person with `role.verify` has seen a clean paper | The paper is judged by eye; no register is queried |
+| Learning who else uses a company | The answer and the person's own page never depend on other requests | The reviewer is told how many others asked |
+| Staff reading identity cards out of curiosity | Only `role.verify` sees that the paper exists; every view and download is audited | National ID scans are now stored: this makes L-01 and anonymising more pressing |
+| Flooding the queue | Five requests a day for a person | Turnstile is not built |
+
 ## Review before R1, phase 5A
 
 Made by the same engineer who built the system, so it is **not** the independent review that the release gate asks for.

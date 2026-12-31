@@ -11,11 +11,16 @@ export const DOCUMENT_KINDS = [
   'owner_agreement',
   'photo',
   'receipt_proof',
+  // BR-04: the papers behind a role.
+  'commercial_register',
+  'tax_card',
+  'broker_registration',
+  'national_id',
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /** What a document can belong to. */
-export const DOCUMENT_RECORDS = ['property', 'deal', 'lead'] as const;
+export const DOCUMENT_RECORDS = ['property', 'deal', 'lead', 'verification'] as const;
 
 /** Decision D-28. The database and both buckets hold the same limits, and a test compares them. */
 export const DOCUMENT_TYPES = {

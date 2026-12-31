@@ -44,6 +44,8 @@
 | — | Module 2.7 report, approved on 30 December 2026 with D-21, D-09, D-54 and D-55 | [26](26-module-2.7-report.md) |
 | — | Module 2.8 report, approved on 30 December 2026 with D-56 to D-59 | [27](27-module-2.8-report.md) |
 | — | Module 2.9 report, approved on 30 December 2026 with D-60 to D-66 | [28](28-module-2.9-report.md) |
+| — | Phase 5A, local part, approved on 31 December 2026 | [35](35-phase-5a-report.md) |
+| — | Companies and role verification (BR-01, BR-04), waiting for approval | [36](36-role-verification-report.md) |
 
 ## Sources read
 

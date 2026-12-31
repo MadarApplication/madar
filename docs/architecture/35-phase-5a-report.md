@@ -1,6 +1,6 @@
 # 35 — Phase 5A, the local part: readiness for R1
 
-Built on 31 December 2026 on the development machine and CI only. Nothing was deployed and no hosted database was touched. **This does not pass the release gate and the system is not ready to launch.** Waiting for the owner's approval.
+Built on 31 December 2026 on the development machine and CI only. Nothing was deployed and no hosted database was touched. **This does not pass the release gate and the system is not ready to launch.** **Approved by the owner on 31 December 2026** as the local part of 5A.
 
 ## 1. Completed work
 
