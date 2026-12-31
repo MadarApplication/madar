@@ -41,6 +41,8 @@ No rule added or changed. The screens show rules already built: BR-50, BR-51, BR
 
 One run of `main` failed on a browser test: on the phone size, the focus did not return to its button after a window closed. It was a real fault. A second Escape pressed before the focus had come back left the question window with nothing to return to, and it then moved the focus to the page title, away from the button. Fixed in `packages/ui/src/lib/focus.ts`, and the browser test now drives that case.
 
+A later run of `main` hung on an authenticator code. That fault was in the tests: their imitation of the login service accepted only the current 30-second step, where the real one also accepts the step before and after. Fixed.
+
 ## 7. Known limitations
 
 - The restore proves that our schema and data survive a dump and restore of a local Supabase. It does not prove that a hosted backup restores, does not cover files in Storage, and does not check contract hashes ([13](13-cloudflare-deployment.md) §7).
