@@ -1210,6 +1210,40 @@ async function referralsAndAdverts(page: Page, staff: Page) {
   }
 }
 
+/**
+ * Largest Contentful Paint of a first visit: nothing cached, a slowed processor, and the network
+ * figures Lighthouse uses for a slow 4G phone. A laboratory figure: the server is on this machine,
+ * so it does not include the distance to a real one.
+ */
+async function largestPaint(browser: Browser, path: string) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 150,
+    downloadThroughput: 1_600_000 / 8,
+    uploadThroughput: 750_000 / 8,
+  });
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.goto(path, { waitUntil: 'load' });
+  const took = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let last = 0;
+        new PerformanceObserver((list) => {
+          last = list.getEntries().at(-1)!.startTime;
+        }).observe({ type: 'largest-contentful-paint', buffered: true });
+        // A later, larger element replaces the figure. A second of quiet is enough to see it.
+        setTimeout(() => resolve(Math.round(last)), 1000);
+      }),
+  );
+  await context.close();
+  expect(took, 'a paint was recorded').toBeGreaterThan(0);
+  return took;
+}
+
 test('a listing goes public with its photo, and leaves when it is paused', async ({
   browser,
   page,
@@ -1313,6 +1347,13 @@ test('a listing goes public with its photo, and leaves when it is paused', async
   expect(html).toContain(`property="og:image" content="http://localhost:4300${source}"`);
   expect(await (await request.get('/sitemap.xml')).text()).toContain(href);
   expect((await request.get('/listings/never-was-here')).status()).toBe(404);
+
+  // Release gate (docs/14 §7): the pages a visitor lands on, on a phone over simulated 4G.
+  for (const path of ['/', '/listings', href!]) {
+    const took = await largestPaint(browser, path);
+    process.stdout.write(`LCP ${path === href ? '/listings/{ref}' : path}: ${took} ms\n`);
+    expect(took, path).toBeLessThan(2500);
+  }
 
   await askAndAnswer(browser, page, href!);
   await page.goto(href!);
