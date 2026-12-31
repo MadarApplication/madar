@@ -27,6 +27,7 @@ import { Commission } from './deal-commission';
 import { Completion, Contracts, FirstPayment } from './deal-completion';
 import { DealStageTag } from './deal-stage';
 import { Failure } from './form-parts';
+import { DealEconomicsPanel } from './deal-economics';
 import { useMe } from './staff-shell';
 
 export function DealRecord({ id }: { id: string }) {
@@ -89,6 +90,7 @@ function Record({ deal: d }: { deal: Deal }) {
             <Contracts deal={d} />
             <FirstPayment deal={d} />
             <Commission deal={d} />
+            {'commission.read' in permissions && <DealEconomicsPanel dealId={d.id} />}
             <Parties deal={d} />
             <History deal={d} />
           </div>

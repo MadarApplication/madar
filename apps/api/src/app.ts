@@ -10,6 +10,7 @@ import { commissionRoutes } from './modules/commissions/routes';
 import { dealRoutes } from './modules/deals/routes';
 import { listingRoutes } from './modules/listings/routes';
 import { prospectRoutes } from './modules/prospects/routes';
+import { reportRoutes } from './modules/reports/routes';
 import { requestRoutes } from './modules/requests/routes';
 import { viewingRoutes } from './modules/viewings/routes';
 import { webhookRoutes } from './modules/messages/webhooks';
@@ -59,6 +60,7 @@ export function createApp(services: Services) {
   app.route('/', consentRoutes);
   app.route('/', dealRoutes);
   app.route('/', commissionRoutes);
+  app.route('/', reportRoutes);
   app.route('/', requestRoutes);
   app.route('/', viewingRoutes);
   app.route('/', prospectRoutes);

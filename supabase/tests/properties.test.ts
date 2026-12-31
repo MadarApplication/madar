@@ -2759,6 +2759,247 @@ describe('requests, the acknowledgment and protection', () => {
           expect((await tab('collection')).ok).toBe(true);
           expect((await tab('all', hoda)).code).toBe('FORBIDDEN');
         });
+
+        describe('economics, the sales dashboard and incentive data (specification 1.3, D-12)', () => {
+          interface Economics extends Result {
+            revenue: string | null;
+            collected: string;
+            costTotal: string;
+            contribution: string | null;
+            costs: { id: string; reversal: boolean; canReverse: boolean }[];
+          }
+          interface Report extends Result {
+            mine: boolean;
+            people: { name: string; deals: number; open: number }[];
+            areas: { name: string | null; deals: number; requests: number }[];
+            totals: Record<'verified' | 'qualified' | 'viewings' | 'deals' | 'requests', number>;
+            money: Record<string, string | number> | null;
+            adverts: { spend: string | null; costPerDeal: string | null } | null;
+          }
+          const month = () => `${inDays(0).slice(0, 7)}-01`;
+          const lastDay = () => {
+            const [y, m] = month().split('-').map(Number);
+            return new Date(Date.UTC(y!, m, 0)).toISOString().slice(0, 10);
+          };
+          const report = (who: Caller, from = month(), to = lastDay()) =>
+            call<Report>(who, 'sales_report', from, to);
+          const economics = (deal_: string, who = sara) =>
+            call<Economics>(who, 'deal_economics', deal_);
+          const cost = (deal_: string, amount: string, who = sara, key = crypto.randomUUID()) =>
+            call(who, 'add_deal_cost', deal_, 'transport', amount, 'DEMO taxi', key);
+
+          it('adds up what a deal brings and what was spent, and corrects only by reversal', async () => {
+            const made = await sale();
+            await sign(made.deal);
+            expect((await economics(made.deal, hoda)).code).toBe('FORBIDDEN');
+            expect((await cost(made.deal, '100', hoda)).code).toBe('FORBIDDEN');
+            expect((await cost(made.deal, '0')).code).toBe('VALIDATION_FAILED');
+            expect(
+              (
+                await call(
+                  sara,
+                  'add_deal_cost',
+                  made.deal,
+                  'referrer',
+                  '1',
+                  null,
+                  crypto.randomUUID(),
+                )
+              ).code,
+            ).toBe('VALIDATION_FAILED');
+            const key = crypto.randomUUID();
+            expect(await cost(made.deal, '250000', sara, key)).toMatchObject({ ok: true });
+            expect(await cost(made.deal, '250000', sara, key)).toMatchObject({ ok: true });
+            // 625,000 pounds from each of two parties, less one taxi entered once.
+            const before = await economics(made.deal);
+            expect(before).toMatchObject({
+              revenue: '125000000',
+              costTotal: '250000',
+              contribution: '124750000',
+              collected: '0',
+            });
+            const id = before.costs[0]!.id;
+            const reverse = () => call(sara, 'reverse_deal_cost', id, 'DEMO typed twice');
+            expect(await reverse()).toMatchObject({ ok: true });
+            expect((await reverse()).code).toBe('ALREADY_REVERSED');
+            const after = await economics(made.deal);
+            expect(after).toMatchObject({ costTotal: '0', contribution: '125000000' });
+            expect(after.costs.map((c) => [c.reversal, c.canReverse])).toEqual([
+              [false, false],
+              [true, false],
+            ]);
+            await expect(db.admin(`delete from app.deal_costs`)).rejects.toThrow();
+          });
+
+          it('counts each thing once, for the person who did it, in Cairo time', async () => {
+            const made = await completed();
+            const all = await report(boss);
+            expect(all.mine).toBe(false);
+            expect(all.totals.deals).toBeGreaterThan(0);
+            const byArea = all.areas.reduce((sum, a) => sum + a.deals, 0);
+            expect(byArea).toBe(all.totals.deals);
+            expect(all.people.reduce((sum, p) => sum + p.deals, 0)).toBe(all.totals.deals);
+            // Handing a completed deal to someone else does not move the count.
+            const mine = (await report(sara)).totals.deals;
+            await db.admin(`update app.deals set owner_id = $2 where id = $1`, [
+              made.deal,
+              await staffId(noha),
+            ]);
+            expect((await report(sara)).totals.deals).toBe(mine);
+            // A salesperson sees their own, a coordinator no money at all.
+            expect((await report(sara)).mine).toBe(true);
+            expect((await report(sara)).people).toHaveLength(1);
+            expect((await report(hoda)).money).toBeNull();
+            expect((await report(hoda)).adverts).toBeNull();
+            // Ten minutes before midnight in Cairo belongs to that month, ten after to the next.
+            const before = (await report(boss, '2001-01-01', '2001-01-31')).totals.requests;
+            await db.admin(
+              `update app.leads set created_at = timestamp '2001-01-31 23:50' at time zone 'Africa/Cairo'
+             where id = $1`,
+              [made.lead],
+            );
+            expect((await report(boss, '2001-01-01', '2001-01-31')).totals.requests).toBe(
+              before + 1,
+            );
+            expect((await report(boss, '2001-02-01', '2001-02-28')).totals.requests).toBe(0);
+            // 00:10 on 1 February in Cairo is still January in UTC.
+            await db.admin(
+              `update app.leads set created_at = timestamp '2001-02-01 00:10' at time zone 'Africa/Cairo'
+               where id = $1`,
+              [made.lead],
+            );
+            expect((await report(boss, '2001-01-01', '2001-01-31')).totals.requests).toBe(before);
+            expect((await report(boss, '2001-02-01', '2001-02-28')).totals.requests).toBe(1);
+          });
+
+          it('counts a request as qualified from the first time it was, not from a refusal', async () => {
+            const made = await sale();
+            const total = async () => (await report(boss)).totals.qualified;
+            const before = await total();
+            const log = (result: string) =>
+              db.admin(
+                `insert into app.audit_log (actor_account_id, actor_roles, action, record_type, record_id,
+                 result, detail)
+               select account_id, '{sales}', 'lead.qualify', 'lead', $2, $3, '{}' from app.staff where id = $1`,
+                [who, made.lead, result],
+              );
+            const who = await staffId(sara);
+            await log('refused');
+            expect(await total()).toBe(before);
+            await log('ok');
+            await log('ok');
+            expect(await total()).toBe(before + 1);
+          });
+
+          it('shows collected money net of what went back, and adverts only from managers', async () => {
+            const made = await completed();
+            await approve(made.deal);
+            const collected = async () => Number((await report(boss)).money!.collectedGross);
+            const start = await collected();
+            await receipt(made.deal, '1000');
+            expect(await collected()).toBe(start + 1000);
+            await call(fin2, 'request_reversal', (await read_(made.deal)).receipts[0]!.id, 'DEMO');
+            await decide(made.deal, boss);
+            expect(await collected()).toBe(start);
+
+            const area = (await db.admin<{ id: string }>(`select id from app.areas limit 1`))[0]!
+              .id;
+            const spend = (who: Caller) => call(who, 'set_ad_spend', month(), area, '600000');
+            expect((await spend(sara)).code).toBe('FORBIDDEN');
+            expect((await spend(fin)).code).toBe('FORBIDDEN');
+            expect(await spend(boss)).toMatchObject({ ok: true });
+            const after = await report(boss);
+            expect(after.adverts!.spend).toBe('600000');
+            expect(after.adverts!.costPerDeal).toBe(
+              String(Math.round(600000 / after.totals.deals)),
+            );
+            // Not a whole month: no cost per deal.
+            expect((await report(boss, month(), month())).adverts).toBeNull();
+          });
+
+          it('D-12: hands finance the facts of each movement, with no share worked out', async () => {
+            const made = await completed();
+            await approve(made.deal);
+            await receipt(made.deal, '1000');
+            const data = (who: Caller) =>
+              call<Result & { money: Record<string, unknown>[] }>(who, 'incentive_data', month());
+            expect((await data(sara)).code).toBe('FORBIDDEN');
+            expect((await data(hoda)).code).toBe('FORBIDDEN');
+            const rows = (await data(fin)).money.filter((r) => r.amount === '1000');
+            expect(rows.length).toBeGreaterThan(0);
+            expect(Object.keys(rows[0]!).sort()).toEqual(
+              [
+                'addedBy',
+                'amount',
+                'capacity',
+                'closer',
+                'dealNo',
+                'kind',
+                'lineGross',
+                'lineNet',
+                'lineNo',
+                'lineVat',
+                'ownerConsentBy',
+                'paidOn',
+                'recordedOn',
+                'receiptNo',
+                'source',
+                'sourceStaff',
+              ].sort(),
+            );
+            // Who did what is as it was then, whatever changes afterwards (BR-74).
+            const [{ ref_no: dealNo }] = (await db.admin<{ ref_no: string }>(
+              `select ref_no from app.deals where id = $1`,
+              [made.deal],
+            )) as [{ ref_no: string }];
+            await db.admin(
+              `insert into app.agreement_events (agreement_id, kind, channel, staff_id)
+               select a.id, 'created', 'paper', $2 from app.agreements a
+               join app.deals d on d.property_id = a.property_id where d.id = $1`,
+              [made.deal, await staffId(sara)],
+            );
+            const facts = async () =>
+              (await data(fin)).money.find((r) => r.dealNo === dealNo && r.amount === '1000')!;
+            const before = await facts();
+            expect(before).toMatchObject({
+              closer: expect.any(String) as unknown,
+              sourceStaff: expect.any(String) as unknown,
+              ownerConsentBy: expect.any(String) as unknown,
+            });
+            const other = await staffId(noha);
+            await db.admin(`update app.deals set owner_id = $2 where id = $1`, [made.deal, other]);
+            await db.admin(
+              `update app.properties set source_staff_id = $2
+               where id = (select property_id from app.deals where id = $1)`,
+              [made.deal, other],
+            );
+            expect(await facts()).toMatchObject({
+              closer: before.closer,
+              sourceStaff: before.sourceStaff,
+              ownerConsentBy: before.ownerConsentBy,
+            });
+            // A reversal made now takes nothing out of the month the money arrived in.
+            await db.admin(`alter table app.receipts disable trigger all`);
+            await db.admin(
+              `update app.receipts set paid_on = '2001-01-15' where line_id in
+                 (select id from app.commission_lines where deal_id = $1)`,
+              [made.deal],
+            );
+            await db.admin(`alter table app.receipts enable trigger all`);
+            await call(fin2, 'request_reversal', (await read_(made.deal)).receipts[0]!.id, 'DEMO');
+            await decide(made.deal, boss);
+            const sum = async (of: string) =>
+              (await call<Result & { money: { amount: string }[] }>(fin, 'incentive_data', of))
+                .money;
+            expect((await sum('2001-01-01')).map((r) => r.amount)).toEqual(['1000']);
+            expect((await sum(month())).map((r) => r.amount)).toContain('-1000');
+            expect(
+              await db.admin(
+                `select count(*)::int > 0 as logged from app.audit_log where action = 'report.export'`,
+              ),
+            ).toEqual([{ logged: true }]);
+          });
+        });
       });
     });
 

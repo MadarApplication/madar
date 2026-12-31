@@ -50,7 +50,7 @@ export const ERRORS = {
   VAT_MISSING: { status: 409, message: 'نسبة الضريبة لسه متحددتش' },
   PRIOR_KNOWLEDGE_OPEN: { status: 409, message: 'فيه معرفة مسبقة مستنية قرار' },
   AMOUNT_OUT_OF_RANGE: { status: 422, message: 'المبلغ لازم يكون أكبر من صفر ومايزيدش عن المتبقي' },
-  ALREADY_REVERSED: { status: 409, message: 'الإيصال ده اتعكس قبل كده' },
+  ALREADY_REVERSED: { status: 409, message: 'القيد ده اتعكس قبل كده' },
   REQUEST_OPEN: { status: 409, message: 'فيه طلب عكس مستني قرار' },
   REQUEST_DECIDED: { status: 409, message: 'الطلب ده اتاخد فيه قرار خلاص' },
   COMPONENT_LOCKED: { status: 409, message: 'فيه جزء من العقار محجوز بصفقة' },

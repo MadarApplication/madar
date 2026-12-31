@@ -44,6 +44,7 @@ export const PERMISSIONS = [
   'staff.manage',
   'audit.read',
   'report.sales',
+  'report.ad_spend',
   'role.verify',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -104,6 +105,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Grants> = {
     'economics.write': 'all',
     'claim.open': 'all',
     'report.sales': 'all',
+    'report.ad_spend': 'all',
     'role.verify': 'all',
   },
   finance: {
@@ -136,6 +138,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Grants> = {
     'staff.manage': 'all',
     'audit.read': 'all',
     'report.sales': 'all',
+    'report.ad_spend': 'all',
     'role.verify': 'all',
   },
   data_collector: {
