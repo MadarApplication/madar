@@ -1037,6 +1037,37 @@ describe('requests, the acknowledgment and protection', () => {
     }
   });
 
+  it('gives each role its own blocks on the home screen, and lists protections', async () => {
+    const { slug } = await published();
+    const { data } = await ask(slug, { priorKnowledge: 'DEMO saw it before' });
+    const id = await leadOf(data.phone);
+    type Blocks = Result & Record<string, { total: number; items: { id: string }[] } | undefined>;
+    const home = (who: Caller) => call<Blocks>(who, 'home');
+    const keys = async (who: Caller) => Object.keys(await home(who)).sort();
+    expect(await keys(hoda)).toEqual(['ok', 'pendingAck', 'toSchedule', 'unassigned']);
+    expect(await keys(mona)).toEqual(['ok', 'open', 'overdue']);
+    expect(await keys(boss)).toEqual(['completions', 'map', 'ok', 'overdue', 'unassigned']);
+    expect(await keys(amr)).toEqual(['myProperties', 'ok']);
+    expect((await home(hoda)).pendingAck!.total).toBeGreaterThan(0);
+    // Without the second factor there is nothing.
+    expect((await home({ ...(hoda as Extract<Caller, { sub: string }>), aal: 'aal1' })).code).toBe(
+      'FORBIDDEN',
+    );
+
+    const list = (who: Caller) =>
+      call<Result & { total: number; protections: { leadId: string; claim: unknown }[] }>(
+        who,
+        'list_protections',
+        1,
+      );
+    const all = await list(boss);
+    expect(all.total).toBeGreaterThan(0);
+    // The one with a claim to decide is on top.
+    expect(all.protections[0]).toMatchObject({ claim: { state: 'pending' } });
+    expect(all.protections.map((p) => p.leadId)).toContain(id);
+    expect((await list(amr)).code).toBe('FORBIDDEN');
+  });
+
   it('keep client details from those who do not work on requests, and follow the stages', async () => {
     const { slug } = await published();
     const { data } = await ask(slug);

@@ -26,6 +26,8 @@ export const AUTHENTICATED_FUNCTIONS = [
   'api.schedule_viewing',
   'api.approve_line',
   'api.add_deal_cost',
+  'api.home',
+  'api.list_protections',
   'api.deal_economics',
   'api.incentive_data',
   'api.reverse_deal_cost',

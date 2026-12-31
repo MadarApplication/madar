@@ -5,8 +5,11 @@ import {
   dealChanged,
   dealCostRequest,
   dealEconomics,
+  home,
   incentiveData,
   incentiveQuery,
+  protectionPage,
+  protectionQuery,
   salesQuery,
   salesReport,
 } from '@madar/contracts';
@@ -22,6 +25,32 @@ const run = async (c: Context<AppContext>, fn: string, args: Record<string, unkn
   reply(c, dealChanged, await runAsUser<{ id: string }>(c, fn, args));
 
 export const reportRoutes = createRouter()
+  .openapi(
+    createRoute({
+      method: 'get',
+      path: '/home',
+      summary: 'What waits for this person, by their roles',
+      responses: responses(home, 'The blocks of their home screen'),
+    }),
+    async (c) => reply(c, home, await runAsUser<z.input<typeof home>>(c, 'home')),
+  )
+  .openapi(
+    createRoute({
+      method: 'get',
+      path: '/protections',
+      summary: 'Protections, those with a claim to decide first (BR-51)',
+      request: { query: protectionQuery },
+      responses: responses(protectionPage, 'One page'),
+    }),
+    async (c) =>
+      reply(
+        c,
+        protectionPage,
+        await runAsUser<z.input<typeof protectionPage>>(c, 'list_protections', {
+          p_page: c.req.valid('query').page,
+        }),
+      ),
+  )
   .openapi(
     createRoute({
       method: 'get',
