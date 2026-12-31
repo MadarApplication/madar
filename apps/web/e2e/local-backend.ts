@@ -254,7 +254,11 @@ export async function startLocalBackend(port: number): Promise<void> {
           { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 },
         ];
       case 'POST /factors/:id/verify':
-        if (!factor || body.code !== totp(factor.secret))
+        // Like the real service, one step either side: a code typed just before the step turns counts.
+        if (
+          !factor ||
+          ![-30_000, 0, 30_000].some((d) => body.code === totp(factor.secret, Date.now() + d))
+        )
           return [422, { error_code: 'mfa_verification_failed', msg: 'wrong' }];
         factor.status = 'verified';
         return [200, session({ sub: me!.id, aal: 'aal2' })];
