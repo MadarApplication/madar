@@ -109,6 +109,8 @@ test('windows ask before losing what was typed, and give the focus back @layout'
   await expectAccessible(page);
   await question.getByRole('button', { name: 'كمّل كتابة' }).click();
   await expect(form.getByLabel('الاسم')).toHaveValue('السادس من أكتوبر');
+  // Escape can arrive while nothing has the focus: the question has gone and not yet given it back.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Escape');
   await question.getByRole('button', { name: 'اقفل من غير حفظ' }).click();
   await expect(form).toBeHidden();

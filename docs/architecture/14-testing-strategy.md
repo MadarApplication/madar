@@ -138,3 +138,5 @@ Each runs 50 rounds with real parallel connections.
 ## 7. Release gate for R1
 
 All of T1–T24 except T15, S1–S11, CC-01–11, the R1 `AT` tests, a restore rehearsal, LCP under 2.5 s on simulated 4G, no serious axe findings, and an independent security review. Coverage percentage is reported but is not a gate; untested *rules* are.
+
+Where the measurable items stand after phase 5A ([35](35-phase-5a-report.md)): the restore rehearsal (`scripts/restore-rehearsal.sh`, database only) and LCP on simulated 4G (laboratory figure, server on the same machine) run in CI. The independent security review has not been done.
