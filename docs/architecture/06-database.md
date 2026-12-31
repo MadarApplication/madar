@@ -186,7 +186,7 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 | `commission_line_history` | — | I | Full previous values, cause, contract version |
 | `commission_events` | — | I | Line, kind, actor, document, `contract_version_id`, two BR-40 confirmations |
 | `receipts` | RC | I | Line, amount, date, method, proof, invoice no., `reverses_receipt_id` unique, reason, requested by, approved by |
-| `receipt_reversal_requests` | — | S | Receipt, amount copied from it, reason, requested by, state. Approval inserts the reversing `receipts` row |
+| `money_back_requests` | — | S | Receipt, amount copied from it, reason, requested by, state. Approval inserts the reversing `receipts` row |
 | `settlement_decisions` | — | I | Line or deal, decision, amount, reason, by (D-03) |
 | `deal_costs` | — | I | Kind, amount, entered by; correction by reversing row |
 | `completion_reports` | — | I | Property, reported by owner, details; may open a claim (BR-19) |
@@ -340,10 +340,10 @@ Each one: derive actor → check permission and `aal2` → lock → validate →
 | `create_deal` | Property, components in ID order | `COMPONENT_LOCKED`, `SALE_SCOPE_PARTIAL` |
 | `change_deal_stage`, `confirm_completion`, `cancel_deal` | Deal | `INVALID_TRANSITION`, `TWO_PERSON_RULE`, `HAS_ENTITLEMENT` |
 | `add_contract_version` | Deal, its lines | `VALUE_NOT_REVIEWED` |
-| `approve_line` | Deal, line | `PARTICIPANT`, `CONFIRMATIONS_MISSING`, `CONDITIONS_NOT_MET` |
+| `approve_line` | Deal, line | `TWO_PERSON_RULE`, `CONFIRMATIONS_MISSING`, `CONDITIONS_NOT_MET` |
 | `record_receipt` | Line | `STALE_CONTRACT_VERSION`, `AMOUNT_OUT_OF_RANGE` |
-| `request_receipt_reversal` | Receipt | `ALREADY_REVERSED`, `REQUEST_OPEN`. Writes a request only; the balance does not change |
-| `reverse_receipt` | Line, receipt, request | `SAME_PERSON`, `ALREADY_REVERSED`. Approves the request. The approver may be neither the requester nor the person who recorded the original receipt |
+| `request_reversal` | Receipt | `ALREADY_REVERSED`, `REQUEST_OPEN`. Writes a request only; the balance does not change |
+| `decide_money_back` | Line, receipt, request | `SAME_PERSON`, `ALREADY_REVERSED`. Decides the request. The approver may be neither the requester nor the person who recorded the original receipt |
 | `settle_line` | Deal, line | `TWO_PERSON_RULE`, `STALE_VERSION` (D-03) |
 | `recalculate_deal_lines` | Deal, lines | Internal only |
 

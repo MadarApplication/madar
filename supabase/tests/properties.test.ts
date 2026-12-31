@@ -2618,6 +2618,14 @@ describe('requests, the acknowledgment and protection', () => {
             gross: '85500000',
             collected: '1000',
           });
+          // Collecting a new amount dropped the approval, and says so.
+          expect(
+            await db.admin(
+              `select count(*)::int as n from app.commission_events where kind = 'dropped'
+                 and line_id = $1`,
+              [(await read_(made.deal)).id],
+            ),
+          ).toEqual([{ n: 1 }]);
           expect(await approve(made.deal)).toMatchObject({ ok: true });
           expect((await read_(made.deal)).state).toBe('partly_collected');
         });
@@ -2639,6 +2647,74 @@ describe('requests, the acknowledgment and protection', () => {
             state: 'collected',
             collected: '64125000',
           });
+          const events = () =>
+            db.admin<{ kind: string }>(
+              `select e.kind from app.commission_events e join app.commission_lines l on l.id = e.line_id
+               where l.deal_id = $1 order by e.id`,
+              [made.deal],
+            );
+          // The approval still stands after a refund.
+          expect((await events()).map((e) => e.kind)).toEqual(['approved']);
+        });
+
+        it('D-03: decides only on figures that are still current', async () => {
+          const made = await completed();
+          await approve(made.deal);
+          await receipt(made.deal, '1000');
+          await sign(made.deal, '4500000000');
+          const seen = await read_(made.deal, boss);
+          await sign(made.deal, '6000000000');
+          expect(
+            (
+              await call(
+                boss,
+                'settle_line',
+                seen.id,
+                seen.version,
+                'collect',
+                'DEMO decision',
+                crypto.randomUUID(),
+              )
+            ).code,
+          ).toBe('STALE_VERSION');
+        });
+
+        it('D-03: a waiting refund is not emptied by a reversal, asked before or after', async () => {
+          for (const order of ['before', 'after'] as const) {
+            const made = await completed();
+            await approve(made.deal);
+            await receipt(made.deal, '1000');
+            const paid = (await read_(made.deal)).receipts[0]!.id;
+            const ask_ = () => call(fin2, 'request_reversal', paid, 'DEMO wrong amount');
+            await sign(made.deal, '4500000000');
+            if (order === 'before') await ask_();
+            expect(await settle(made.deal, 'cancel')).toMatchObject({ ok: true });
+            if (order === 'after') await ask_();
+            const waiting = (await read_(made.deal)).requests;
+            const of = (kind: string) => waiting.find((r) => r.kind === kind)!.id;
+            const say = (id: string, ok: boolean) =>
+              call(boss, 'decide_money_back', id, ok, crypto.randomUUID());
+            // The refund was decided by top management, so finance carries it out.
+            expect((await say(of('reversal'), true)).code, order).toBe('AMOUNT_OUT_OF_RANGE');
+            expect(await say(of('reversal'), false)).toMatchObject({ ok: true });
+            expect(
+              await call(fin, 'decide_money_back', of('refund'), true, crypto.randomUUID()),
+            ).toMatchObject({ ok: true });
+            expect((await read_(made.deal)).collected).toBe('0');
+          }
+        });
+
+        it('keeps a proof of money from those who do not read commission', async () => {
+          const made = await completed();
+          await approve(made.deal);
+          await receipt(made.deal, '1000');
+          const [proof_] = await db.admin<{ document_id: string }>(
+            `select r.document_id from app.receipts r join app.commission_lines l on l.id = r.line_id
+             where l.deal_id = $1 and r.kind = 'receipt'`,
+            [made.deal],
+          );
+          expect((await call(hoda, 'open_document', proof_!.document_id)).code).toBe('NOT_FOUND');
+          expect((await call(fin, 'open_document', proof_!.document_id)).ok).toBe(true);
         });
 
         it('D-03: a cancelled line stays cancelled, and its money is given back', async () => {
@@ -2671,7 +2747,12 @@ describe('requests, the acknowledgment and protection', () => {
 
         it('lists the lines by what they wait for, to those who read commission', async () => {
           const tab = (name: string, who = fin) =>
-            call<Result & { total: number; lines: { state: string }[] }>(who, 'list_commissions', name, 1);
+            call<Result & { total: number; lines: { state: string }[] }>(
+              who,
+              'list_commissions',
+              name,
+              1,
+            );
           const waiting = await tab('approval');
           expect(waiting.total).toBeGreaterThan(0);
           expect(waiting.lines.every((l) => l.state === 'awaiting_approval')).toBe(true);

@@ -63,7 +63,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-53 | `commission_lines`<br>`policy_versions` | finance | `GET /commission-lines` | commission.read | ST-FINANCE | AT-53 | R1 |
 | BR-54 | `receipts` | finance: record_receipt | `POST /commission-lines/{id}/receipts` | receipt.record | ST-FINANCE | AT-54 | R1 |
 | BR-55 | `receipts`<br>`commission_lines` | finance: record_receipt | `POST /commission-lines/{id}/receipts` | receipt.record | ST-FINANCE | AT-55, T17, S11, CC-04, CC-09 | R1 |
-| BR-56 | `receipts`<br>`receipt_reversal_requests` | finance: reverse_receipt | `POST /receipts/{id}/reversals`<br>`POST /reversals/{id}/approve` | receipt.record; receipt.reverse_approve | ST-FINANCE | AT-56, S9, CC-07 | R1 |
+| BR-56 | `receipts`<br>`money_back_requests` | finance: decide_money_back | `POST /receipts/{id}/reversals`<br>`POST /money-back-requests/{id}/decision` | receipt.record; receipt.reverse_approve | ST-FINANCE | AT-56, S9, CC-07 | R1 |
 | BR-57 | `commission_lines`<br>`policy_versions` | finance: overdue job | `GET /finance/overdue` | commission.read | ST-FINANCE | AT-57 | R3 |
 | BR-58 | `listings`<br>`listing_status_events` | listings; deals: confirm_completion | `POST /listings/{id}/publish`<br>`POST /listings/{id}/pause`<br>`GET /public/listings/{slug}` | listing.publish; property.update | ST-PROPERTIES<br>PUB-LISTING | AT-58, T18 | R1 |
 | BR-59 | `scope_locks`<br>`contract_versions` | deals: lock release job | `POST /deals/{id}/early-termination` | deal.manage | ST-DEALS | AT-59 | R1 |

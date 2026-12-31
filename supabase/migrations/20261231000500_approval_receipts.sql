@@ -32,6 +32,8 @@ alter table app.commission_lines
   -- Receipts less reversals and refunds.
   add column collected_piastres bigint not null default 0 check (collected_piastres >= 0),
   add column needs_settlement boolean not null default false,
+  -- What the flag was raised against, so that a later change moves the version.
+  add column flagged_facts jsonb,
   -- What top management decided to keep the line against, so that it is not asked twice.
   add column kept_facts jsonb;
 create index commission_lines_approval on app.commission_lines (approval_id);
@@ -255,7 +257,7 @@ begin
     vat_piastres = line.vat_piastres, gross_piastres = line.gross_piastres, updated_at = now(),
     version = line.version, approval_id = line.approval_id,
     collected_piastres = line.collected_piastres, needs_settlement = line.needs_settlement,
-    kept_facts = line.kept_facts
+    kept_facts = line.kept_facts, flagged_facts = line.flagged_facts
     where id = line.id;
   insert into app.commission_line_history (line_id, cause, state, reason, rate, contract_version_id,
       net_piastres, vat_piastres, gross_piastres, staff_id)
@@ -311,8 +313,11 @@ begin
     -- D-03: a line with money on it is never recalculated. It waits for a decision.
     if was.collected_piastres > 0 then
       v_flag := v_changed and app.line_facts(line) is distinct from was.kept_facts;
-      if v_flag is distinct from was.needs_settlement then
+      -- A further change while it waits is saved too: nobody decides on figures they did not see.
+      if v_flag is distinct from was.needs_settlement
+          or v_flag and app.line_facts(line) is distinct from was.flagged_facts then
         was.needs_settlement := v_flag;
+        was.flagged_facts := case when v_flag then app.line_facts(line) end;
         perform app.save_line(was, p_cause);
       end if;
       continue;
@@ -370,6 +375,12 @@ begin
     if app.money_block('receipt.record', p_deal) is not null then return 'FORBIDDEN'; end if;
     return case when (select stage from app.deals where id = p_deal) <> 'completed'
       then 'INVALID_TRANSITION' end;
+  end if;
+  -- A proof of money is for those who read commission.
+  if p_deal is not null and p_kind = 'receipt_proof'
+      and not exists (select 1 from app.deals d
+        where d.id = p_deal and app.may_see_deal('commission.read', d)) then
+    return 'NOT_FOUND';
   end if;
   return app.document_gate_base(p_property, p_deal, p_lead, p_kind, p_write);
 end $$;
@@ -537,6 +548,14 @@ begin
   return jsonb_build_object('ok', true, 'id', l.deal_id);
 end $$;
 
+-- Money on the line that no refund is already waiting to give back.
+create function app.money_held(l app.commission_lines) returns bigint
+language sql stable set search_path = '' as $$
+  select l.collected_piastres - coalesce((select sum(q.amount_piastres)::bigint
+    from app.money_back_requests q
+    where q.line_id = l.id and q.settlement_id is not null and q.state = 'pending'), 0)
+$$;
+
 -- Why the caller may not agree to this money going back, or null.
 create function app.money_back_block(q app.money_back_requests) returns text
 language sql stable set search_path = '' as $$
@@ -568,7 +587,10 @@ begin
     when app.money_back_block(q) is not null then app.block_code(app.money_back_block(q))
     -- A refund carries out a decision already taken: it waits, it is not refused.
     when p_approve is null or (not p_approve and q.settlement_id is not null) then 'VALIDATION_FAILED'
-    when p_approve and q.amount_piastres > l.collected_piastres then 'AMOUNT_OUT_OF_RANGE' end;
+    -- A reversal leaves alone what a refund is already waiting to give back.
+    when p_approve and q.amount_piastres >
+      case when q.receipt_id is null then l.collected_piastres else app.money_held(l) end
+      then 'AMOUNT_OUT_OF_RANGE' end;
   if v_code is not null then
     return app.refuse(v_code, 'receipt.reverse_approve', 'money_back', p_request::text);
   end if;
@@ -594,14 +616,6 @@ begin
   insert into app.idempotency_keys values (authz.actor_id(), p_key, v_hash, v_result);
   return v_result;
 end $$;
-
--- Money on the line that no refund is already waiting to give back.
-create function app.money_held(l app.commission_lines) returns bigint
-language sql stable set search_path = '' as $$
-  select l.collected_piastres - coalesce((select sum(q.amount_piastres)::bigint
-    from app.money_back_requests q
-    where q.line_id = l.id and q.settlement_id is not null and q.state = 'pending'), 0)
-$$;
 
 create function app.settle_options(l app.commission_lines) returns text[]
 language plpgsql stable set search_path = '' as $$
@@ -658,13 +672,13 @@ begin
     l.state := 'cancelled';
     v_back := v_held;
   else
-    -- The amount changed, so the approval went with it (BR-43).
-    if l.approval_id is not null then perform app.drop_approval(l.approval_id); end if;
     t.id := l.id;
     t.version := l.version;
     t.collected_piastres := l.collected_piastres;
     t.kept_facts := null;
     if p_decision = 'collect' then
+      -- The amount changed, so the approval went with it (BR-43).
+      if l.approval_id is not null then perform app.drop_approval(l.approval_id); end if;
       t.approval_id := null;
     else
       -- What is left after the refund was already approved and received in full.
