@@ -912,6 +912,11 @@ async function askAndAnswer(browser: Browser, page: Page, href: string) {
   await expect(list.getByText('شركة تجربة')).toBeVisible();
   await expectAccessible(mona);
   await shot(mona, 'staff-inbox');
+  await mona.goto(`${STAFF}/`);
+  await expect(mona.getByRole('heading', { name: 'إقرارات مستنية' })).toBeVisible();
+  await expectAccessible(mona);
+  await shot(mona, 'home-coordinator');
+  await mona.goto(`${STAFF}/inbox`);
 
   await list
     .getByRole('row', { name: /عميل تجربة/ })
@@ -1438,6 +1443,24 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await shot(staff, 'staff-sales-money', 'التحويل');
   await shot(staff, 'staff-sales-adverts', 'مصاريف الإعلانات');
   await shot(staff, 'staff-sales-people', 'لكل موظف');
+  await staff.goto(`${STAFF}/`);
+  await expect(staff.getByRole('heading', { name: 'أرقام آخر 7 أيام' })).toBeVisible();
+  await expect(staff.getByRole('heading', { name: 'الطلبات المفتوحة فين' })).toBeVisible();
+  await expectAccessible(staff);
+  await shot(staff, 'home-manager');
+  await shot(staff, 'home-manager-map', 'الطلبات المفتوحة فين');
+  await staff.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'home-manager-phone');
+  await staff.setViewportSize({ width: 1280, height: 860 });
+  await staff.goto(`${STAFF}/protections`);
+  await expect(staff.getByRole('table', { name: 'الحماية' })).toContainText('سارية');
+  await expectAccessible(staff);
+  await shot(staff, 'protections');
+  await staff.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'protections-phone');
+  await staff.setViewportSize({ width: 1280, height: 860 });
   await staff.setViewportSize({ width: 390, height: 844 });
   await expectNoSidewaysScroll(staff);
   await shot(staff, 'staff-sales-phone');
@@ -1489,6 +1512,13 @@ async function collectCommission(
   await expect(finance.getByText('اتحصل جزء', { exact: true })).toBeVisible();
   await expectAccessible(finance);
   await shot(finance, 'staff-commission-collected', 'سطور العمولة');
+  // The finance home: what waits for approval and collection.
+  const dealPage = finance.url();
+  await finance.goto(`${STAFF}/`);
+  await expect(finance.getByRole('heading', { name: 'معتمدة ولسه ما اتحصلتش' })).toBeVisible();
+  await expectAccessible(finance);
+  await shot(finance, 'home-finance');
+  await finance.goto(dealPage);
   // Specification 1.3: what the deal brought and what it cost, entered by finance.
   await finance.getByLabel('نوع التكلفة').selectOption({ label: 'انتقالات' });
   const economics = finance.locator('section').filter({ hasText: 'المساهمة' });

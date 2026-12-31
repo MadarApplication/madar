@@ -19,13 +19,15 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardCheck, Clock, PencilLine, ShieldAlert, UserSearch } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useFailureText, useWords } from '../i18n/words';
 import { api, ApiFailure } from '../lib/api';
+import { HomeBlocks } from './home-blocks';
 import { HOLDS_PROPERTIES, usePropertyNames } from './property-view';
 import { useMe } from './staff-shell';
 import { emptyRoles, firstName, localPhone, useAreas, usePlaces, useRoleNames } from './staff-view';
 
-/** The daily work blocks arrive with their modules in Phase 2. Until then, only real data shows. */
+/** 12-ui-ux-architecture.md §4: what must I do now? A person with several roles gets them all. */
 export function StaffHome() {
   const me = useMe();
   const words = useWords();
@@ -38,15 +40,20 @@ export function StaffHome() {
       <PageHeader
         title={words.home.hello(firstName(me.name ?? ''))}
         description={formatDate(new Date(), lang, 'day')}
+        actions={
+          me.roles.includes('data_collector') && (
+            <Link className="font-medium text-accent-text underline" href="/collect">
+              {words.home.addProperty}
+            </Link>
+          )
+        }
       />
       <Columns>
-        <Panel title={words.home.waiting} flush>
-          {'staff.manage' in me.permissions || HOLDS_PROPERTIES.some((p) => p in me.permissions) ? (
-            <WaitingForYou />
-          ) : (
-            <EmptyState title={words.home.nothing}>{words.home.nothingYet}</EmptyState>
-          )}
-        </Panel>
+        <div className="flex min-w-0 flex-col gap-4">
+          {('staff.manage' in me.permissions ||
+            HOLDS_PROPERTIES.some((p) => p in me.permissions)) && <WaitingForYou />}
+          <HomeBlocks />
+        </div>
         <Panel title={words.home.yourWork}>
           <ul className="flex flex-col gap-3 pb-3">
             {me.roles.map((r) => (
@@ -72,11 +79,21 @@ export function StaffHome() {
 
 const SHOWN = 4;
 
+/** Roles whose home has blocks of its own. Beside those, an empty list here would mislead. */
+const HAS_BLOCKS = [
+  'sales',
+  'coordinator',
+  'finance',
+  'data_collector',
+  'sales_manager',
+  'executive',
+];
+
 function WaitingForYou() {
   const words = useWords();
   const roleNames = useRoleNames();
   const failureText = useFailureText();
-  const { permissions } = useMe();
+  const { permissions, roles } = useMe();
   const manages = 'staff.manage' in permissions;
   const holds = HOLDS_PROPERTIES.some((p) => p in permissions);
   const staff = useQuery({
@@ -89,22 +106,27 @@ function WaitingForYou() {
     queryFn: () => api('GET', `/properties?waiting=1&order=asc&size=${SHOWN}`, propertyPage),
     enabled: holds,
   });
+  const shell = (children: ReactNode) => (
+    <Panel title={words.home.waiting} flush>
+      {children}
+    </Panel>
+  );
   const failed = [staff, properties].find((q) => q.error instanceof ApiFailure);
   if (failed?.error instanceof ApiFailure) {
-    return (
+    return shell(
       <ErrorState
         message={failureText(failed.error)}
         requestId={failed.error.requestId}
         onRetry={() => void failed.refetch()}
-      />
+      />,
     );
   }
   if ((manages && !staff.data) || (holds && !properties.data)) {
-    return (
+    return shell(
       <Loading className="flex flex-col gap-3 px-4.5 pt-1 pb-4.5">
         <Skeleton className="h-11" />
         <Skeleton className="h-11" />
-      </Loading>
+      </Loading>,
     );
   }
 
@@ -114,9 +136,11 @@ function WaitingForYou() {
   const alone = active.filter((s) => s.roles.includes('executive')).length === 1;
   const vacant = manages ? emptyRoles(active) : [];
   if (reviews.total === 0 && !alone && waiting.length === 0 && vacant.length === 0) {
-    return <EmptyState title={words.home.nothing} />;
+    return roles.some((r) => HAS_BLOCKS.includes(r))
+      ? null
+      : shell(<EmptyState title={words.home.nothing} />);
   }
-  return (
+  return shell(
     <ActionList>
       {alone && (
         <li>
@@ -180,7 +204,7 @@ function WaitingForYou() {
           />
         </li>
       )}
-    </ActionList>
+    </ActionList>,
   );
 }
 

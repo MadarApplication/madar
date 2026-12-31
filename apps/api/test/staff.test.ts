@@ -247,6 +247,8 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /deals/{id}/confirm-completion': 'deal.confirm',
   'POST /deals/{id}/early-termination': 'deal.manage',
   'GET /commission-lines': 'commission.read',
+  'GET /home': 'self',
+  'GET /protections': 'lead.read',
   'GET /deals/{id}/economics': 'commission.read',
   'POST /deals/{id}/costs': 'economics.write',
   'POST /deal-costs/{id}/reversals': 'economics.write',
