@@ -42,7 +42,11 @@ export function useReturnFocus(fallback?: () => HTMLElement | null) {
             ? // The button is gone, because the action worked. The record it was in is still open.
               around.current.querySelector<HTMLElement>('h2')
             : fallback?.();
-      if (!target) return focusPageTitle();
+      if (!target) {
+        // Nothing to go back to. Another window may have just placed the focus: leave it there.
+        const lost = !document.activeElement || document.activeElement === document.body;
+        return lost ? focusPageTitle() : undefined;
+      }
       if (target.tagName === 'H2') target.tabIndex = -1;
       target.focus({ preventScroll: target.tagName === 'H2' });
     },
