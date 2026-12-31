@@ -1,5 +1,6 @@
 import { PERMISSIONS, ROLE_PERMISSIONS } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ANON_FUNCTIONS, AUTHENTICATED_FUNCTIONS } from './exposed';
 import { TestDatabase } from './harness';
 
 let db: TestDatabase;
@@ -16,6 +17,19 @@ describe('exposed surface', () => {
     expect(open).toEqual([]);
   });
 
+  it('never changes or empties a table that only takes new rows', async () => {
+    const rows = await db.admin<{ name: string }>(
+      `select c.relname as name from pg_trigger t join pg_class c on c.oid = t.tgrelid
+       where t.tgname in ('forbid_row_change', 'forbid_truncate') and t.tgenabled <> 'D'
+       group by c.relname having count(*) = 2 order by 1`,
+    );
+    const guarded = rows.map((r) => r.name);
+    for (const table of guarded) {
+      await expect(db.admin(`truncate app.${table} cascade`), table).rejects.toThrow();
+    }
+    expect(guarded).toMatchSnapshot();
+  });
+
   it('lets each role execute only the functions listed here', async () => {
     const rows = await db.admin<{ role: string; name: string }>(
       `select r.role, n.nspname || '.' || p.proname as name
@@ -25,126 +39,8 @@ describe('exposed surface', () => {
        order by 1, 2`,
     );
     const of = (role: string) => rows.filter((r) => r.role === role).map((r) => r.name);
-    expect(of('anon')).toEqual([
-      'api.content',
-      'api.listing_disclosure',
-      'api.public_counts',
-      'api.public_listing',
-      'api.public_listings',
-      'api.public_media',
-      'api.public_terms',
-    ]);
-    expect(of('authenticated').sort()).toEqual(
-      [
-        'api.add_scope',
-        'api.begin_document_upload',
-        'api.begin_listing_photo',
-        'api.begin_second_factor',
-        'api.change_staff_phone',
-        'api.complete_second_factor',
-        'api.confirm_listing',
-        'api.assign_lead',
-        'api.cancel_viewing',
-        'api.change_viewing',
-        'api.lead_viewings',
-        'api.list_viewings',
-        'api.record_attendance',
-        'api.schedule_viewing',
-        'api.approve_line',
-        'api.add_deal_cost',
-        'api.deal_economics',
-        'api.incentive_data',
-        'api.reverse_deal_cost',
-        'api.sales_report',
-        'api.set_ad_spend',
-        'api.decide_money_back',
-        'api.list_commissions',
-        'api.record_receipt',
-        'api.request_reversal',
-        'api.settle_line',
-        'api.close_lead',
-        'api.complete_acknowledgment',
-        'api.create_lead',
-        'api.decide_prior_knowledge',
-        'api.create_deal',
-        'api.end_deal',
-        'api.lead_deals',
-        'api.list_deals',
-        'api.move_deal_to_documentation',
-        'api.read_deal',
-        'api.record_agreement',
-        'api.add_contract_version',
-        'api.confirm_completion',
-        'api.end_lease_early',
-        'api.record_payment_proof',
-        'api.hand_over_work',
-        'api.lead_assignees',
-        'api.list_leads',
-        'api.listing_disclosure',
-        'api.public_terms',
-        'api.log_lead_activity',
-        'api.qualify_lead',
-        'api.read_lead',
-        'api.send_acknowledgment',
-        'api.add_thread',
-        'api.send_owner_consent',
-        'api.record_owner_answer',
-        'api.record_paper_agreement',
-        'api.end_agreement',
-        'api.send_representation',
-        'api.accept_broker_terms',
-        'api.withdraw_broker_terms',
-        'api.record_owner_check',
-        'api.property_consent',
-        'api.decide_prospect',
-        'api.draft_from_prospect',
-        'api.list_prospects',
-        'api.content',
-        'api.create_listing',
-        'api.create_property',
-        'api.create_staff',
-        'api.current_policy',
-        'api.deactivate_staff',
-        'api.decide_source_change',
-        'api.get_document',
-        'api.get_property',
-        'api.issue_policy_version',
-        'api.list_audit',
-        'api.list_notifications',
-        'api.list_properties',
-        'api.list_staff',
-        'api.listing_media_readable',
-        'api.me',
-        'api.open_document',
-        'api.pause_listing',
-        'api.property_listings',
-        'api.public_counts',
-        'api.public_listing',
-        'api.public_listings',
-        'api.public_media',
-        'api.publish_listing',
-        'api.read_notifications',
-        'api.remove_listing_photo',
-        'api.remove_scope',
-        'api.reopen_property',
-        'api.reopen_staff',
-        'api.request_source_change',
-        'api.reset_staff_authenticator',
-        'api.review_property',
-        'api.set_listing_price',
-        'api.set_property_parts',
-        'api.set_scope_price',
-        'api.submit_property',
-        'api.update_property',
-        'api.update_staff',
-        'authz.actor_id',
-        'authz.has_permission',
-        'authz.in_area',
-        'authz.is_aal2',
-        'authz.permission_scope',
-        'authz.staff_id',
-      ].sort(),
-    );
+    expect(of('anon')).toEqual(ANON_FUNCTIONS);
+    expect(of('authenticated').sort()).toEqual([...AUTHENTICATED_FUNCTIONS].sort());
   });
 
   it('pins the search path of every privileged function', async () => {

@@ -87,6 +87,8 @@ test('public pages render on the server, in Arabic, with a strict policy @layout
 });
 
 test('search engines get a sitemap and a record of the business', async ({ page, request }) => {
+  const pages = await request.get('/');
+  expect(pages.headers()['strict-transport-security']).toBe('max-age=31536000');
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.headers()['content-type']).toContain('xml');
   expect(await sitemap.text()).toContain('<loc>http://localhost:4300/legal/privacy</loc>');

@@ -1,7 +1,7 @@
 import type { AppContext, Services } from './context';
 import { ApiError } from './lib/api-error';
 import { createRouter } from './lib/openapi';
-import { requestContext, sameOrigin, surface } from './middleware/request';
+import { jsonLimit, requestContext, sameOrigin, surface } from './middleware/request';
 import { auditRoutes } from './modules/audit/routes';
 import { documentRoutes } from './modules/documents/routes';
 import { identityRoutes } from './modules/identity/routes';
@@ -48,7 +48,7 @@ export function createApp(services: Services) {
   );
   // Also before it: providers are no browsers. Each request proves itself with a signature.
   app.route('/', webhookRoutes);
-  app.use(surface, sameOrigin);
+  app.use(surface, sameOrigin, jsonLimit);
   app.route('/', identityRoutes);
   app.route('/', referenceRoutes);
   app.route('/', staffRoutes);

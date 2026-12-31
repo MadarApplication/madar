@@ -13,6 +13,7 @@ import {
   META_SECRET,
   newPhone,
   sql,
+  db,
 } from './real';
 
 /** On a real PostgreSQL: a viewing is asked for, answered on WhatsApp, and protected. */
@@ -164,6 +165,46 @@ it('protects a client who asks twice at once and then agrees (BR-13, BR-50)', as
     protection: { state: 'active' },
     acknowledgment: { method: 'whatsapp_reply' },
   });
+});
+
+it('CC-10: completes an acknowledgment while the job that lapses it runs', async () => {
+  for (let round = 0; round < 4; round += 1) {
+    const phone = newPhone();
+    const visitor = browser(PUBLIC);
+    const shown = await visitor.call<{ disclosure: Disclosure }>(
+      'GET',
+      `/public/listings/${slug}/disclosure`,
+    );
+    const asked = await visitor.call('POST', `/public/listings/${slug}/viewing-requests`, {
+      key: crypto.randomUUID(),
+      name: 'DEMO Client',
+      phone,
+      privacyVersionId,
+      disclosureHash: shown.data.disclosure.hash,
+      priorKnowledge: null,
+    });
+    expect(asked.status, logs.join('\n')).toBe(200);
+    // Its seven days are over, and nothing has noticed yet.
+    sql(`update app.protections p set provisional_until = now() - interval '1 minute'
+         from app.contacts c where c.id = p.contact_id and c.phone_e164 = '${phone}';`);
+    const page = await hoda.call<{ leads: { id: string; phone: string }[] }>('GET', '/leads');
+    const { id } = page.data.leads.find((l) => l.phone === phone)!;
+
+    const [done] = await Promise.all([
+      hoda.call('POST', `/leads/${id}/acknowledgment/complete`, {
+        method: 'paper',
+        note: 'DEMO signed paper',
+      }),
+      db.asService('sweep_protections'),
+    ]);
+    expect(done.status, logs.join('\n')).toBe(200);
+    // One live protection, active, whichever of the two came first.
+    sql(`do $$ begin
+      if (select string_agg(p.state, ',' order by p.state) from app.protections p
+          join app.contacts c on c.id = p.contact_id
+          where c.phone_e164 = '${phone}' and p.state in ('provisional', 'active')) is distinct from 'active'
+        then raise exception 'expected exactly one active protection'; end if; end $$;`);
+  }
 });
 
 it('records one attendance when the right code is sent twice at once (BR-18)', async () => {
