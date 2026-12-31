@@ -33,8 +33,8 @@ BR-01, BR-02 (staff are refused), BR-04. The choices the specification does not 
 |---|---|
 | Type check, lint, format, build, bundle limit | Pass |
 | Messaging, contracts, UI, database, web, API | 25, 36, 122, 229, 35, 94 pass |
-| Browser journey: request, paper, decision, result | Pass on this machine; all journeys run in CI |
-| Two decisions at once on a real Supabase | Runs in CI only |
+| Browser journey: request, paper, decision, result | Pass on this machine; all journeys pass in CI (PR #31) |
+| Two decisions at once on a real Supabase | Pass in CI (PR #31); exactly one decision is taken |
 
 ## 7. Known limitations
 
