@@ -36,6 +36,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 31 December 2026, before module 3.4:** D-17, as explained to the owner: while a claim of prior knowledge waits for a decision, **no line of that deal** can be approved, since accepting it cancels them all (D-84).
 
+**Approved on 31 December 2026, with module 3.4:** D-88 to D-94, each as built.
+
 **Approved on 30 December 2026, before module 3.3:** D-01 to D-05 as recommended, with these details as they were explained to the owner:
 - D-01: any permitted employee records a withdrawal; only top management voids a consent, with a written reason.
 - D-04: VAT is added on top of the commission and shown before the party agrees; half-up to one piastre; receipts count against the gross. The rate has no default and comes from the accountant. Until it is set, lines are calculated but cannot be approved.
@@ -120,13 +122,13 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-85** ✅ | Broker terms withdrawn after the deal: does the broker’s line survive? **Built: yes, as for an owner (BR-71).** There is no way to void broker terms. | Keep. | Before 3.4 |
 | **D-86** ✅ | VAT was not set when a deal was made: which applies? **Built: the first later policy that sets it.** Otherwise those deals could never be approved. | Keep; confirm with the accountant. | Before 3.4 |
 | **D-87** ✅ | An owner agrees only after the deal was made: is there an owner line? **Built: yes.** | Keep: the evidence exists. | Before 3.4 |
-| **D-88** | Top management approves or records money only when “there is no finance or finance took part” (BR-52). With several finance people, which counts? **Built: only when no finance person is free of the deal.** One who took part does not open the door while another did not. | Keep. | Before 3.5 |
-| **D-89** | How does money go back after a settlement? **Built: a refund record with its own amount**, made from the decision and carried out when a second person agrees. A receipt is still only reversed whole. A refund cannot be refused: the decision stands. | Keep; confirm the invoice side with the accountant. | Before 3.5 |
-| **D-90** | Does the amount set by “collect the difference” need a new approval? **Built: yes** (BR-43). “Refund the difference” needs none: the decision and the second person cover it. | Keep. | Before 3.5 |
-| **D-91** | May a finance person who took part in the deal record its receipts? **Built: yes.** They cannot approve, and a reversal is agreed by neither the recorder nor the requester. | Keep. | Before 3.5 |
-| **D-92** | BR-25 allows cancellation “by settlement decision”. **Built: the decision cancels lines; a completed deal is never cancelled**, and no other deal has an entitlement. | Keep. | Before 3.5 |
-| **D-93** | A new contract version on a line with money: **built: it always asks for a decision, even at the same value.** After “keep”, the line stays on the version it was approved on, and later receipts name that one, which AT-45 read strictly would refuse. | Keep. | Before 3.5 |
-| **D-94** | May a request to reverse a receipt be refused? **Built: yes**, by whoever could approve it. Without this a wrong request would block the receipt for ever. | Keep. | Before 3.5 |
+| **D-88** ✅ | Top management approves or records money only when “there is no finance or finance took part” (BR-52). With several finance people, which counts? **Built: only when no finance person is free of the deal.** One who took part does not open the door while another did not. | Keep. | Before 3.5 |
+| **D-89** ✅ | How does money go back after a settlement? **Built: a refund record with its own amount**, made from the decision and carried out when a second person agrees. A receipt is still only reversed whole. A refund cannot be refused: the decision stands. | Keep; confirm the invoice side with the accountant. | Before 3.5 |
+| **D-90** ✅ | Does the amount set by “collect the difference” need a new approval? **Built: yes** (BR-43). “Refund the difference” needs none: the decision and the second person cover it. | Keep. | Before 3.5 |
+| **D-91** ✅ | May a finance person who took part in the deal record its receipts? **Built: yes.** They cannot approve, and a reversal is agreed by neither the recorder nor the requester. | Keep. | Before 3.5 |
+| **D-92** ✅ | BR-25 allows cancellation “by settlement decision”. **Built: the decision cancels lines; a completed deal is never cancelled**, and no other deal has an entitlement. | Keep. | Before 3.5 |
+| **D-93** ✅ | A new contract version on a line with money: **built: it always asks for a decision, even at the same value.** After “keep”, the line stays on the version it was approved on, and later receipts name that one, which AT-45 read strictly would refuse. | Keep. | Before 3.5 |
+| **D-94** ✅ | May a request to reverse a receipt be refused? **Built: yes**, by whoever could approve it. Without this a wrong request would block the receipt for ever. | Keep. | Before 3.5 |
 
 ### Minimum people, not roles
 

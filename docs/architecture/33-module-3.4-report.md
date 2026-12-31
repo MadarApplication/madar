@@ -1,6 +1,6 @@
 # 33 — Module 3.4: Approval, receipts, reversal and settlement
 
-Built on 31 December 2026 on the branch `feat/3.4-approval-receipts`, on the development machine only. D-17 was approved before it started. **Awaiting the owner's approval.**
+Built on 31 December 2026 on the branch `feat/3.4-approval-receipts`, on the development machine only. D-17 was approved before it started. **Approved by the owner on 31 December 2026, with D-88 to D-94.**
 
 ## 1. Completed work
 
