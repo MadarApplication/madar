@@ -1,6 +1,6 @@
 # 36 — Companies and role verification (BR-01, BR-04)
 
-Built on 31 December 2026 on the branch `feat/5a-role-verification`, on the development machine and CI only. No hosted database was touched. Waiting for the owner's approval.
+Built on 31 December 2026 on the branch `feat/5a-role-verification`, on the development machine and CI only. No hosted database was touched. Approved by the owner on 31 December 2026, with D-103 to D-109.
 
 ## 1. Completed work
 
