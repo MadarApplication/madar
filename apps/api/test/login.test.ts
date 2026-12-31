@@ -253,6 +253,13 @@ describe('request protection (T-18)', () => {
     expect(reply).toMatchObject({ status: 403, code: 'ORIGIN_REJECTED' });
   });
 
+  it('refuses a JSON body far larger than any form', async () => {
+    const reply = await api
+      .browser(PUBLIC)
+      .call('POST', '/otp/send', { phone: '1'.repeat(200_000) });
+    expect(reply).toMatchObject({ status: 400, code: 'BAD_REQUEST' });
+  });
+
   it('serves no other hostname', async () => {
     expect(
       await api.browser('http://other.localhost:4300').call('GET', '/reference'),

@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`exposed surface > never changes or empties a table that only takes new rows 1`] = `
+[
+  "acknowledgments",
+  "agreement_events",
+  "attendance_records",
+  "audit_log",
+  "audit_seal_items",
+  "audit_seals",
+  "commission_events",
+  "commission_line_history",
+  "content_versions",
+  "contract_versions",
+  "deal_costs",
+  "deal_stage_events",
+  "document_scans",
+  "documented_agreements",
+  "documents",
+  "lead_activities",
+  "listing_status_events",
+  "message_events",
+  "otp_sends",
+  "owner_checks",
+  "policy_versions",
+  "privacy_consents",
+  "property_reviews",
+  "property_source_changes",
+  "prospect_events",
+  "receipts",
+  "settlement_decisions",
+]
+`;

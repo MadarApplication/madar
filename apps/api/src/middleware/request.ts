@@ -1,3 +1,4 @@
+import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
 import type { AppContext, Services } from '../context';
 import { ApiError } from '../lib/api-error';
@@ -48,3 +49,14 @@ export const sameOrigin = createMiddleware<AppContext>(async (c, next) => {
   }
   await next();
 });
+
+const smallBody = bodyLimit({
+  maxSize: 128 * 1024,
+  onError: () => {
+    throw new ApiError('BAD_REQUEST');
+  },
+});
+/** No form of ours comes near this. Files are sent as themselves and have their own limit. */
+export const jsonLimit = createMiddleware<AppContext>((c, next) =>
+  c.req.header('content-type')?.includes('json') ? smallBody(c, next) : next(),
+);

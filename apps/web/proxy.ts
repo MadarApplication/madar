@@ -23,6 +23,8 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.rewrite(target, { request: { headers } });
   response.headers.set('content-security-policy', policy);
+  // Only this hostname: what else lives under the domain is decided with deployment.
+  response.headers.set('strict-transport-security', 'max-age=31536000');
   response.headers.set('x-content-type-options', 'nosniff');
   response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
   response.headers.set('permissions-policy', 'camera=(self), geolocation=(self), microphone=()');
