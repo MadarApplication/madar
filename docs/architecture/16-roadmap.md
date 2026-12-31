@@ -54,7 +54,7 @@ Two changes from the prompt (D-19): messaging core moves from Phase 4 to Phase 2
 | 3.2 | Contract versions, completion. Approved: [report](31-module-3.2-report.md) | D-15 |
 | 3.3 | Commission engine. Approved: [report](32-module-3.3-report.md) | D-01, D-02, D-04, D-05 |
 | 3.4 | Approval, receipts, reversal, settlement. Approved: [report](33-module-3.4-report.md) | D-03, D-15, D-17 |
-| 3.5 | Economics, sales dashboard, incentive data export | D-12 |
+| 3.5 | Economics, sales dashboard, incentive data export | D-12. Built, awaiting approval: [report](34-module-3.5-report.md) |
 
 This phase carries the highest risk and gets the concurrency suite.
 

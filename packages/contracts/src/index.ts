@@ -17,3 +17,4 @@ export * from './reference';
 export * from './requests';
 export * from './staff';
 export * from './viewings';
+export * from './reports';

@@ -247,6 +247,12 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /deals/{id}/confirm-completion': 'deal.confirm',
   'POST /deals/{id}/early-termination': 'deal.manage',
   'GET /commission-lines': 'commission.read',
+  'GET /deals/{id}/economics': 'commission.read',
+  'POST /deals/{id}/costs': 'economics.write',
+  'POST /deal-costs/{id}/reversals': 'economics.write',
+  'GET /reports/sales': 'report.sales',
+  'PUT /reports/ad-spend': 'report.ad_spend',
+  'GET /reports/incentive-data': ['report.sales', 'commission.read'],
   'POST /commission-lines/{id}/approve': 'commission.approve',
   'POST /commission-lines/{id}/receipts': 'receipt.record',
   'POST /receipts/{id}/reversals': 'receipt.record',
@@ -366,6 +372,9 @@ const BODIES: Record<string, unknown> = {
     messageText: 'DEMO both sides agreed',
   },
   'POST /deals': { agreementId: NOBODY },
+  'POST /deals/{id}/costs': { kind: 'other', amount: '1', note: null },
+  'POST /deal-costs/{id}/reversals': { reason: 'DEMO reason' },
+  'PUT /reports/ad-spend': { month: '2026-01-01', areaId: NOBODY, amount: '1' },
   'POST /commission-lines/{id}/approve': {
     version: 1,
     contractVersionId: NOBODY,
@@ -470,7 +479,11 @@ describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
             ? '?from=2030-01-01'
             : endpoint === 'GET /prospects'
               ? '?kind=referral'
-              : '';
+              : endpoint === 'GET /reports/sales'
+                ? '?from=2030-01-01&to=2030-01-31'
+                : endpoint === 'GET /reports/incentive-data'
+                  ? '?month=2030-01-01'
+                  : '';
       const target = path.replaceAll(/\{\w+\}/g, NOBODY) + query;
       const body =
         endpoint === 'POST /properties' || endpoint === 'POST /threads'
@@ -479,7 +492,12 @@ describe('every endpoint with every role (07-rbac-matrix.md §4)', () => {
       const key = { 'idempotency-key': NOBODY };
       for (const [role, browser] of browsers) {
         const { code } = await browser.call(method, target, body, key);
-        const allowed = [access].flat().some((p) => p in ROLE_PERMISSIONS[role]);
+        const held: Partial<Record<string, string>> = ROLE_PERMISSIONS[role];
+        // D-12: the export is of everyone, so both permissions are needed, over everything.
+        const allowed =
+          endpoint === 'GET /reports/incentive-data'
+            ? [access].flat().every((p) => held[p] === 'all')
+            : [access].flat().some((p) => p in held);
         if (allowed === (code === 'FORBIDDEN')) wrong.push(`${role} ${endpoint}: ${code}`);
       }
       const stranger = await api.browser(STAFF).call(method, target, body, key);

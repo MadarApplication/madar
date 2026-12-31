@@ -38,6 +38,8 @@ The spec says building does not stop on open items: each is built with its defau
 
 **Approved on 31 December 2026, with module 3.4:** D-88 to D-94, each as built.
 
+**Approved on 31 December 2026, before module 3.5:** D-12 as recommended: the data is recorded and exported monthly. No incentive is calculated, and no “external broker share” exists (BR-06).
+
 **Approved on 30 December 2026, before module 3.3:** D-01 to D-05 as recommended, with these details as they were explained to the owner:
 - D-01: any permitted employee records a withdrawal; only top management voids a consent, with a written reason.
 - D-04: VAT is added on top of the commission and shown before the party agrees; half-up to one piastre; receipts count against the gross. The rate has no default and comes from the accountant. Until it is set, lines are calculated but cannot be approved.
@@ -55,7 +57,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-09** ✅ | May "leave a request" be saved before the phone is verified? (C-12) | Yes, marked unverified, so no lead is lost. | Phase 2 |
 | **D-10** ✅ | Approve the appendix proposals and small gaps as one package: C-13, C-19, C-20, C-21, C-25, C-36, C-42, C-45, C-53, C-54. | Approve all. | Phase 1 |
 | **D-11** ✅ | Staff login: mobile code + authenticator app, on a **work number that has no customer account**? (C-14) | Yes. One phone maps to one login identity, and BR-02 demands separation. | Phase 1 |
-| **D-12** | Team incentives (C-22, 23, 24). | R1 records the data only and exports a monthly report. Fix the "broker share" wording first. | Phase 3 |
+| **D-12** ✅ | Team incentives (C-22, 23, 24). | R1 records the data only and exports a monthly report. Fix the "broker share" wording first. | Phase 3 |
 | **D-13** | Please supply prototype **v1.6**. (C-26) | Needed for the collector and owner consent screens. | Phase 2 |
 | **D-14** | May a qualified client see the exact address in the system, and how precise is the public area? (C-27, C-32) | Address never shown in the system; the coordinator shares a public meeting point. Public area stops at district, no street. | Phase 2 |
 | **D-15** | Who counts as a participant, who may confirm completion, and is there enough staff? (C-37, 38, 46) | Also exclude the person who reviewed the contract value and anyone credited as source or closer. Staffing below. | Phase 3 |
@@ -129,6 +131,13 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-92** ✅ | BR-25 allows cancellation “by settlement decision”. **Built: the decision cancels lines; a completed deal is never cancelled**, and no other deal has an entitlement. | Keep. | Before 3.5 |
 | **D-93** ✅ | A new contract version on a line with money: **built: it always asks for a decision, even at the same value.** After “keep”, the line stays on the version it was approved on, and later receipts name that one, which AT-45 read strictly would refuse. | Keep. | Before 3.5 |
 | **D-94** ✅ | May a request to reverse a receipt be refused? **Built: yes**, by whoever could approve it. Without this a wrong request would block the receipt for ever. | Keep. | Before 3.5 |
+| **D-95** | Who may download the incentive data? **Built: whoever reads both the sales report and commission over everything** (sales manager, finance, top management). Each download is written to the audit log. | Keep. | Before approving 3.5 |
+| **D-96** | Who types advert spend? The specification says nothing about finance. **Built: the sales manager and top management only.** | Keep, or add finance. | Before approving 3.5 |
+| **D-97** | Does correcting a deal cost need a second person? **Built: no.** Nothing is edited: a reversing row with a reason, by anyone who may enter costs. | Keep: it moves no money. | Before approving 3.5 |
+| **D-98** | Whom does a figure count for? **Built:** verified → who added the property; qualified → who qualified it first; viewing → who recorded attendance; deal → who ran it when it completed; request → who holds it now. | Keep. | Before approving 3.5 |
+| **D-99** | What is “the week” of the four weekly numbers? **Built: the last 7 days of Cairo, ending today**, beside whole months. | Keep, or Saturday to Friday. | Before approving 3.5 |
+| **D-100** | Does a property verified a second time (after being reopened) count again? **Built: no, only the first time.** Same for a request qualified twice. | Keep. | Before approving 3.5 |
+| **D-101** | Kinds of deal cost: the specification names adverts and transport and “staff incentive”. **Built: those three and “other”**; no kind pays a broker or referrer. | Keep. | Before approving 3.5 |
 
 ### Minimum people, not roles
 

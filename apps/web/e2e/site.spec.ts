@@ -1416,6 +1416,23 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await second.context().close();
   await collectCommission(browser, file, today);
 
+  // The manager's dashboard, with the adverts that only managers type in.
+  await staff.goto(`${STAFF}/sales`);
+  const adverts = staff.locator('section').filter({ hasText: 'مصاريف الإعلانات' }).last();
+  await adverts.getByLabel('المبلغ بالجنيه').fill('15,000');
+  await adverts.getByRole('button', { name: 'احفظ' }).click();
+  await expect(adverts.getByText('15,000')).toBeVisible();
+  await expectAccessible(staff);
+  await staff.locator('main').evaluate((main) => main.scrollTo(0, 0));
+  await shot(staff, 'staff-sales');
+  await shot(staff, 'staff-sales-money', 'التحويل');
+  await shot(staff, 'staff-sales-adverts', 'مصاريف الإعلانات');
+  await shot(staff, 'staff-sales-people', 'لكل موظف');
+  await staff.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(staff);
+  await shot(staff, 'staff-sales-phone');
+  await staff.setViewportSize({ width: 1280, height: 860 });
+
   await staff.goto(`${STAFF}/properties/${DEMO_VERIFIED}`);
   await expect(staff.getByText('اتباع', { exact: true }).first()).toBeVisible();
   await expect(staff.getByRole('button', { name: 'انشر', exact: true })).toBeHidden();
@@ -1462,6 +1479,26 @@ async function collectCommission(
   await expect(finance.getByText('اتحصل جزء', { exact: true })).toBeVisible();
   await expectAccessible(finance);
   await shot(finance, 'staff-commission-collected', 'سطور العمولة');
+  // Specification 1.3: what the deal brought and what it cost, entered by finance.
+  await finance.getByLabel('نوع التكلفة').selectOption({ label: 'انتقالات' });
+  const economics = finance.locator('section').filter({ hasText: 'المساهمة' });
+  await economics.getByLabel('قيمة التكلفة (جنيه)').fill('2,500');
+  await economics.getByLabel('ملاحظة').fill('تاكسي تجريبي');
+  await economics.getByRole('button', { name: 'ضيف تكلفة' }).click();
+  await expect(economics.getByText('تاكسي تجريبي')).toBeVisible();
+  await expectAccessible(finance);
+  await shot(finance, 'staff-deal-economics', 'اقتصاديات الصفقة');
+  // D-12: the facts for incentives leave as a file, and finance enters no advert spend.
+  await finance.goto(`${STAFF}/sales`);
+  await expect(finance.getByRole('table', { name: 'لكل موظف' })).toBeVisible();
+  await expect(finance.getByRole('button', { name: 'احفظ' })).toHaveCount(0);
+  const download = finance.waitForEvent('download');
+  await finance.getByRole('button', { name: 'نزّل حركة التحصيل' }).click();
+  const chunks = await (await download).createReadStream();
+  let csv = '';
+  for await (const chunk of chunks) csv += String(chunk);
+  expect(csv.startsWith('\uFEFF"تاريخ الدفع"')).toBe(true);
+  expect(csv).toContain('"500000"');
   await finance.setViewportSize({ width: 390, height: 844 });
   await expectNoSidewaysScroll(finance);
   expect(problems).toEqual([]);

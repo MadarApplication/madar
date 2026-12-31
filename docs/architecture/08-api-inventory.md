@@ -153,8 +153,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /deals/{id}/not-completed` | `deal.manage` | R1, built in 3.1 | |
 | `POST /deals/{id}/cancel` | `deal.manage` | R1 **I**, built in 3.1 | |
 | `POST /deals/{id}/early-termination` | `deal.manage` | R1 | Releases a rent lock |
-| `GET /deals/{id}/economics` | `commission.read` | R1 | |
-| `POST /deals/{id}/costs` | `economics.write` | R1 | |
+| `GET /deals/{id}/economics` | `commission.read` | R1, built in 3.5 | |
+| `POST /deals/{id}/costs` | `economics.write` | R1 **I**, built in 3.5 | |
+| `POST /deal-costs/{id}/reversals` | `economics.write` | R1, built in 3.5 | A reversing row with its reason |
 | `GET /commission-lines` | `commission.read` | R1, built in 3.4 | By tab: approval, collection, settlement, money going back |
 | `GET /commission-lines/{id}/history` | `commission.read` | Not built | The history is part of `GET /deals/{id}` |
 | `POST /commission-lines/{id}/approve` | `commission.approve` | R1 **I** | Two confirmations + version ID |
@@ -179,8 +180,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /webhooks/whatsapp` | Meta challenge | R1 | 404 while the provider is not in use |
 | `POST /webhooks/whatsapp` | HMAC signature | R1 | Up to 3 MB. Stores and answers 200 |
 | `POST /webhooks/resend` | Svix signature, 5 minutes | R1 | Replaces `/webhooks/sms` (D-43) |
-| `GET /reports/sales` | `report.sales` | R1 | |
-| `PUT /reports/ad-spend` | `report.sales` | R1 | Managers only |
+| `GET /reports/sales` | `report.sales` | R1, built in 3.5 | Own work only for coordinator and sales; money only with `commission.read` |
+| `PUT /reports/ad-spend` | `report.ad_spend` | R1, built in 3.5 | Managers only |
+| `GET /reports/incentive-data` | `report.sales` and `commission.read`, both over everything | R1, built in 3.5 | D-12: facts only; audited |
 | `GET /audit` | `audit.read` | R1 | No write or delete exists. Newest first, up to 100 at a time, with filters |
 | `GET /notifications` | self | R1 | Newest first, with the number of unread ones |
 | `POST /notifications/read` | self | R1 | Added in 2.4. Up to one notice, so later ones stay unread |

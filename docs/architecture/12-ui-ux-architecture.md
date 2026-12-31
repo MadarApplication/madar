@@ -83,9 +83,9 @@ Moving between pages does not load the site again. The state of a list lives in 
 | Qualified requests | Leads whose first qualification falls in the period | `audit_log`, `leads` |
 | Viewings | Attendance recorded | `attendance_records` |
 | Deals | Moved to completed in the period | `deal_stage_events` |
-| Expected commission | Net of lines in expected or awaiting approval | `commission_lines` |
+| Expected commission | Net of lines in expected or awaiting approval with nothing collected; those with money are counted apart | `commission_lines` |
 | Approved, uncollected | Remaining on due and partly collected lines | `commission_lines` |
-| Collected | Receipts minus reversals, by receipt date | `receipts` |
+| Collected | Receipts minus reversals and refunds, by the date of each movement | `receipts` |
 | Conversion | Completed deals ÷ requests, both in the selected period, as the spec defines. Proposed second figure: by month of request (C-54) | `leads`, `deals` |
 | Days to close | Average from request to completion. Proposed addition: median (C-54) | `leads`, `deal_stage_events` |
 | Cost per deal | Entered advert spend ÷ completed deals; "—" when zero deals | `ad_spend`, `deals` |

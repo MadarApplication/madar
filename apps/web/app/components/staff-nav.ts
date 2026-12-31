@@ -39,7 +39,7 @@ export const NAV: NavGroup[] = [
       { label: 'home', icon: House, needs: [], href: '/' },
       { label: 'inbox', icon: Inbox, needs: ['lead.read'], href: '/inbox' },
       { label: 'viewings', icon: CalendarCheck, needs: ['viewing.schedule'], href: '/viewings' },
-      { label: 'sales', icon: ChartNoAxesColumn, needs: ['report.sales'] },
+      { label: 'sales', icon: ChartNoAxesColumn, needs: ['report.sales'], href: '/sales' },
     ],
   },
   {
