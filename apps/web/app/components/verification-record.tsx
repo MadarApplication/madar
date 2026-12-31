@@ -101,7 +101,9 @@ function Record({ record: r }: { record: VerificationView }) {
           <div className="pb-2">
             <KeyValues
               items={[
-                { label: words.phone, value: <Ltr>{r.phone.replace('+20', '0')}</Ltr> },
+                ...(r.phone
+                  ? [{ label: words.phone, value: <Ltr>{r.phone.replace('+20', '0')}</Ltr> }]
+                  : []),
                 { label: words.requestedAt, value: <DateText value={r.requestedAt} as="date" /> },
                 ...(r.registrationNo
                   ? [{ label: words.registrationNo, value: <Ltr>{r.registrationNo}</Ltr> }]

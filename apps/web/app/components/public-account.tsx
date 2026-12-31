@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { api, ApiFailure } from '../lib/api';
 import { requestResolver } from './form-parts';
 import { LoginFlow } from './login-flow';
+import { MyData } from './public-privacy';
 
 /** The public site is in Arabic only (D-31). */
 const ROLES = { broker: 'سمسار مقيّد', referrer: 'مُرشِّح' };
@@ -56,7 +57,8 @@ export function Account() {
     queryFn: () => api('GET', '/me/account', myAccount),
   });
   const code = error instanceof ApiFailure ? error.code : null;
-  if (code === 'UNAUTHENTICATED' || code === 'SESSION_EXPIRED') {
+  // A closed account, for example one that was anonymised, is refused until the person logs in anew.
+  if (code === 'UNAUTHENTICATED' || code === 'SESSION_EXPIRED' || code === 'FORBIDDEN') {
     return <LoginFlow site="public" afterLogin="/account" />;
   }
   if (error) {
@@ -125,6 +127,7 @@ function Records({ account }: { account: MyAccount }) {
       )}
       <RoleForm />
       <CompanyForm />
+      <MyData />
     </div>
   );
 }

@@ -113,6 +113,8 @@ erDiagram
 | `account_roles` | — | S | unique (`account_id`, `role`): seeker, owner, broker, referrer; `verification_status`. Trigger: only on `kind=external` |
 | `verification_requests` | VR | I | What a person asked for (broker, referrer, company) and typed. Built after 5A in place of `role_verifications` |
 | `verification_decisions` | — | I | One per request: verdict, reason, broker registration expiry, reviewer |
+| `privacy_requests` | PR | I | A customer asked for their data to be anonymised |
+| `privacy_decisions` | — | I | One per request: erased or refused, with counts only |
 | `companies` | CO | S | Name, commercial register no. unique, tax card, as first given. The verification state belongs to each request |
 | `company_members` | — | S | unique (`account_id`, `company_id`, `capacity`) |
 | `staff` | STF | S | `account_id` unique, `active`, `deactivated_at`, `version` |
@@ -372,6 +374,8 @@ Lock order is always property → deal → line → receipt, which prevents dead
 ## 8. Deletion and retention
 
 No hard deletion of ACK, attendance, documents, audit, lines or receipts (spec, technical rules). A refusal erases the owner of a referral or advert at once (BR-65). Nothing erases one that nobody closes: no period is set (L-03). Login codes are removed after 24 hours. An attendance code is deleted when its viewing is attended or cancelled, so a past viewing that nobody closes keeps its code; send counters after the lawyer-approved period. Replies and recipients of messages are personal data and have no period yet: L-03. Other periods depend on L-03 too.
+
+On a customer’s request, `privacy_decisions` records an erasure that anonymises the contact and the mutable copies (names on requests and properties, message recipients and replies, codes) and disables the account. Insert-only rows and evidence keep what they hold (D-113).
 
 ## 9. Indexes beyond keys
 

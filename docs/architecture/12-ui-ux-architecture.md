@@ -75,6 +75,8 @@ Moving between pages does not load the site again. The state of a list lives in 
 | Manager | What waits for their decision: second reviews, completions to confirm, unassigned and late requests | Four weekly numbers per area and person, the request map, money |
 | Collector | Add a property | Own items and consent state |
 
+Erasure requests have their own screens, `/data-requests`, for `privacy.manage`; a customer asks from their account page.
+
 Verification (BR-04) has its own screens, `/verifications`, for whoever holds `role.verify`, and not inside staff management, which needs `staff.manage`. A customer sees their roles and companies on the public `/account` page.
 
 Built in 5A, with these differences: top management sees the manager's blocks; weekly numbers are totals, and the split by area and person stays on the sales page; a pending acknowledgement shows the date it lapses, not the days left.

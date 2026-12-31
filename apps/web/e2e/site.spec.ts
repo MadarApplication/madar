@@ -845,11 +845,11 @@ test('a property goes from the field to verified through three people', async ({
   await expect(page.getByText('العقار ده مش متاح ليك')).toBeVisible();
   expect([...problems, ...hers, ...his].filter((p) => !/40[134]/.test(p))).toEqual([]);
 
-  await aRoleIsVerified(browser, dina);
+  await aRoleIsVerified(browser, dina, maged);
 });
 
 /** BR-01, BR-04: a customer asks, a reviewer reads the paper and decides, the customer sees it. */
-async function aRoleIsVerified(browser: Browser, dina: Page) {
+async function aRoleIsVerified(browser: Browser, dina: Page, maged: Page) {
   const customer = await (await browser.newContext()).newPage();
   const problems = watchConsole(customer);
   await customer.goto('/account');
@@ -899,9 +899,53 @@ async function aRoleIsVerified(browser: Browser, dina: Page) {
   await customer.setViewportSize({ width: 390, height: 844 });
   await expectNoSidewaysScroll(customer);
   await shot(customer, 'account-phone');
+  await customer.setViewportSize({ width: 1280, height: 860 });
+  await theyAskToBeForgotten(customer, dina, maged);
   // The refused calls before signing in are expected.
   expect(problems.filter((p) => !/40[134]/.test(p))).toEqual([]);
   await customer.context().close();
+}
+
+/** The same customer takes a copy, asks to be anonymised, and top management decides. */
+async function theyAskToBeForgotten(customer: Page, dina: Page, maged: Page) {
+  const download = customer.waitForEvent('download');
+  await customer.getByRole('button', { name: 'نزّل بياناتي' }).click();
+  expect((await download).suggestedFilename()).toBe('madar-my-data.json');
+  await customer.getByRole('button', { name: 'اطلب مسح بياناتي' }).click();
+  const asking = customer.getByRole('dialog', { name: 'تطلب مسح بياناتك؟' });
+  await expectAccessible(customer);
+  await asking.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(customer.getByText('طلب المسح مستني المراجعة')).toBeVisible();
+  await customer.getByRole('heading', { name: 'بياناتي' }).scrollIntoViewIfNeeded();
+  await shot(customer, 'my-data');
+
+  await maged.goto(`${STAFF}/data-requests`);
+  const requests = maged.getByRole('table', { name: 'طلبات مسح البيانات' });
+  await expect(requests.getByRole('row')).toHaveCount(2);
+  await expectAccessible(maged);
+  await requests.getByRole('link').first().click();
+  await expect(maged.getByText('فيه طلب توثيق مستني')).toBeVisible();
+  await expect(maged.getByRole('button', { name: 'امسح البيانات' })).toHaveCount(0);
+  await shot(maged, 'data-request-blocked');
+
+  // The reviewer closes what was open.
+  await dina.goto(`${STAFF}/verifications`);
+  await dina.getByRole('link', { name: /شركة الحديد/ }).click();
+  await dina.getByLabel('سبب الرفض').fill('طلب تجريبي');
+  await dina.getByRole('button', { name: 'ارفض' }).click();
+  await expect(dina.getByText('مين قرّر')).toBeVisible();
+
+  await maged.reload();
+  await expect(maged.getByRole('heading', { name: 'هيفضل زي ما هو' })).toBeVisible();
+  await expectAccessible(maged);
+  await shot(maged, 'data-request');
+  await maged.getByRole('button', { name: 'امسح البيانات' }).click();
+  await maged.getByRole('button', { name: 'أيوه، امسح' }).click();
+  await expect(maged.getByText('مين قرّر')).toBeVisible();
+  await expect(maged.getByRole('heading', { name: 'بيانات ممسوحة' })).toBeVisible();
+
+  await customer.reload();
+  await expect(customer.getByLabel('رقم الموبايل')).toBeVisible();
 }
 
 /** Saved only when the report needs its pictures: SHOTS is the folder for them. */

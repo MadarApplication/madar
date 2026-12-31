@@ -43,7 +43,7 @@ BR-01, BR-02 (staff are refused), BR-04. The choices the specification does not 
 - Nothing yet depends on a verified role or a company, because the portals are R2.
 - A deal party cannot be a company, and protection stays per phone (D-16).
 - A reviewer cannot withdraw an approval, and a broker cannot renew until the registration has ended.
-- National ID scans are stored and nothing anonymises them yet.
+- National ID scans are stored. Erasing a person keeps them (see [37](37-privacy-report.md)).
 
 ## 8. Remaining work
 

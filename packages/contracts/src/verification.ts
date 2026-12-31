@@ -83,7 +83,8 @@ export const verificationView = z.object({
   refNo: z.string(),
   subject: z.enum(VERIFICATION_SUBJECTS),
   name: z.string(),
-  phone: z.string(),
+  /** Null once the person was anonymised. */
+  phone: z.string().nullable(),
   registrationNo: z.string().nullable(),
   requestedAt: z.iso.datetime({ offset: true }),
   state,

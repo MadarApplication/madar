@@ -46,6 +46,7 @@ export const PERMISSIONS = [
   'report.sales',
   'report.ad_spend',
   'role.verify',
+  'privacy.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -140,6 +141,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Grants> = {
     'report.sales': 'all',
     'report.ad_spend': 'all',
     'role.verify': 'all',
+    'privacy.manage': 'all',
   },
   data_collector: {
     'property.create': 'area',

@@ -9,11 +9,12 @@ import {
   Handshake,
   House,
   Inbox,
-  type LucideIcon,
   MapPinPlus,
   ScrollText,
   ShieldCheck,
+  UserX,
   UsersRound,
+  type LucideIcon,
 } from 'lucide-react';
 import type { Words } from '../i18n/ar';
 
@@ -73,6 +74,7 @@ export const NAV: NavGroup[] = [
     title: 'admin',
     items: [
       { label: 'verifications', icon: BadgeCheck, needs: ['role.verify'], href: '/verifications' },
+      { label: 'dataRequests', icon: UserX, needs: ['privacy.manage'], href: '/data-requests' },
       { label: 'staff', icon: UsersRound, needs: ['staff.manage'], href: '/staff' },
       { label: 'audit', icon: ScrollText, needs: ['audit.read'], href: '/audit' },
     ],
