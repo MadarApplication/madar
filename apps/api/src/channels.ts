@@ -27,6 +27,9 @@ export function onlyTo(allowed: readonly string[], channel: MessageChannel): Mes
 export function channelsOf(env: WorkerEnv, print: (line: string) => void): Channels {
   const guard = (channel: MessageChannel) =>
     env.APP_ENV === 'production' ? channel : onlyTo(env.MESSAGE_ALLOW_LIST ?? [], channel);
+  // On a developer's machine every number is made up. A shared log shows only the listed ones.
+  const printed = (channel: MessageChannel) =>
+    env.APP_ENV === 'development' ? channel : guard(channel);
   return {
     whatsapp:
       env.WHATSAPP_PROVIDER === 'meta'
@@ -36,11 +39,11 @@ export function channelsOf(env: WorkerEnv, print: (line: string) => void): Chann
               accessToken: env.META_ACCESS_TOKEN!,
             }),
           )
-        : new LogChannel('whatsapp', print),
+        : printed(new LogChannel('whatsapp', print)),
     email:
       env.EMAIL_PROVIDER === 'resend'
         ? guard(resendChannel({ apiKey: env.RESEND_API_KEY!, from: env.EMAIL_FROM! }))
-        : new LogChannel('email', print),
+        : printed(new LogChannel('email', print)),
   };
 }
 

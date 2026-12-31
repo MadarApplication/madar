@@ -4,7 +4,10 @@ import { deliver, dispatch, type QueuedMessage, type Tools } from './modules/mes
 
 export type JobTools = Tools & Pick<Services, 'files' | 'scanner'>;
 
-/** Messages that failed too often to even be tried, for example while the database was down. */
+/**
+ * Messages that failed too often to even be tried, for example while the database was down. An
+ * environment may add its own name after this one.
+ */
 export const FAILED_QUEUE = 'madar-messages-failed';
 
 export async function consume(
@@ -14,7 +17,7 @@ export async function consume(
   for (const message of batch.messages) {
     const { messageId } = message.body;
     try {
-      if (batch.queue === FAILED_QUEUE) {
+      if (batch.queue.startsWith(FAILED_QUEUE)) {
         await tools.db.asService('give_up_message', { p_message: messageId });
       } else {
         const wait = await deliver(tools, messageId);

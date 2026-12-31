@@ -40,6 +40,10 @@ Cloudflare Access in front of the staff hostname is recommended as an extra gate
 
 Per-pull-request previews use the staging API and are not indexed by search engines. **Production data is never copied down.** A startup check refuses to run if the environment name and the Supabase project do not match.
 
+### The preview, as configured
+
+`scripts/deploy-preview.sh` deploys `madar-api-preview`, `madar-worker-preview` (queues `madar-messages-preview` and `madar-messages-failed-preview`) and the site twice, as `madar-web-preview` and `madar-staff-preview`, on `workers.dev` until a domain is bought. It is run by hand; nothing deploys on merge yet. Addresses are passed at deployment and keys are set as secrets: `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `OTP_HMAC_KEY` and `MESSAGE_ALLOW_LIST` on the API, `SUPABASE_SECRET_KEY` and `MESSAGE_ALLOW_LIST` on the worker. It has no file scanner, so uploaded files stay closed.
+
 ## 4. Configuration
 
 | Name | Kind | Used by |
@@ -50,7 +54,7 @@ Per-pull-request previews use the staging API and are not indexed by search engi
 | `SUPABASE_PUBLISHABLE_KEY` | Secret (never sent to the browser) | API |
 | `SUPABASE_SECRET_KEY` | Secret | API code module, worker |
 | `OTP_HMAC_KEY`, `REQUEST_TOKEN_KEY` | Secret | API |
-| `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | Variable. `log` prints messages and is refused outside development | API, worker |
+| `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | Variable. `log` prints messages. Refused in production; in staging only for the allow list (D-116) | API, worker |
 | `MESSAGE_ALLOW_LIST` | Secret. Required for a real provider outside production, refused in production | API, worker |
 | `META_ACCESS_TOKEN` | Secret | API, worker |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | Secret | API |
