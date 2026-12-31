@@ -39,7 +39,7 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 | T-16 | Stored script injection | React escaping, no raw HTML, strict CSP, server length limits | Low |
 | T-17 | Session theft | HttpOnly host-only cookies, separate staff host, `aal2`, short access token, revoke on deactivation | Low |
 | T-18 | Request forgery | SameSite, `Origin` check, custom header | Low |
-| T-19 | Employee exports the client list before leaving | Area scoping, no bulk export in R1, audited reads of contact details, alert on unusual volume, instant deactivation | Medium |
+| T-19 | Employee exports the client list before leaving | Area scoping, no bulk export of clients in R1 (the incentive file of 3.5 exports collections and staff, for finance), audited reads of contact details, alert on unusual volume, instant deactivation | Medium |
 | T-20 | Secret leak | Cloudflare Secrets per environment, secret scanning in CI, build test that browser bundles contain no secret names | Low |
 | T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (sealing on a schedule and the export are not built yet) | Medium: detectable, not preventable |
 | T-22 | Personal data in logs, queues or error reports | IDs only in queues and audit; logger redaction; a test looks for the login code in every table and log line | Low |
@@ -58,7 +58,7 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 
 ## 5. Privacy (Law 151/2020)
 
-Privacy text version and purpose are stored before any number is kept (BR-64). Service messages and marketing need separate consent. Data export and anonymising are supported from R1. The hosting-country question (L-01) must be closed before real data is stored.
+Privacy text version and purpose are stored before any number is kept (BR-64). Service messages and marketing need separate consent. Data export and anonymising are supported from R1 (**not built yet**; the schema only leaves room for anonymising). The hosting-country question (L-01) must be closed before real data is stored.
 
 ## 6. Verification
 
@@ -104,3 +104,18 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | Agreeing to other figures than shown | The form returns a hash of the text; the database compares it | |
 | Staff reading client details | Permission and area scope in the database; every list and record read is audited | |
 
+## Review before R1, phase 5A
+
+Made by the same engineer who built the system, so it is **not** the independent review that the release gate asks for.
+
+| Looked at | Result |
+|---|---|
+| Secrets in the Git history | None found; CI repeats the scan |
+| Dependencies | Production dependencies pass the CI audit (nothing high) |
+| Design showcase pages | Some were reachable outside development. All are now closed there |
+| HTTPS | `Strict-Transport-Security` added |
+| Request size | JSON bodies are limited to 128 KB |
+| Direct database access with a browser key | Tested on a real Supabase: exactly the intended reads, no writes |
+| Insert-only tables, concurrency | Listed by a snapshot test; CC-10 added |
+
+Not built and needed before a public launch: Turnstile (T-09, T-11), sealing the audit log on a schedule with a copy elsewhere (T-21), the remaining monitoring controls, and data export and anonymising (§5).

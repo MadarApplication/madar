@@ -128,7 +128,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /leads/{id}/acknowledgment/send` | `ack.complete` | R1 | Full disclosure |
 | `POST /leads/{id}/acknowledgment/complete` | `ack.complete` | R1 | Reply, code or paper, with evidence |
 | `POST /leads/{id}/prior-knowledge` | `protection.decide` | R1, built in 2.7 | |
-| `GET /protections` | `lead.read` | R1 | |
+| `GET /protections` | `lead.read` | R1, built in 5A | Only requests the person may see; pending claims first; audited |
 | `POST /objections/{id}/decide` | `protection.decide` | R2 | |
 | `GET /viewings` | `viewing.schedule` or `attendance.record` | R1, built in 2.8 | A week and what waits |
 | `GET /leads/{id}/viewings` | `lead.read` | R1, built in 2.8 | |
@@ -183,6 +183,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /reports/sales` | `report.sales` | R1, built in 3.5 | Own work only for coordinator and sales; money only with `commission.read` |
 | `PUT /reports/ad-spend` | `report.ad_spend` | R1, built in 3.5 | Managers only |
 | `GET /reports/incentive-data` | `report.sales` and `commission.read`, both over everything | R1, built in 3.5 | D-12: facts only; audited |
+| `GET /home` | self, second factor | R1, built in 5A | The blocks of the home screen, chosen by role inside the database; audited when a client is named |
 | `GET /audit` | `audit.read` | R1 | No write or delete exists. Newest first, up to 100 at a time, with filters |
 | `GET /notifications` | self | R1 | Newest first, with the number of unread ones |
 | `POST /notifications/read` | self | R1 | Added in 2.4. Up to one notice, so later ones stay unread |

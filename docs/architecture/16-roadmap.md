@@ -11,7 +11,7 @@ Nothing below starts without the owner's approval. Order is by dependency. No da
 | 2 Core modules | Supply, demand, evidence, **messaging core** | R1 |
 | 3 Critical workflows | Deals, commission, receipts | R1 |
 | 4A WhatsApp journeys | Remaining R1 messages | R1 |
-| 5A Readiness | Review, restore test, **R1 launch** | R1 |
+| 5A Readiness | Review, restore test, **R1 launch**. The local part is built: [35](35-phase-5a-report.md) | R1 |
 | 4B Portals | Owner, client, broker; objections, outside-completion reports, opening claims by hand | R2 |
 | 5B Readiness | R2 launch | R2 |
 | 4C Expansion | Offers, claim decision path, video, settings screen, automation | R3 |
