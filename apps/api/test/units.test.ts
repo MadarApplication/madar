@@ -10,13 +10,16 @@ describe('configuration', () => {
   it('refuses to print login codes outside development', () => {
     expect(() => readEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/WHATSAPP_PROVIDER/);
     expect(() => readEnv({ ...testEnv, APP_ENV: 'staging' })).toThrow(/WHATSAPP_PROVIDER/);
+    const preview = { ...testEnv, APP_ENV: 'staging', MESSAGE_ALLOW_LIST: '+201000000001' };
+    expect(readEnv(preview).WHATSAPP_PROVIDER).toBe('log');
+    expect(() => readEnv({ ...preview, APP_ENV: 'production' })).toThrow(/log is never/);
   });
   it('names what a chosen provider still needs, and gives the worker no login key', () => {
     const meta = { ...testEnv, WHATSAPP_PROVIDER: 'meta', EMAIL_PROVIDER: 'resend' };
     expect(() => readEnv(meta)).toThrow(/META_ACCESS_TOKEN.*RESEND_API_KEY.*META_APP_SECRET/);
     expect(() => readWorkerEnv(meta)).toThrow(/META_ACCESS_TOKEN/);
     expect(readWorkerEnv(testEnv)).not.toHaveProperty('OTP_HMAC_KEY');
-    expect(() => readWorkerEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/log is for/);
+    expect(() => readWorkerEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/log is never/);
   });
   it('lets a real provider reach only the listed people outside production', async () => {
     const meta = { WHATSAPP_PROVIDER: 'meta', META_PHONE_NUMBER_ID: '1', META_ACCESS_TOKEN: 'x' };
@@ -40,6 +43,20 @@ describe('configuration', () => {
     expect(calls).toEqual([]);
     expect(await to('+201000000000')).toEqual({ status: 'accepted', providerId: 'w1' });
     vi.unstubAllGlobals();
+  });
+  it('prints a staging code only for a listed number (D-116)', async () => {
+    const env = readWorkerEnv({
+      ...testEnv,
+      APP_ENV: 'staging',
+      MESSAGE_ALLOW_LIST: '+201000000000',
+    });
+    const lines: string[] = [];
+    const { whatsapp } = channelsOf(env, (line) => lines.push(line));
+    const content = render('login_code', 'whatsapp', { code: '123456' });
+    await whatsapp.send({ id: 'x', to: '+201123456789', content });
+    expect(lines).toEqual([]);
+    await whatsapp.send({ id: 'y', to: '+201000000000', content });
+    expect(lines.join()).toContain('123456');
   });
   it('refuses a cloud database in development', () => {
     expect(() => readEnv({ ...testEnv, SUPABASE_URL: 'https://abc.supabase.co' })).toThrow(

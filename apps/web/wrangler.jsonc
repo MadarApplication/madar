@@ -19,4 +19,14 @@
     "binding": "ASSETS",
     "run_worker_first": ["/*", "!/fonts/*", "!/_next/static/*", "!/*/_next/static/*"],
   },
+  "env": {
+    // Built with CLOUDFLARE_ENV=preview and deployed twice, under a public and a staff name.
+    "preview": {
+      "name": "madar-web-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "services": [{ "binding": "API", "service": "madar-api-preview" }],
+      "vars": { "APP_ENV": "staging" },
+    },
+  },
 }

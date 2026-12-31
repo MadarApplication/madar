@@ -154,6 +154,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-113** | Evidence keeps the name, number or papers after erasure, identity cards included, and `role.verify` can still open those. Messages behind an acknowledgment, consent or representation are kept with their replies. **Built: kept, listed to the person who decides.** | Stop opening the identity papers of an erased person; delete only on the lawyer’s word (BR-38, L-03). | Before go-live |
 | **D-114** | What does the person’s own copy hold? **Built:** their own records, without staff notes, other people, protection or commission; five copies a day. | Keep; lawyer checks that nothing owed is left out. | Before go-live |
 | **D-115** | No retention period or automatic deletion is built: the documents give no period and do not say what expires. | Lawyer answers L-03 first; then build what expires. | Go-live |
+| **D-116** | How does anyone log in on the preview before WhatsApp and Resend are set up? **Built: staging may use the `log` provider, only for the numbers in `MESSAGE_ALLOW_LIST`, with Worker logs not stored.** Production refuses it. Anyone who can read the live log of the preview can read those codes. | Demo data only; switch to the real providers when they exist. | Approved 31 Dec 2026 |
 
 ### Minimum people, not roles
 

@@ -9,7 +9,10 @@ const shared = {
   APP_ENV: z.enum(['development', 'staging', 'production']),
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().min(1),
-  /** `log` prints messages, login codes included, instead of sending them. */
+  /**
+   * `log` prints messages, login codes included, instead of sending them. Never in production; in
+   * staging only for the numbers in `MESSAGE_ALLOW_LIST` (D-116).
+   */
   WHATSAPP_PROVIDER: z.enum(['log', 'meta']),
   /** Counted against the daily budget for every message, until Meta's real prices are known. */
   WHATSAPP_COST_PIASTRES: z.coerce.number().int().positive(),
@@ -52,8 +55,12 @@ function checkShared(env: Shared, fail: Fail) {
     if (env.MESSAGE_ALLOW_LIST) fail('MESSAGE_ALLOW_LIST', 'is not for production');
   } else if (real) requireAll(env, ['MESSAGE_ALLOW_LIST'], fail);
   if (env.APP_ENV !== 'development') {
-    if (env.WHATSAPP_PROVIDER === 'log') fail('WHATSAPP_PROVIDER', 'log is for development only');
-    if (env.EMAIL_PROVIDER === 'log') fail('EMAIL_PROVIDER', 'log is for development only');
+    for (const name of ['WHATSAPP_PROVIDER', 'EMAIL_PROVIDER'] as const) {
+      if (env[name] !== 'log') continue;
+      if (env.APP_ENV === 'production') fail(name, 'log is never for production');
+      else if (!env.MESSAGE_ALLOW_LIST)
+        fail(name, 'log needs MESSAGE_ALLOW_LIST outside development');
+    }
     // Files would travel unencrypted. The deployed scanner is a container bound to the Worker.
     if (env.SCANNER_ADDRESS) fail('SCANNER_ADDRESS', 'an address is for development only');
     return;
