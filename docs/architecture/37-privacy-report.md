@@ -37,8 +37,8 @@ The specification asks for compliance with Law 151/2020 and the separation of er
 | Every text column searched after erasing one client through the API | Only `verification_requests.claimed_name` and `otp_sends.phone_e164` |
 | The same after erasing everyone outside the staff, on the data of the property, deal and consent journeys | Number and name remain only in the listed evidence; properties still open |
 | Blockers | All ten appear in a test |
-| Browser journey: copy, request, blocked, erase, signed out | Pass on this machine |
-| Two decisions at once and login removal on a real Supabase | Runs in CI only |
+| Browser journey: copy, request, blocked, erase, signed out | Pass on this machine and in CI (PR #33) |
+| Two decisions at once and login removal on a real Supabase | Pass in CI (PR #33) |
 
 ## 7. Known limitations
 
