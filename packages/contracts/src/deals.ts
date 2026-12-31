@@ -90,8 +90,35 @@ export const CONFIRM_BLOCKS = [
   'no_payment',
 ] as const;
 
-/** Module 3.4 adds approved and collected. */
-export const LINE_STATES = ['expected', 'awaiting_approval', 'cancelled'] as const;
+export const LINE_STATES = [
+  'expected',
+  'awaiting_approval',
+  'due',
+  'partly_collected',
+  'collected',
+  'cancelled',
+] as const;
+/** Why the caller cannot act on a line now, so that the screen says it instead of failing. */
+export const LINE_BLOCKS = [
+  'participant',
+  'finance_available',
+  'needs_settlement',
+  'not_awaiting',
+  'not_due',
+  'no_vat',
+  'prior_knowledge',
+] as const;
+/** D-03. */
+export const SETTLEMENT_DECISIONS = ['keep', 'collect', 'refund', 'cancel'] as const;
+export const RECEIPT_KINDS = ['receipt', 'reversal', 'refund'] as const;
+export const COMMISSION_TABS = [
+  'approval',
+  'collection',
+  'settlement',
+  'money_back',
+  'all',
+] as const;
+export type CommissionTab = (typeof COMMISSION_TABS)[number];
 export const NO_LINE_REASONS = [
   'no_proof',
   'no_rate_seen',
@@ -102,7 +129,58 @@ export const NO_LINE_REASONS = [
   'no_terms',
   'no_rent_fee',
   'deal_ended',
+  'settlement',
 ] as const;
+
+/** Piastres as text. */
+const money = z.string().regex(/^[1-9]\d{0,14}$/, FIELD_MESSAGES.PRICE_INVALID);
+
+/** BR-40: the approver says both, with the contract in view. */
+export const approveLineRequest = z.object({
+  version: z.number().int(),
+  contractVersionId: z.uuid(),
+  sessionConfirmed: z.boolean(),
+  clauseConfirmed: z.boolean(),
+});
+/** BR-54, BR-55. */
+export const receiptRequest = z.object({
+  contractVersionId: z.uuid(),
+  amount: money,
+  paidOn: day,
+  method: sentence(2, 60),
+  invoiceNo: sentence(1, 60),
+  documentId: z.uuid(FIELD_MESSAGES.CHOICE_REQUIRED),
+});
+export type ReceiptRequest = z.infer<typeof receiptRequest>;
+export const reversalRequest = z.object({ reason: sentence(3, 500) });
+export const moneyBackDecision = z.object({ approve: z.boolean() });
+export const settlementRequest = z.object({
+  version: z.number().int(),
+  decision: z.enum(SETTLEMENT_DECISIONS),
+  reason: sentence(3, 500),
+});
+export const commissionQuery = z.object({
+  tab: z.enum(COMMISSION_TABS).default('approval'),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+export const commissionPage = z.object({
+  total: z.number().int(),
+  lines: z.array(
+    z.object({
+      id: z.uuid(),
+      refNo: z.string(),
+      dealId: z.uuid(),
+      dealRef: z.string(),
+      capacity: z.enum(DEAL_CAPACITIES),
+      state: z.enum(LINE_STATES),
+      needsSettlement: z.boolean(),
+      moneyBack: z.boolean(),
+      gross: z.string().nullable(),
+      collected: z.string(),
+      updatedAt: when,
+    }),
+  ),
+});
 
 export const dealRow = z.object({
   id: z.uuid(),
@@ -223,12 +301,51 @@ export const deal = dealRow.extend({
       /** Null without `commission.read`, or without a line. */
       line: z
         .object({
+          id: z.uuid(),
+          version: z.number().int(),
           refNo: z.string(),
           rate: z.string(),
           rateKind: z.enum(['fraction', 'months']),
           net: z.string().nullable(),
           vat: z.string().nullable(),
           gross: z.string().nullable(),
+          collected: z.string(),
+          contractVersionId: z.uuid().nullable(),
+          needsSettlement: z.boolean(),
+          /** While it waits for a decision: what the evidence says now; null if nothing is owed. */
+          proposed: z.object({ gross: z.string().nullable() }).nullable(),
+          approvedBy: z.string().nullable(),
+          receipts: z.array(
+            z.object({
+              id: z.uuid(),
+              refNo: z.string(),
+              kind: z.enum(RECEIPT_KINDS),
+              amount: z.string(),
+              paidOn: z.iso.date(),
+              method: z.string().nullable(),
+              invoiceNo: z.string().nullable(),
+              documentId: z.uuid().nullable(),
+              by: z.string(),
+              canReverse: z.boolean(),
+            }),
+          ),
+          requests: z.array(
+            z.object({
+              id: z.uuid(),
+              kind: z.enum(['reversal', 'refund']),
+              amount: z.string(),
+              reason: z.string(),
+              by: z.string(),
+              canDecide: z.boolean(),
+            }),
+          ),
+          can: z.object({
+            approve: z.boolean(),
+            approveBlock: z.enum(LINE_BLOCKS).nullable(),
+            receipt: z.boolean(),
+            receiptBlock: z.enum(LINE_BLOCKS).nullable(),
+            settle: z.array(z.enum(SETTLEMENT_DECISIONS)),
+          }),
           history: z.array(
             z.object({
               at: when,

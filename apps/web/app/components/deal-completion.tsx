@@ -50,7 +50,7 @@ function useCommand(id: string) {
 }
 
 /** Opens a paper that is already recorded on the deal. */
-function OpenPaper({ id }: { id: string }) {
+export function OpenPaper({ id }: { id: string }) {
   const { documents: words } = useWords();
   const open = useMutation({
     mutationFn: () => api('GET', `/documents/${id}/url`, documentLink),

@@ -266,6 +266,122 @@ describe('contracts and completion on a real PostgreSQL', () => {
   });
 });
 
+describe('approval and receipts on a real PostgreSQL', () => {
+  type Line = NonNullable<Deal['commission'][number]['line']>;
+  const keyed = () => ({ 'idempotency-key': crypto.randomUUID() });
+  const line = async (deal: string) =>
+    (await view(deal)).commission.find((c) => c.capacity === 'client')!;
+  const approve = (who: Browser, l: Line, headers = keyed()) =>
+    who.call(
+      'POST',
+      `/commission-lines/${l.id}/approve`,
+      {
+        version: l.version,
+        contractVersionId: l.contractVersionId,
+        sessionConfirmed: true,
+        clauseConfirmed: true,
+      },
+      headers,
+    );
+  const proof = async (who: Browser, deal: string) => {
+    const query = `recordType=deal&recordId=${deal}&kind=receipt_proof`;
+    const sent = await ok(
+      who.call<{ id: string }>('POST', `/documents/uploads?${query}`, pdf(crypto.randomUUID())),
+    );
+    await ok(who.call('POST', `/documents/${sent.id}/finalize`));
+    return sent.id;
+  };
+  const receipt = (who: Browser, l: Line, documentId: string, amount: string, headers = keyed()) =>
+    who.call(
+      'POST',
+      `/commission-lines/${l.id}/receipts`,
+      {
+        contractVersionId: l.contractVersionId,
+        amount,
+        paidOn: today(),
+        method: 'DEMO transfer',
+        invoiceNo: 'DEMO-1',
+        documentId,
+      },
+      headers,
+    );
+  let finance: Browser, coordinator: Browser;
+  beforeAll(async () => {
+    finance = await person('finance');
+    coordinator = await person('coordinator');
+  });
+  /** A completed lease whose client acknowledged, so that one line waits for approval. */
+  async function completed() {
+    const made = await documented();
+    const { leadId } = await view(made.deal);
+    await ok(
+      coordinator.call('POST', `/leads/${leadId}/acknowledgment/complete`, {
+        method: 'paper',
+        note: 'DEMO signed paper',
+      }),
+    );
+    const seen = await view(made.deal);
+    await ok(confirm(rima, made.deal, seen.version, seen.contracts[0]!.id));
+    return made.deal;
+  }
+
+  it('approves once, however many times it is pressed (CC-07, CC-09)', async () => {
+    const deal = await completed();
+    const l = (await line(deal)).line!;
+    const same = keyed();
+    const both = await Promise.all([approve(finance, l, same), approve(finance, l, same)]);
+    expect(
+      both.map((r) => r.status),
+      logs.join('\n'),
+    ).toEqual([200, 200]);
+    expect((await approve(finance, l)).status).toBe(409);
+    expect((await line(deal)).state).toBe('due');
+  });
+
+  it('never leaves an approval on a replaced contract (CC-05)', async () => {
+    for (let round = 0; round < 3; round++) {
+      const deal = await completed();
+      const next = await paper(deal, 'contract');
+      const l = (await line(deal)).line!;
+      const { version } = await view(deal);
+      const [approval, contract] = await Promise.all([
+        approve(finance, l),
+        addContract(noha, deal, version, next),
+      ]);
+      expect(contract.status, logs.join('\n')).toBe(200);
+      expect([200, 409], logs.join('\n')).toContain(approval.status);
+      // Whichever came first, the newer contract is not approved.
+      expect((await line(deal)).state).toBe('awaiting_approval');
+    }
+  });
+
+  it('never collects more than the gross (CC-04, CC-06)', async () => {
+    const deal = await completed();
+    await ok(approve(finance, (await line(deal)).line!));
+    const l = (await line(deal)).line!;
+    const papers = [await proof(finance, deal), await proof(finance, deal)];
+    const most = String(Number(l.gross) - 1);
+    const both = await Promise.all(papers.map((p) => receipt(finance, l, p, most)));
+    expect(both.map((r) => r.status).sort(), logs.join('\n')).toEqual([200, 422]);
+    expect((await line(deal)).line!.collected).toBe(most);
+
+    // A newer contract and the last piastre at once: the money is refused, or the line is flagged.
+    const next = await paper(deal, 'contract');
+    const last = await proof(finance, deal);
+    const { version } = await view(deal);
+    const [money, contract] = await Promise.all([
+      receipt(finance, l, last, '1'),
+      addContract(noha, deal, version, next),
+    ]);
+    expect(contract.status, logs.join('\n')).toBe(200);
+    expect([200, 409], logs.join('\n')).toContain(money.status);
+    const after = (await line(deal)).line!;
+    expect(Number(after.collected)).toBeLessThanOrEqual(Number(after.gross));
+    // The same value on a new version still waits for top management, because money is on it.
+    expect(after.needsSettlement).toBe(true);
+  });
+});
+
 describe('deals on a real PostgreSQL', () => {
   it('gives overlapping offers to one deal only, in either order (CC-01, CC-02)', async () => {
     for (const reversed of [false, true]) {

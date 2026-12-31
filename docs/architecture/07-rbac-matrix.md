@@ -58,7 +58,7 @@ A = own area or assigned records. ✔ = all. — = none.
 | `protection.decide` | — | — | — | — | ✔ | ✖ | — |
 | `claim.open` | ✔ | — | ✔ | — | ✔ | ✖ | — |
 | `claim.decide` | — | — | — | — | ✔ | ✖ | — |
-| `settlement.decide` | — | — | — | — | pending D-03 | ✖ | — |
+| `settlement.decide` | — | — | — | — | ✔ (D-03) | ✖ | — |
 | `policy.issue` | — | — | — | — | ✔ | ✖ | — |
 | `staff.manage` | — | — | — | — | ✔ | ✖ | — |
 | `audit.read` | — | — | — | — | ✔ | ✖ | — |

@@ -2,11 +2,15 @@
 import type { Deal } from '@madar/contracts';
 import { DateText, Ltr, Money, Panel, StatusTag, type Tone } from '@madar/ui';
 import { useWords } from '../i18n/words';
+import { LineMoney } from './deal-money';
 
 type Row = Deal['commission'][number];
-const TONES: Record<NonNullable<Row['state']>, Tone> = {
+export const LINE_TONES: Record<NonNullable<Row['state']>, Tone> = {
   expected: 'info',
   awaiting_approval: 'warning',
+  due: 'info',
+  partly_collected: 'warning',
+  collected: 'success',
   cancelled: 'neutral',
 };
 
@@ -24,7 +28,7 @@ export function Commission({ deal: d }: { deal: Deal }) {
                 {join}
                 <span dir="auto">{d.parties.find((p) => p.capacity === c.capacity)?.name}</span>
               </p>
-              <StatusTag tone={c.state ? TONES[c.state] : 'neutral'}>
+              <StatusTag tone={c.state ? LINE_TONES[c.state] : 'neutral'}>
                 {c.state ? words.states[c.state] : words.noLine}
               </StatusTag>
             </div>
@@ -35,11 +39,11 @@ export function Commission({ deal: d }: { deal: Deal }) {
               </p>
             )}
             {c.line && c.state !== 'cancelled' && <Amounts line={c.line} />}
+            {c.line && <LineMoney deal={d} line={c.line} />}
             {c.line && <History line={c.line} />}
           </li>
         ))}
       </ul>
-      <p className="px-4.5 py-3 text-caption text-muted">{words.later}</p>
     </Panel>
   );
 }

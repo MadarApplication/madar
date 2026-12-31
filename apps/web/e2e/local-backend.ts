@@ -39,6 +39,7 @@ export const DEMO = {
     '+201000000013': ['coordinator', 'executive'],
     // Confirms a completion that someone else ran (BR-24).
     '+201000000014': ['coordinator'],
+    '+201000000015': ['finance'],
   } as Record<string, string[]>,
 };
 
@@ -55,6 +56,7 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000012': 'رنا تجربة',
   '+201000000013': 'هبة تجربة',
   '+201000000014': 'ياسمين تجربة',
+  '+201000000015': 'فاطمة تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

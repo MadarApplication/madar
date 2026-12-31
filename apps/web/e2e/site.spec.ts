@@ -1414,6 +1414,7 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await expect(second.getByText('العقار اتباع', { exact: false })).toBeVisible();
   await shot(second, 'staff-deal-completed');
   await second.context().close();
+  await collectCommission(browser, file, today);
 
   await staff.goto(`${STAFF}/properties/${DEMO_VERIFIED}`);
   await expect(staff.getByText('اتباع', { exact: true }).first()).toBeVisible();
@@ -1422,4 +1423,47 @@ async function dealOnTheListing(browser: Browser, page: Page, staff: Page, href:
   await shot(staff, 'staff-property-sold');
   await page.goto(href);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('العقار ده مش متاح دلوقتي');
+}
+
+/** BR-40, BR-55: finance approves the client's line with the contract in view, and takes money. */
+async function collectCommission(
+  browser: Browser,
+  file: (name: string) => { name: string; mimeType: string; buffer: Buffer },
+  today: string,
+) {
+  const finance = await (await browser.newContext()).newPage();
+  const problems = watchConsole(finance);
+  await staffPassesCode(finance, '+201000000015');
+  await staffSetsUpApp(finance);
+  await finance.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await finance.goto(`${STAFF}/commissions`);
+  const lines = finance.getByRole('table', { name: 'العمولات والتحصيل' });
+  await expect(lines.getByRole('link')).toHaveCount(1);
+  await expectAccessible(finance);
+  await shot(finance, 'staff-commissions');
+  await lines.getByRole('link').click();
+
+  const approve = finance.getByRole('button', { name: 'اعتمد', exact: true });
+  await expect(approve).toBeDisabled();
+  await finance.getByLabel('العقد اتمضى في جلسة مدار كانت ماسكاها').check();
+  await finance.getByLabel('العقد فيه بند عمولة مدار').check();
+  await expectAccessible(finance);
+  await shot(finance, 'staff-commission-approve', 'سطور العمولة');
+  await approve.click();
+  await expect(finance.getByText('مستحقة', { exact: true })).toBeVisible();
+
+  await finance.getByRole('button', { name: 'سجّل تحصيل' }).click();
+  await finance.getByLabel('ارفع إثبات تحصيل').setInputFiles(file('receipt'));
+  await finance.getByLabel('المبلغ بالجنيه').fill('500,000');
+  await finance.getByLabel('تاريخ الدفع').fill(today);
+  await finance.getByLabel('طريقة الدفع').fill('تحويل بنكي تجريبي');
+  await finance.getByLabel('رقم الفاتورة الإلكترونية').fill('DEMO-INV-1');
+  await finance.getByRole('button', { name: 'احفظ التحصيل' }).click();
+  await expect(finance.getByText('اتحصل جزء', { exact: true })).toBeVisible();
+  await expectAccessible(finance);
+  await shot(finance, 'staff-commission-collected', 'سطور العمولة');
+  await finance.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(finance);
+  expect(problems).toEqual([]);
+  await finance.context().close();
 }

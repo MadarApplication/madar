@@ -127,6 +127,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Grants> = {
     'commission.approve': 'conditional',
     'receipt.record': 'conditional',
     'receipt.reverse_approve': 'all',
+    'settlement.decide': 'all',
     'economics.write': 'all',
     'protection.decide': 'all',
     'claim.open': 'all',

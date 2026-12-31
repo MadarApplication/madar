@@ -53,9 +53,10 @@ it('reads a code typed with Arabic digits', () => {
   expect(sixDigits.safeParse('12345').success).toBe(false);
 });
 
-it('grants settlement decisions to nobody until D-03', () => {
+it('D-03: only top management decides a settlement', () => {
   expect(PERMISSIONS).toContain('settlement.decide');
-  expect(Object.values(ROLE_PERMISSIONS).some((g) => 'settlement.decide' in g)).toBe(false);
+  const holders = Object.entries(ROLE_PERMISSIONS).filter(([, g]) => 'settlement.decide' in g);
+  expect(holders.map(([role]) => role)).toEqual(['executive']);
 });
 
 describe('what a person types as a number', () => {

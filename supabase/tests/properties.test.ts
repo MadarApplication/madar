@@ -1877,7 +1877,11 @@ describe('requests, the acknowledgment and protection', () => {
     describe('contracts and completion (BR-24, BR-43, BR-59)', () => {
       const inDays = (n: number) =>
         new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-      async function dealPaper(deal_: string, kind: 'contract' | 'payment_proof', who = sara) {
+      async function dealPaper(
+        deal_: string,
+        kind: 'contract' | 'payment_proof' | 'receipt_proof',
+        who = sara,
+      ) {
         const begun = await call(who, 'begin_document_upload', 'deal', deal_, kind);
         if (!begun.ok) return begun;
         const sha = crypto.randomUUID().replaceAll('-', '').repeat(2);
@@ -2346,6 +2350,334 @@ describe('requests, the acknowledgment and protection', () => {
           ['cancelled', 'deal_ended'],
           ['cancelled', 'deal_ended'],
         ]);
+      });
+
+      describe('approval, receipts and settlement (BR-11, BR-52, BR-55, BR-56; D-03)', () => {
+        let fin: Caller, fin2: Caller;
+        beforeAll(async () => {
+          fin = as(await db.staff('+201000000961', 'finance'));
+          fin2 = as(await db.staff('+201000000962', 'finance'));
+        });
+        interface Line {
+          id: string;
+          version: number;
+          gross: string;
+          collected: string;
+          contractVersionId: string;
+          needsSettlement: boolean;
+          receipts: { id: string; kind: string }[];
+          requests: { id: string; kind: string; amount: string }[];
+          can: {
+            approve: boolean;
+            approveBlock: string | null;
+            receipt: boolean;
+            settle: string[];
+          };
+        }
+        const read_ = async (deal_: string, who = fin, n = 0) => {
+          const c = (await commission(deal_, who))[n]!;
+          return { ...(c.line as unknown as Line), state: c.state };
+        };
+        const approve = async (
+          deal_: string,
+          { who = fin, n = 0, session = true, clause = true, key = crypto.randomUUID() } = {},
+        ) => {
+          const l = await read_(deal_, fin, n);
+          return call(
+            who,
+            'approve_line',
+            l.id,
+            l.version,
+            l.contractVersionId,
+            session,
+            clause,
+            key,
+          );
+        };
+        const receipt = async (
+          deal_: string,
+          amount: string,
+          { who = fin, change = {}, key = crypto.randomUUID() } = {},
+        ) => {
+          const l = await read_(deal_);
+          const paper_ = await dealPaper(deal_, 'receipt_proof', fin);
+          return call(
+            who,
+            'record_receipt',
+            l.id,
+            {
+              contractVersionId: l.contractVersionId,
+              amount,
+              paidOn: inDays(0),
+              method: 'DEMO bank transfer',
+              invoiceNo: 'DEMO-INV-1',
+              documentId: paper_.id,
+              ...change,
+            },
+            key,
+          );
+        };
+        const settle = async (deal_: string, decision: string, who = boss) => {
+          const l = await read_(deal_);
+          return call(
+            who,
+            'settle_line',
+            l.id,
+            l.version,
+            decision,
+            'DEMO decision',
+            crypto.randomUUID(),
+          );
+        };
+        const decide = async (deal_: string, who: Caller, ok = true) =>
+          call(
+            who,
+            'decide_money_back',
+            (await read_(deal_)).requests[0]!.id,
+            ok,
+            crypto.randomUUID(),
+          );
+        /** A completed sale: two lines of 625,000 pounds and 14% VAT, awaiting approval. */
+        async function completed() {
+          const made = await sale();
+          await sign(made.deal);
+          await payment(made.deal);
+          expect(await confirm(made.deal)).toMatchObject({ ok: true });
+          return made;
+        }
+
+        it('T8 to T10, S5, S7, AT-52: is approved by finance, with both confirmations', async () => {
+          const made = await completed();
+          expect((await approve(made.deal, { who: sara })).code).toBe('FORBIDDEN');
+          expect((await approve(made.deal, { who: hoda })).code).toBe('FORBIDDEN');
+          expect((await approve(made.deal, { who: boss })).code).toBe('FINANCE_AVAILABLE');
+          expect((await approve(made.deal, { session: false })).code).toBe('CONFIRMATIONS_MISSING');
+          expect((await approve(made.deal, { clause: false })).code).toBe('CONFIRMATIONS_MISSING');
+          const old = await read_(made.deal);
+          await sign(made.deal);
+          expect(
+            (
+              await call(
+                fin,
+                'approve_line',
+                old.id,
+                old.version,
+                old.contractVersionId,
+                true,
+                true,
+                crypto.randomUUID(),
+              )
+            ).code,
+          ).toBe('CONTRACT_CHANGED');
+          const key = crypto.randomUUID();
+          const before = await read_(made.deal);
+          const args = [before.id, before.version, before.contractVersionId, true, true, key];
+          expect(await call(fin, 'approve_line', ...args)).toMatchObject({ ok: true });
+          // CC-07, CC-09: the same key has one effect, and another approval is refused.
+          expect(await call(fin, 'approve_line', ...args)).toMatchObject({ ok: true });
+          expect((await approve(made.deal)).code).toBe('LINE_NOT_READY');
+          expect(
+            await db.admin(`select kind from app.commission_events where line_id = $1`, [
+              before.id,
+            ]),
+          ).toEqual([{ kind: 'approved' }]);
+          expect((await read_(made.deal)).state).toBe('due');
+          // Working the deal out again without a change keeps the approval.
+          await db.admin(`select app.recalculate_deal($1, 'test')`, [made.deal]);
+          expect((await read_(made.deal)).state).toBe('due');
+          // BR-43, T11: a new version drops it.
+          await sign(made.deal, '4500000000');
+          expect((await read_(made.deal)).state).toBe('awaiting_approval');
+          expect(
+            await db.admin(
+              `select kind from app.commission_events where line_id = $1 order by id`,
+              [before.id],
+            ),
+          ).toEqual([{ kind: 'approved' }, { kind: 'dropped' }]);
+        });
+
+        it('D-17: waits for a claim of prior knowledge, for every line of the deal', async () => {
+          const made = await completed();
+          await db.admin(
+            `insert into app.prior_knowledge_claims (lead_id, statement) values ($1, 'DEMO knew it')`,
+            [made.lead],
+          );
+          for (const n of [0, 1]) {
+            expect((await approve(made.deal, { n })).code).toBe('PRIOR_KNOWLEDGE_OPEN');
+          }
+          await call(boss, 'decide_prior_knowledge', made.lead, false, 'DEMO not proven');
+          expect(await approve(made.deal)).toMatchObject({ ok: true });
+        });
+
+        it('BR-52, D-78: top management approves only when no finance person is free to', async () => {
+          const made = await completed();
+          const uploaded = (who: Caller | null) =>
+            db.admin(`update app.deal_parties set closer_staff_id = $2 where deal_id = $1`, [
+              made.deal,
+              who ? staff_[who === fin ? 0 : who === fin2 ? 1 : 2] : null,
+            ]);
+          const staff_ = [await staffId(fin), await staffId(fin2), await staffId(boss)];
+          // With the second one gone, the first is the only finance person.
+          await db.admin(`delete from app.staff_roles where staff_id = $1`, [staff_[1]]);
+          await uploaded(fin);
+          expect((await approve(made.deal)).code).toBe('TWO_PERSON_RULE');
+          expect((await read_(made.deal, boss)).can.approve).toBe(true);
+          await uploaded(boss);
+          expect((await approve(made.deal, { who: boss })).code).toBe('TWO_PERSON_RULE');
+          await uploaded(fin);
+          expect(await approve(made.deal, { who: boss })).toMatchObject({ ok: true });
+          await db.admin(`insert into app.staff_roles values ($1, 'finance')`, [staff_[1]]);
+        });
+
+        it('T13, T17, S11, AT-45, AT-54, BR-55: takes money up to the gross, with an invoice', async () => {
+          const made = await completed();
+          expect((await receipt(made.deal, '100')).code).toBe('LINE_NOT_READY');
+          await approve(made.deal);
+          const gross = Number((await read_(made.deal)).gross);
+          expect(gross).toBe(71_250_000);
+          expect((await receipt(made.deal, '100', { who: sara })).code).toBe('FORBIDDEN');
+          expect((await receipt(made.deal, '0')).code).toBe('AMOUNT_OUT_OF_RANGE');
+          expect((await receipt(made.deal, String(gross + 1))).code).toBe('AMOUNT_OUT_OF_RANGE');
+          expect((await receipt(made.deal, '100', { change: { invoiceNo: ' ' } })).code).toBe(
+            'VALIDATION_FAILED',
+          );
+          expect(
+            (
+              await receipt(made.deal, '100', {
+                change: { contractVersionId: crypto.randomUUID() },
+              })
+            ).code,
+          ).toBe('CONTRACT_CHANGED');
+          // T17: one pound leaves the gross less one pound.
+          expect(await receipt(made.deal, '100')).toMatchObject({ ok: true });
+          expect(await read_(made.deal)).toMatchObject({
+            state: 'partly_collected',
+            collected: '100',
+          });
+          expect((await receipt(made.deal, String(gross))).code).toBe('AMOUNT_OUT_OF_RANGE');
+          expect(await receipt(made.deal, String(gross - 100))).toMatchObject({ ok: true });
+          expect((await read_(made.deal)).state).toBe('collected');
+          expect((await receipt(made.deal, '1')).code).toBe('LINE_NOT_READY');
+          // Nothing of it can be edited or removed.
+          await expect(db.admin(`delete from app.receipts`)).rejects.toThrow();
+        });
+
+        it('AT-56, S9, CC-07: money goes back only when a second person agrees', async () => {
+          const made = await completed();
+          await approve(made.deal);
+          await receipt(made.deal, '1000');
+          const paid = (await read_(made.deal)).receipts[0]!.id;
+          const ask_ = (who: Caller) => call(who, 'request_reversal', paid, 'DEMO wrong amount');
+          expect((await ask_(sara)).code).toBe('FORBIDDEN');
+          expect(await ask_(fin2)).toMatchObject({ ok: true });
+          expect((await ask_(fin)).code).toBe('REQUEST_OPEN');
+          expect((await read_(made.deal)).collected).toBe('1000');
+          // Neither the one who asked nor the one who recorded the receipt.
+          expect((await decide(made.deal, fin2)).code).toBe('TWO_PERSON_RULE');
+          expect((await decide(made.deal, fin)).code).toBe('TWO_PERSON_RULE');
+          expect(await decide(made.deal, boss, false)).toMatchObject({ ok: true });
+          expect((await read_(made.deal)).collected).toBe('1000');
+          expect(await ask_(fin2)).toMatchObject({ ok: true });
+          expect(await decide(made.deal, boss)).toMatchObject({ ok: true });
+          const after = await read_(made.deal);
+          expect(after).toMatchObject({ state: 'due', collected: '0' });
+          expect(after.receipts.map((r) => r.kind)).toEqual(['receipt', 'reversal']);
+          expect((await ask_(fin)).code).toBe('ALREADY_REVERSED');
+        });
+
+        it('AT-43, D-03: freezes a line with money until top management decides', async () => {
+          const made = await completed();
+          await approve(made.deal);
+          await approve(made.deal, { n: 1 });
+          await receipt(made.deal, '1000');
+          expect((await read_(made.deal)).can.settle).toEqual([]);
+          await sign(made.deal, '4500000000');
+          const frozen = await read_(made.deal, boss);
+          expect(frozen).toMatchObject({
+            state: 'partly_collected',
+            gross: '71250000',
+            needsSettlement: true,
+            can: { settle: ['keep', 'collect', 'cancel'] },
+          });
+          // The other line has no money on it, so it follows the contract.
+          expect((await read_(made.deal, fin, 1)).state).toBe('awaiting_approval');
+          expect((await receipt(made.deal, '1000')).code).toBe('SETTLEMENT_NEEDED');
+          expect((await settle(made.deal, 'keep', fin)).code).toBe('FORBIDDEN');
+          expect((await settle(made.deal, 'refund')).code).toBe('VALIDATION_FAILED');
+          expect(await settle(made.deal, 'keep')).toMatchObject({ ok: true });
+          await db.admin(`select app.recalculate_deal($1, 'test')`, [made.deal]);
+          expect(await read_(made.deal)).toMatchObject({
+            gross: '71250000',
+            needsSettlement: false,
+          });
+          // A further change asks again. Collecting the new amount needs a new approval.
+          await sign(made.deal, '6000000000');
+          expect(await settle(made.deal, 'collect')).toMatchObject({ ok: true });
+          expect(await read_(made.deal)).toMatchObject({
+            state: 'awaiting_approval',
+            gross: '85500000',
+            collected: '1000',
+          });
+          expect(await approve(made.deal)).toMatchObject({ ok: true });
+          expect((await read_(made.deal)).state).toBe('partly_collected');
+        });
+
+        it('D-03, BR-56: refunds the difference through a second person', async () => {
+          const made = await completed();
+          await approve(made.deal);
+          await receipt(made.deal, '71250000');
+          await sign(made.deal, '4500000000');
+          expect((await read_(made.deal, boss)).can.settle).toEqual(['keep', 'refund', 'cancel']);
+          expect(await settle(made.deal, 'refund')).toMatchObject({ ok: true });
+          const waiting = await read_(made.deal);
+          expect(waiting).toMatchObject({ gross: '64125000', collected: '71250000' });
+          expect(waiting.requests).toMatchObject([{ kind: 'refund', amount: '7125000' }]);
+          expect((await decide(made.deal, boss)).code).toBe('TWO_PERSON_RULE');
+          expect((await decide(made.deal, fin, false)).code).toBe('VALIDATION_FAILED');
+          expect(await decide(made.deal, fin)).toMatchObject({ ok: true });
+          expect(await read_(made.deal)).toMatchObject({
+            state: 'collected',
+            collected: '64125000',
+          });
+        });
+
+        it('D-03: a cancelled line stays cancelled, and its money is given back', async () => {
+          const made = await completed();
+          await approve(made.deal);
+          await receipt(made.deal, '1000');
+          await sign(made.deal, '4500000000');
+          expect(await settle(made.deal, 'cancel')).toMatchObject({ ok: true });
+          await sign(made.deal, '5000000000');
+          expect(await read_(made.deal)).toMatchObject({
+            state: 'cancelled',
+            needsSettlement: false,
+          });
+          expect(await decide(made.deal, fin)).toMatchObject({ ok: true });
+          expect(await read_(made.deal)).toMatchObject({ state: 'cancelled', collected: '0' });
+        });
+
+        it('BR-71: a later agreement does not price a line that already has one', async () => {
+          const made = await sale({ owner: false });
+          await sign(made.deal);
+          await agreementFor(made.id, 'sale', '0.0125');
+          expect((await lines(made.deal))[1]).toBe('owner:expected:62500000');
+          await db.admin(`update app.agreements set state = 'revoked' where property_id = $1`, [
+            made.id,
+          ]);
+          await agreementFor(made.id, 'sale', '0.02');
+          await db.admin(`select app.recalculate_deal($1, 'test')`, [made.deal]);
+          expect((await lines(made.deal))[1]).toBe('owner:expected:62500000');
+        });
+
+        it('lists the lines by what they wait for, to those who read commission', async () => {
+          const tab = (name: string, who = fin) =>
+            call<Result & { total: number; lines: { state: string }[] }>(who, 'list_commissions', name, 1);
+          const waiting = await tab('approval');
+          expect(waiting.total).toBeGreaterThan(0);
+          expect(waiting.lines.every((l) => l.state === 'awaiting_approval')).toBe(true);
+          expect((await tab('collection')).ok).toBe(true);
+          expect((await tab('all', hoda)).code).toBe('FORBIDDEN');
+        });
       });
     });
 

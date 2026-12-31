@@ -32,7 +32,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-22 | `documented_agreements`<br>`deals`<br>`offers` | deals: create_deal | `POST /leads/{id}/documented-agreements`<br>`POST /deals` | deal.manage | ST-DEALS | AT-22 | R1 |
 | BR-23 | `deals`<br>`deal_stage_events` | deals: change_deal_stage | `POST /deals/{id}/move-to-documentation`<br>`POST /deals/{id}/not-completed`<br>`POST /deals/{id}/cancel` | deal.manage | ST-DEALS | AT-23 | R1 |
 | BR-24 | `deals`<br>`deal_stage_events`<br>`commission_events` | deals: confirm_completion; finance: approve_line | `POST /deals/{id}/confirm-completion`<br>`POST /commission-lines/{id}/approve` | deal.confirm, commission.approve + non-participant | ST-DEALS<br>ST-FINANCE | AT-24, T7, T9, S5 | R1 |
-| BR-25 | `deals`<br>`commission_lines`<br>`claims`<br>`settlement_decisions` | deals: cancel_deal | `POST /deals/{id}/cancel`<br>`POST /settlements` | deal.manage; settlement.decide | ST-DEALS | AT-25 | R1 |
+| BR-25 | `deals`<br>`commission_lines`<br>`claims`<br>`settlement_decisions` | deals: cancel_deal | `POST /deals/{id}/cancel`<br>`POST /commission-lines/{id}/settlement` | deal.manage; settlement.decide | ST-DEALS | AT-25 | R1 |
 | BR-26 | `properties`<br>`components`<br>`scopes`<br>`scope_components`<br>`listings` | properties | `POST /properties`<br>`PUT /properties/{id}/components` | property.create; property.update | ST-PROPERTIES | AT-26, CC-03 | R1 |
 | BR-27 | `scopes`<br>`scope_components` | properties; deals: create_deal | `POST /properties/{id}/scopes` | property.update | ST-PROPERTIES | AT-27 | R1 |
 | BR-28 | `scope_locks`<br>`components`<br>`deals` | deals: create_deal | `POST /deals` | deal.manage | ST-DEALS | AT-28, CC-01, CC-02 | R1 |
@@ -92,7 +92,7 @@ RLS applies to every table listed; the authorization column shows the additional
 - BR-21 is enforced from R1 even though the owner and broker endpoints that exercise it arrive in R2. In R1 the same rule covers messages sent to owners.
 - Where the release column shows two releases, the first is when the rule starts to apply and the note says what arrives later.
 - BR-42: in R1 top management changes values through an audited command; the settings screen is R3 (C-16).
-- BR-25: the settlement command exists but always refuses until D-03 is decided.
+- BR-25: a completed deal is never cancelled; lines are cancelled only by a settlement decision (D-92).
 - Tables not listed above support the platform (queues, counters, jobs), CRM work, or economics rather than a numbered rule.
 
 ## Where 2.6 proves its rules
