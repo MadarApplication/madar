@@ -1,5 +1,6 @@
 import type { MyPrivacy, PrivacyPage, PrivacyView } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { pdf } from './files';
 import { addStaff, type Browser, PUBLIC, signInStaff, TestApi } from './support';
 
 /** A name and a number that nothing else in the database holds, so that a copy can be found. */
@@ -116,6 +117,29 @@ describe("a person's own data", () => {
       (select code from app.close_reasons limit 1)`);
     const roles = await boss.call<{ requests: { id: string }[] }>('GET', '/role-verifications');
     const rejected = { verdict: 'rejected', reason: 'DEMO not needed' };
+    const request = `/role-verifications/${roles.data.requests[0]!.id}`;
+    api.scanner = {
+      // Reads the whole file, as a real scanner does: its fingerprint is taken on the way.
+      scan: async (file) => {
+        await new Response(file).arrayBuffer();
+        return {
+          verdict: 'clean',
+          finding: null,
+          engine: 'DEMO',
+          signaturesAt: new Date().toISOString(),
+        };
+      },
+    };
+    const card = await boss.call<{ id: string }>(
+      'POST',
+      `/documents/uploads?recordType=verification&recordId=${roles.data.requests[0]!.id}&kind=national_id`,
+      pdf(),
+      { 'content-type': 'application/pdf' },
+    );
+    expect(card.status, api.logs.join('\n')).toBe(200);
+    await boss.call('POST', `/documents/${card.data.id}/finalize`, {});
+    const open = () => boss.call('GET', `/documents/${card.data.id}/url`);
+    expect((await open()).status, api.logs.join('\n')).toBe(200);
     await boss.call('POST', `/role-verifications/${roles.data.requests[0]!.id}/decide`, rejected);
     expect(await view(id)).toMatchObject({
       blockers: [],
@@ -135,8 +159,13 @@ describe("a person's own data", () => {
       name: null,
       phone: null,
       blockers: [],
-      preview: { kept: { roleRequests: 1 } },
+      preview: { kept: { roleRequests: 1, identityPapers: 1 } },
     });
+    // D-113: the card is kept and listed, and nobody opens it again.
+    expect((await boss.call('GET', request)).data).toMatchObject({
+      documents: [{ id: card.data.id, state: 'erased' }],
+    });
+    expect((await open()).code).toBe('DOCUMENT_ERASED');
     // The old session is over, and the screens that showed the person still open.
     // Refused although its login could not be removed: the account itself is closed.
     expect((await person.call('GET', '/me/account')).status).toBe(403);

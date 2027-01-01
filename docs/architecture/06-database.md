@@ -375,7 +375,7 @@ Lock order is always property → deal → line → receipt, which prevents dead
 
 No hard deletion of ACK, attendance, documents, audit, lines or receipts (spec, technical rules). A refusal erases the owner of a referral or advert at once (BR-65). Nothing erases one that nobody closes: no period is set (L-03). Login codes are removed after 24 hours. An attendance code is deleted when its viewing is attended or cancelled, so a past viewing that nobody closes keeps its code; send counters after the lawyer-approved period. Replies and recipients of messages are personal data and have no period yet: L-03. Other periods depend on L-03 too.
 
-On a customer’s request, `privacy_decisions` records an erasure that anonymises the contact and the mutable copies (names on requests and properties, message recipients and replies, codes) and disables the account. Insert-only rows and evidence keep what they hold (D-113).
+On a customer’s request, `privacy_decisions` records an erasure that anonymises the contact and the mutable copies (names on requests and properties, message recipients and replies, codes) and disables the account. Insert-only rows and evidence keep what they hold; the national ID card of an erased person is kept and never opened again (D-113).
 
 ## 9. Indexes beyond keys
 

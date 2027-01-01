@@ -110,6 +110,7 @@ export const ERRORS = {
   OWN_PROPERTY: { status: 403, message: 'إنت اللي ضفت العقار ده، فلازم حد تاني يتأكد من المالك' },
   TOO_MANY_PHOTOS: { status: 409, message: 'أقصى عدد للصور 12' },
   DOCUMENT_BLOCKED: { status: 409, message: 'الملف ده مقفول لأنه ماعداش الفحص' },
+  DOCUMENT_ERASED: { status: 409, message: 'صاحب الملف طلب إخفاء بياناته، فمابقاش يتفتح' },
   FILE_TOO_LARGE: { status: 413, message: 'الملف أكبر من 20 ميجا' },
   FILE_TYPE_REJECTED: { status: 415, message: 'الملف لازم يكون PDF أو صورة JPG أو PNG' },
   VALIDATION_FAILED: { status: 422, message: 'فيه بيانات محتاجة تتراجع' },

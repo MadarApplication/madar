@@ -31,8 +31,11 @@ export const DOCUMENT_TYPES = {
 export type DocumentType = keyof typeof DOCUMENT_TYPES;
 export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 
-/** `locked`: it needs a password, so its content cannot be checked. */
-export const DOCUMENT_STATES = ['scanning', 'available', 'infected', 'locked'] as const;
+/**
+ * `locked`: it needs a password, so its content cannot be checked. `erased`: an identity card of a
+ * person who was anonymised, kept and never opened again (D-113).
+ */
+export const DOCUMENT_STATES = ['scanning', 'available', 'infected', 'locked', 'erased'] as const;
 export type DocumentState = (typeof DOCUMENT_STATES)[number];
 
 /** Sent beside the file, whose bytes are the whole body. */
