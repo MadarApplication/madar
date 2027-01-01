@@ -1,0 +1,115 @@
+name: Deploy preview
+
+# Only the preview, only what is on main, and only after CI passed there (D-117). Production is
+# never deployed from here: this job holds no credential of the production database.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A deployment in progress is never cut off between the migration and the Workers.
+concurrency:
+  group: deploy-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # `event` matters: a pull request from a fork may come from a branch that is also called main.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: preview
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # An older run that finishes late must not put an older version back.
+      - name: Is this still the head of main?
+        id: head
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has moved on; the newer commit deploys after its own checks"
+          fi
+
+      # The repository and its logs are public, and GitHub hides only exact strings.
+      - name: Hide the parts of the addresses
+        if: steps.head.outputs.current
+        env:
+          PUBLIC_URL: ${{ secrets.PREVIEW_PUBLIC_URL }}
+          STAFF_URL: ${{ secrets.PREVIEW_STAFF_URL }}
+          SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
+        run: |
+          public_host="${PUBLIC_URL#https://}"
+          staff_host="${STAFF_URL#https://}"
+          subdomain="${public_host#*.}"
+          subdomain="${subdomain%.workers.dev}"
+          ref="${SUPABASE_URL#https://}"
+          ref="${ref%%.*}"
+          password="${DATABASE_URL#*://*:}"
+          password="${password%@*}"
+          for value in "$public_host" "$staff_host" "$subdomain" "$ref" "$password"; do
+            echo "::add-mask::$value"
+          done
+          case "$DATABASE_URL" in
+            *"postgres.$ref:"*) ;;
+            *) echo "::error::PREVIEW_DATABASE_URL is not the database of PREVIEW_SUPABASE_URL"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-node@v6
+        if: steps.head.outputs.current
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+        if: steps.head.outputs.current
+
+      # Migrations first: they are written so that the Workers already running keep working.
+      - name: Migrate the preview database
+        if: steps.head.outputs.current
+        env:
+          DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
+        run: >-
+          pnpm dlx --allow-build=supabase supabase@3.8.0
+          db push --remote="$DATABASE_URL" --skip-vault --yes
+
+      - name: Deploy the Workers
+        if: steps.head.outputs.current
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          PREVIEW_PUBLIC_URL: ${{ secrets.PREVIEW_PUBLIC_URL }}
+          PREVIEW_STAFF_URL: ${{ secrets.PREVIEW_STAFF_URL }}
+        run: bash scripts/deploy-preview.sh
+
+      - name: Smoke test
+        if: steps.head.outputs.current
+        env:
+          PUBLIC_URL: ${{ secrets.PREVIEW_PUBLIC_URL }}
+          STAFF_URL: ${{ secrets.PREVIEW_STAFF_URL }}
+        run: |
+          expect() {
+            for attempt in 1 2 3 4 5 6; do
+              got="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$2")"
+              [ "$got" = "$1" ] && echo "ok: $3" && return 0
+              sleep 10
+            done
+            echo "::error::$3 answered $got instead of $1"
+            return 1
+          }
+          expect 200 "$PUBLIC_URL/api/v1/health" "public API"
+          expect 200 "$STAFF_URL/api/v1/health" "staff API"
+          expect 200 "$PUBLIC_URL/api/v1/public/listings" "public API reads the database"
+          expect 200 "$STAFF_URL/login" "staff sign-in page"
+          expect 404 "$PUBLIC_URL/staff" "no staff pages on the public site"
