@@ -105,6 +105,8 @@ export const en: Words = {
     OTP_RATE_LIMITED: 'You asked for too many codes. Try again in a while',
     DOCUMENT_NOT_READY: 'This document is still being scanned. Try again in a moment',
     DOCUMENT_BLOCKED: 'This document is closed, because its scan did not pass',
+    DOCUMENT_ERASED:
+      'This document is closed, because its owner asked for their data to be removed',
     FILE_TOO_LARGE: 'The file is larger than 20 MB',
     FILE_TYPE_REJECTED: 'Only PDF, JPG and PNG files are accepted',
     MESSAGE_CAP_REACHED: 'Messages are paused for now. Call us and we will help',
@@ -416,7 +418,7 @@ export const en: Words = {
       notes: 'Follow-up notes',
       agreements: 'Agreements and consents',
       roleRequests: 'Verification requests',
-      identityPapers: 'Identity papers',
+      identityPapers: 'Identity papers (national ID cards stay closed)',
       deals: 'Deals',
       evidenceMessages: 'Acknowledgment or consent messages with their replies',
       agreedTexts: 'Messages agreeing a deal',
@@ -509,6 +511,9 @@ export const en: Words = {
     available: 'Clean',
     infected: 'Has a virus',
     locked: 'Has a password',
+    erased: 'Closed',
+    erasedText:
+      'This person asked for their data to be removed. The file is kept and nobody can open it.',
     failed: 'Not uploaded',
     waitingText:
       'The file is saved, so there is no need to upload it again. Scanning is not available right now, and nobody can open the file before it.',
@@ -751,6 +756,7 @@ export const en: Words = {
       DOCUMENT_CHANGED: 'Not the file that was uploaded',
       DOCUMENT_NOT_READY: 'The scan had not finished',
       DOCUMENT_BLOCKED: 'The document is closed',
+      DOCUMENT_ERASED: 'The owner of the document was anonymised',
     },
     fieldNames: {
       type: 'Type',

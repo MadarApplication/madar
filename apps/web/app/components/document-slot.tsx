@@ -109,6 +109,7 @@ const TONES: Record<DocumentView['state'], Tone> = {
   available: 'success',
   infected: 'danger',
   locked: 'warning',
+  erased: 'neutral',
 };
 
 /** The same without its calls, so that the design page can show every state. */
@@ -208,7 +209,7 @@ export function DocumentCard({
       {!busy && (
         <>
           {state === 'scanning' && <p className="text-caption text-muted">{words.waitingText}</p>}
-          {(state === 'infected' || state === 'locked') && (
+          {(state === 'infected' || state === 'locked' || state === 'erased') && (
             <p className="text-caption">{words[`${state}Text`]}</p>
           )}
           {!state && !readOnly && picker(words.upload(name), 'area')}

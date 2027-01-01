@@ -1,6 +1,6 @@
 # 37 — A person's own data and its anonymising
 
-Built on 31 December 2026 on the branch `feat/5a-privacy`, on the development machine and CI only. No hosted database was touched. Waiting for the owner's approval.
+Built on 31 December 2026 on the branch `feat/5a-privacy`, on the development machine and CI only. No hosted database was touched then. The owner approved it with D-110 to D-115 on 1 January 2027; the migration had by then gone to the Preview project with the rest of `main`.
 
 ## 1. Completed work
 
@@ -56,8 +56,12 @@ Using this on real data before the lawyer answers L-03 risks keeping what should
 
 ## 9. Open decisions
 
-D-110 to D-115.
+None for the owner: D-110 to D-115 are approved. What waits for the lawyer stays as listed in them.
 
 ## 10. Recommended next step
 
-Approve with D-110 to D-115, then Turnstile.
+Turnstile.
+
+## 11. Change made with the approval
+
+Approving D-113, the owner asked for the identity card of an erased person to be closed. Migration `20270101000100_erased_identity_papers.sql` does it: the card is kept and listed, its state reads `erased`, and opening it is refused with `DOCUMENT_ERASED` and recorded. Other verification papers (commercial register, tax card, broker registration) open as before. The API test opens the card before the erasure and is refused after it. Not yet applied to the Preview or to Production.
