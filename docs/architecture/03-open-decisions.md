@@ -155,6 +155,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-114** | What does the person’s own copy hold? **Built:** their own records, without staff notes, other people, protection or commission; five copies a day. | Keep; lawyer checks that nothing owed is left out. | Approved 1 Jan 2027 |
 | **D-115** | No retention period or automatic deletion is built: the documents give no period and do not say what expires. | Lawyer answers L-03 first; then build what expires. | Approved 1 Jan 2027 |
 | **D-116** | How does anyone log in on the preview before WhatsApp and Resend are set up? **Built: staging may use the `log` provider, only for the numbers in `MESSAGE_ALLOW_LIST`, with Worker logs not stored.** Production refuses it. Anyone who can read the live log of the preview can read those codes. | Demo data only; switch to the real providers when they exist. | Approved 31 Dec 2026 |
+| **D-117** | Does a merge reach the preview by itself? **Built: yes, after CI passes on `main`: migration, Workers, smoke test.** Production is not touched by it. | Keep; a separate account or token before production exists. | Approved 1 Jan 2027 |
 
 ### Minimum people, not roles
 

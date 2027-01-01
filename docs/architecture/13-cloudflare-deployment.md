@@ -42,7 +42,7 @@ Per-pull-request previews use the staging API and are not indexed by search engi
 
 ### The preview, as configured
 
-`scripts/deploy-preview.sh` deploys `madar-api-preview`, `madar-worker-preview` (queues `madar-messages-preview` and `madar-messages-failed-preview`) and the site twice, as `madar-web-preview` and `madar-staff-preview`, on `workers.dev` until a domain is bought. It is run by hand; nothing deploys on merge yet. Addresses are passed at deployment and keys are set as secrets: `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `OTP_HMAC_KEY` and `MESSAGE_ALLOW_LIST` on the API, `SUPABASE_SECRET_KEY` and `MESSAGE_ALLOW_LIST` on the worker. It has no file scanner, so uploaded files stay closed.
+`scripts/deploy-preview.sh` deploys `madar-api-preview`, `madar-worker-preview` (queues `madar-messages-preview` and `madar-messages-failed-preview`) and the site twice, as `madar-web-preview` and `madar-staff-preview`, on `workers.dev` until a domain is bought. Since D-117 `.github/workflows/deploy-preview.yml` runs it after CI passes on `main`: migrations first, then the Workers, then a smoke test. Its GitHub environment `preview` accepts only `main` and holds `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PREVIEW_DATABASE_URL` and the three preview addresses. The database URL reaches the preview database only; no account-wide Supabase token is stored. The Cloudflare token can edit every Worker of the account, so where production Workers live must be settled before they are created. Addresses are passed at deployment and keys are set as secrets: `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `OTP_HMAC_KEY` and `MESSAGE_ALLOW_LIST` on the API, `SUPABASE_SECRET_KEY` and `MESSAGE_ALLOW_LIST` on the worker. It has no file scanner, so uploaded files stay closed.
 
 ## 4. Configuration
 
@@ -72,7 +72,7 @@ All are validated with Zod at start. HMAC keys carry a key ID so that they can b
 
 Pull request: install from lockfile → lint, types, format → unit → local Supabase, migrations from zero, database and RLS tests → API tests in workerd → build (vinext and `next build`) → bundle size and secret scan → Playwright and axe.
 
-Merge to `main`: staging migration → deploy → smoke tests.
+Merge to `main`, after CI passes there: staging migration → deploy → smoke tests (D-117).
 
 Production: manual approval → backup → migration → deploy → smoke tests. Migrations are forward only and follow *expand, deploy, contract*, so the previous Worker version keeps working and a code rollback stays safe.
 
