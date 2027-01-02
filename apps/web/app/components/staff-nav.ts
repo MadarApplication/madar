@@ -11,6 +11,7 @@ import {
   Inbox,
   MapPinPlus,
   ScrollText,
+  Scale,
   ShieldCheck,
   UserX,
   UsersRound,
@@ -26,6 +27,8 @@ export interface NavItem {
   needs: Permission[];
   /** Absent until the module is built. The item then shows as text, not as a dead link. */
   href?: string;
+  /** Part of the portals, which may be switched off. */
+  portals?: true;
   /** How much in there waits for someone. */
   count?: { value: number; text: string };
 }
@@ -68,6 +71,13 @@ export const NAV: NavGroup[] = [
       { label: 'deals', icon: Handshake, needs: ['deal.read'], href: '/deals' },
       { label: 'finance', icon: Banknote, needs: ['commission.read'], href: '/commissions' },
       { label: 'protection', icon: ShieldCheck, needs: ['lead.read'], href: '/protections' },
+      {
+        label: 'claims',
+        icon: Scale,
+        needs: ['protection.decide', 'claim.open', 'claim.decide'],
+        href: '/claims',
+        portals: true,
+      },
     ],
   },
   {
@@ -82,9 +92,12 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Convenience only: the API and the database decide what is really allowed. */
-export function visibleNav(permissions: Record<string, string>): NavGroup[] {
+export function visibleNav(permissions: Record<string, string>, portals = false): NavGroup[] {
   return NAV.map((group) => ({
     ...group,
-    items: group.items.filter((i) => i.needs.length === 0 || i.needs.some((p) => p in permissions)),
+    items: group.items.filter(
+      (i) =>
+        (portals || !i.portals) && (i.needs.length === 0 || i.needs.some((p) => p in permissions)),
+    ),
   })).filter((group) => group.items.length > 0);
 }

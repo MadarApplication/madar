@@ -23,3 +23,4 @@ export * from './reports';
 export * from './home';
 export * from './privacy';
 export * from './verification';
+export * from './claims';

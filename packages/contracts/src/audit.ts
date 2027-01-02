@@ -8,6 +8,7 @@ export const AUDIT_RECORDS = [
   'document',
   'property',
   'deal',
+  'claim',
   'audit',
 ] as const;
 export const AUDIT_RESULTS = ['ok', 'refused'] as const;

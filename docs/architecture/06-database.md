@@ -183,6 +183,8 @@ Built in 4.2 (`20270103000200_owner_portal.sql`): `owner_releases` (what an owne
 
 Built in 4.3 (`20270103000300_owner_property.sql`): no new table. A property, a paper and an upload now have exactly one adder, a staff member (`added_by`, `uploaded_by`) or an external account (`added_by_account`, `uploaded_by_account`), and a property may record how many buildings it has. The places where a missing adder would have changed an answer were redefined, because a comparison with no adder answers neither yes nor no (D-133).
 
+Built in 4.4 (`20270103000400_claims.sql`): `objections`, `completion_reports` (insert only) with `completion_report_outcomes`, `claims` with `claim_evidence`, and `identity_reveals`. A claim has two states until its decision is built (R3): open and withdrawn, and one open claim per request and property. An open claim holds the client's deal (BR-25), and an open claim or objection holds the client's erasure. Content versions and owner consents record whether their text has the identity reveal clause (D-138 to D-142).
+
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|

@@ -177,7 +177,13 @@ function RequestPanel({ request: r }: { request: ClientRequest }) {
           <p className="border-t border-line pt-3 text-caption text-muted">
             <span className="font-semibold">ما يراه المالك: </span>
             {r.ownerSees.clientType === 'company' ? 'شركة' : 'فرد'}، «{r.ownerSees.activity}»، عن
-            طريق {SOURCES[r.ownerSees.source]}. من غير اسمك ولا رقمك ولا ميزانيتك.
+            طريق {SOURCES[r.ownerSees.source]}.{' '}
+            {r.identityRevealedAt ? 'ميزانيتك مش ظاهرة له.' : 'من غير اسمك ولا رقمك ولا ميزانيتك.'}
+          </p>
+        )}
+        {r.identityRevealedAt && (
+          <p className="text-caption text-muted">
+            اسمك ورقمك اتكشفوا للمالك يوم {formatDate(r.identityRevealedAt, 'ar')} بسبب مطالبة.
           </p>
         )}
       </div>

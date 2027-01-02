@@ -12,6 +12,8 @@ export const ERASURE_BLOCKERS = [
   'OPEN_REFERRAL',
   'LIVE_LISTING',
   'PENDING_VERIFICATION',
+  'OPEN_CLAIM',
+  'OPEN_OBJECTION',
 ] as const;
 export type ErasureBlocker = (typeof ERASURE_BLOCKERS)[number];
 

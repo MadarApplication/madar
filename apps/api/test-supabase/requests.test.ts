@@ -2,7 +2,9 @@ import { createHmac } from 'node:crypto';
 import type {
   ClientPortal,
   Disclosure,
+  Disputes,
   Lead,
+  OwnerDisputes,
   OwnerPortal,
   OwnerSubmissions,
   PropertyListings,
@@ -349,6 +351,46 @@ it('offers times that the client chooses and the owner follows, through the Data
   const [viewing] = (await portal()).viewings;
   expect(Date.parse(viewing!.startsAt)).toBe(Date.parse(proposal.times[1]!));
   expect(viewing!.code).toMatch(/^\d{6}$/);
+
+  // Module 4.4: the owner objects and reports, the team keeps the protection and opens a claim.
+  const requestNo = (await hoda.call<Lead>('GET', `/leads/${id}`)).data.refNo;
+  const protection = (await owned()).protections.find((p) => p.refNo === requestNo)!;
+  const property = before.properties.find((p) => p.title === protection.property)!;
+  const objected = await owner.call<{ id: string }>(
+    'POST',
+    `/owner/protections/${protection.refNo}/objection`,
+    { reason: 'DEMO objection' },
+  );
+  expect(objected.status, logs.join('\n')).toBe(200);
+  const reported = await owner.call('POST', `/owner/properties/${property.id}/completion-report`, {
+    details: 'DEMO completion',
+  });
+  expect(reported.status, logs.join('\n')).toBe(200);
+
+  const boss = await person('executive');
+  const decided = await boss.call('POST', `/objections/${objected.data.id}/decide`, {
+    remove: false,
+    reason: 'DEMO kept',
+  });
+  expect(decided.status, logs.join('\n')).toBe(200);
+  const waiting = (await boss.call<Disputes>('GET', '/disputes')).data.reports;
+  const report = waiting.find((r) => r.requests.some((q) => q.requestNo === protection.refNo))!;
+  const opened = await hoda.call<{ id: string }>('POST', '/claims', {
+    requestNo: protection.refNo,
+    reportId: report.id,
+    reason: 'DEMO claim',
+  });
+  expect(opened.status, logs.join('\n')).toBe(200);
+  const claim = (await boss.call<Disputes>('GET', '/disputes')).data.claims.find(
+    (c) => c.id === opened.data.id,
+  )!;
+  expect(claim.evidence.length).toBeGreaterThan(0);
+  // No text has the reveal clause, so the identity stays with Madar (BR-63).
+  const locked = await boss.call('POST', `/claims/${claim.id}/reveal-identity`);
+  expect(locked.code).toBe('NO_IDENTITY_CLAUSE');
+  const theirs = (await owner.call<OwnerDisputes>('GET', '/owner/disputes')).data;
+  expect(theirs.objections).toContainEqual(expect.objectContaining({ state: 'kept' }));
+  expect(theirs.reveals).toEqual([]);
 });
 
 it('takes a property and its files from the owner, through the Data API and Storage', async () => {

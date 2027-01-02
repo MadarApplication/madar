@@ -1,5 +1,5 @@
 'use client';
-import { type Me, me as meSchema } from '@madar/contracts';
+import { type Me, me as meSchema, referenceResponse } from '@madar/contracts';
 import {
   Avatar,
   BottomSheet,
@@ -74,6 +74,10 @@ export function StaffShell({ children }: { children: ReactNode }) {
   // Not the path: the router may report the internal one, where every staff page starts with /staff.
   const segment = useSelectedLayoutSegment();
   const query = useQuery({ queryKey: ['me'], queryFn: () => api('GET', '/me', meSchema) });
+  const reference = useQuery({
+    queryKey: ['reference'],
+    queryFn: () => api('GET', '/reference', referenceResponse),
+  });
   const failure = query.error as ApiFailure | null;
   const mustLogIn =
     failure?.code === 'UNAUTHENTICATED' ||
@@ -102,6 +106,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
         current={`/${segment ?? ''}`}
         {...(segment === 'notifications' && { crumbs: [{ label: words.nav.notifications }] })}
         tools={<NotificationBell />}
+        portals={reference.data?.portals ?? false}
       >
         {!online && <OfflineBanner />}
         {children}
@@ -152,6 +157,7 @@ export function Frame({
   crumbs,
   groups: givenGroups,
   demo = false,
+  portals = false,
   tools,
   children,
 }: {
@@ -164,13 +170,15 @@ export function Frame({
   groups?: NavGroup[];
   /** Marks everything on the page as invented. */
   demo?: boolean;
+  /** Whether the portals are switched on, which some pages of the menu need. */
+  portals?: boolean;
   /** At the end of the top strip. */
   tools?: ReactNode;
   children: ReactNode;
 }) {
   const words = useWords();
   const { mini, toggle } = useSidebar();
-  const groups = givenGroups ?? visibleNav(me.permissions);
+  const groups = givenGroups ?? visibleNav(me.permissions, portals);
   const group = groups.find((g) => g.items.some((i) => i.href === current));
   const page = group?.items.find((i) => i.href === current);
   const path =

@@ -26,7 +26,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-16 | `leads`<br>`acknowledgments`<br>`documents` | protection | `POST /viewing-requests/{id}/continue-without-code`<br>`POST /leads/{id}/acknowledgment/complete` | ack.complete | PUB-VIEWING<br>ST-VIEWINGS | AT-16 | R1 |
 | BR-17 | `viewings`<br>`acknowledgments` | viewings: record_attendance | `POST /viewings/{id}/attendance` | attendance.record | ST-VIEWINGS | AT-17 | R1 |
 | BR-18 | `viewings`<br>`attendance_records` | viewings: record_attendance | `POST /viewings/{id}/attendance` | attendance.record | ST-VIEWINGS | AT-18 | R1 |
-| BR-19 | `completion_reports`<br>`claims`<br>`objections` | claims; protection | `POST /owner/completion-reports`<br>`POST /owner/protections/{id}/objections`<br>`POST /claims` | owner; claim.open | OW-PORTAL<br>ST-CLAIMS | AT-19 | R2 |
+| BR-19 | `completion_reports`<br>`claims`<br>`objections` | claims; protection | `POST /owner/properties/{id}/completion-report`<br>`POST /owner/protections/{ref}/objection`<br>`POST /claims` | owner; claim.open | OW-PORTAL<br>ST-CLAIMS | AT-19 | R2 |
 | BR-20 | `protections`<br>`deals` | protection: expiry job | `GET /protections` | lead.read | ST-PROTECTION | AT-20 | R2; data and expiry job R1 |
 | BR-21 | `requests`<br>`leads`<br>`contacts` | crm: owner lead function | `GET /owner/leads`<br>`GET /broker/properties` | owner or broker, fixed columns | OW-PORTAL<br>BR-PORTAL | AT-21 | R1; portal screens R2 |
 | BR-22 | `documented_agreements`<br>`deals`<br>`offers` | deals: create_deal | `POST /leads/{id}/documented-agreements`<br>`POST /deals` | deal.manage | ST-DEALS | AT-22 | R1 |
