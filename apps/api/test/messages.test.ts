@@ -36,6 +36,7 @@ beforeAll(async () => {
     db: realDatabase(api.db),
     files: api.files,
     scanner: { scan: (file) => api.scanner.scan(file) },
+    seals: null,
     texts: {
       test: { whatsapp: () => ({ kind: 'template', name: 't', language: 'ar', components: [] }) },
     },

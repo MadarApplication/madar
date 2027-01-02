@@ -1,8 +1,13 @@
 import type { Services } from './context';
+import { copySeals, type SealStore } from './modules/audit/seal-copy';
 import { scanWaiting } from './modules/documents/scan';
 import { deliver, dispatch, type QueuedMessage, type Tools } from './modules/messages/service';
 
-export type JobTools = Tools & Pick<Services, 'files' | 'scanner'>;
+export type JobTools = Tools &
+  Pick<Services, 'files' | 'scanner'> & {
+    /** Null where no bucket is bound. */
+    seals: SealStore | null;
+  };
 
 /**
  * Messages that failed too often to even be tried, for example while the database was down. An
@@ -41,6 +46,7 @@ export async function everyMinute(tools: JobTools, queue: Queue<QueuedMessage>) 
     dispatch: () => dispatch(db, queue),
     messages: () => db.asService('sweep_messages'),
     audit: () => db.asService('audit_upkeep'),
+    ...(tools.seals && { sealCopies: () => copySeals(db, tools.seals!) }),
     reads: () => db.asService('watch_reads'),
     codes: () => db.asService('purge_expired_otp'),
     protections: () => db.asService('sweep_protections'),

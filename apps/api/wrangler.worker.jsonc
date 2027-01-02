@@ -8,6 +8,8 @@
   "workers_dev": false,
   "dev": { "port": 8788 },
   "triggers": { "crons": ["* * * * *"] },
+  // The copy of the audit seals (D-120). Locally it is a folder inside wrangler.
+  "r2_buckets": [{ "binding": "AUDIT_SEALS", "bucket_name": "madar-audit-seals" }],
   "queues": {
     "producers": [{ "binding": "MESSAGES", "queue": "madar-messages" }],
     "consumers": [
@@ -37,6 +39,7 @@
       "preview_urls": false,
       "observability": { "enabled": false },
       "triggers": { "crons": ["* * * * *"] },
+      "r2_buckets": [{ "binding": "AUDIT_SEALS", "bucket_name": "madar-audit-seals-preview" }],
       "queues": {
         "producers": [{ "binding": "MESSAGES", "queue": "madar-messages-preview" }],
         "consumers": [

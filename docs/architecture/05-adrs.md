@@ -139,7 +139,7 @@ ADRs were **approved with Phase 0** on 28 December 2026. Items marked "Spike" st
 - **Trade-offs:** Reading history needs a join to `contacts`, and an anonymised person appears as a reference number.
 - **Risks:** Someone types a name or phone into a free-text note, which anonymising will not find. Mitigation: a warning on note fields and a search step in the erasure procedure.
 - **Exception:** An ACK or agreement stores the phone it was confirmed from, because that is the evidence. Retention is L-03.
-- **Honest limit:** A database superuser can still alter rows. Mitigation: sealed batches. A job hashes new audit rows together with the previous seal (`audit_seals`), and `api.verify_audit_log()` reports the first broken seal. The background worker seals every minute and checks the whole chain once a day, and management is told if it is broken. The latest hash must also be stored outside the database; that export is not built yet.
+- **Honest limit:** A database superuser can still alter rows. Mitigation: sealed batches. A job hashes new audit rows together with the previous seal (`audit_seals`), and `api.verify_audit_log()` reports the first broken seal. The background worker seals every minute and checks the whole chain once a day, and management is told if it is broken. The worker also writes each seal to a locked R2 bucket outside the database and compares the newest one every minute (D-120).
 - **Changed in Phase 1:** the plan was a hash on every row. Each audited transaction would then wait for the one before it, and that shared lock could deadlock with deal locks. The cost of batches: a row can be altered unnoticed until it is sealed, so the job must run often.
 
 ## ADR-011 — Files

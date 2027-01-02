@@ -178,3 +178,33 @@ describe('unusual reading (T-19)', () => {
     expect(await alerts('alert.unusual_reads')).toHaveLength(2);
   });
 });
+
+describe('the copy of the seals outside (D-120)', () => {
+  type State = { newest: { id: number } | null; waiting: { id: number; hash: string }[] };
+  const state = async () => {
+    const [row] = await db.as<{ r: State }>(
+      { role: 'service_role' },
+      `select api.seals_to_copy() as r`,
+      [],
+    );
+    return row!.r;
+  };
+
+  it('gives what waits, oldest first, and remembers what was copied', async () => {
+    const before = await state();
+    expect(before.newest).toBeNull();
+    expect(before.waiting.length).toBeGreaterThan(0);
+    const first = before.waiting[0]!.id;
+    for (let i = 0; i < 2; i++)
+      await db.as({ role: 'service_role' }, `select api.mark_seal_copied($1)`, [first]);
+    const after = await state();
+    expect(after.newest?.id).toBe(first);
+    expect(after.waiting.map((s) => s.id)).not.toContain(first);
+  });
+
+  it('is for the server only', async () => {
+    await expect(
+      db.as({ role: 'authenticated', sub: boss, aal: 'aal2' }, `select api.seals_to_copy()`, []),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
