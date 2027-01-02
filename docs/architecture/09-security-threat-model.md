@@ -39,9 +39,9 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 | T-16 | Stored script injection | React escaping, no raw HTML, strict CSP, server length limits | Low |
 | T-17 | Session theft | HttpOnly host-only cookies, separate staff host, `aal2`, short access token, revoke on deactivation | Low |
 | T-18 | Request forgery | SameSite, `Origin` check, custom header | Low |
-| T-19 | Employee exports the client list before leaving | Area scoping, no bulk export of clients in R1 (the incentive file of 3.5 exports collections and staff, for finance), audited reads of contact details, alert on unusual volume, instant deactivation | Medium |
+| T-19 | Employee exports the client list before leaving | Area scoping, no bulk export of clients in R1 (the incentive file of 3.5 exports collections and staff, for finance), audited reads of contact details, alert on unusual volume (built: D-118), instant deactivation | Medium |
 | T-20 | Secret leak | Cloudflare Secrets per environment, secret scanning in CI, build test that browser bundles contain no secret names | Low |
-| T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (sealing on a schedule and the export are not built yet) | Medium: detectable, not preventable |
+| T-21 | Log or audit tampering by a database administrator | Batches sealed with a chained hash; the latest hash stored elsewhere (the worker seals every minute and checks the chain daily; the copy outside the database is not built yet) | Medium: detectable, not preventable |
 | T-22 | Personal data in logs, queues or error reports | IDs only in queues and audit; logger redaction; a test looks for the login code in every table and log line | Low |
 | T-23 | Forged paper ACK | Scan required, recorded by name, approver sees the method, paper methods reported separately | Medium |
 | T-24 | **Exhausting the daily message budget so that staff cannot log in** | Staff login has its own reserve that public traffic cannot touch; open staff sessions keep working; alert at 80%. **Since D-43 there is no second path while WhatsApp itself is down** (D-44) | Medium |
@@ -127,4 +127,4 @@ Made by the same engineer who built the system, so it is **not** the independent
 | Direct database access with a browser key | Tested on a real Supabase: exactly the intended reads, no writes |
 | Insert-only tables, concurrency | Listed by a snapshot test; CC-10 added |
 
-Not built and needed before a public launch: Turnstile (T-09, T-11), sealing the audit log on a schedule with a copy elsewhere (T-21), and the remaining monitoring controls.
+Not built and needed before a public launch: Turnstile (T-09, T-11), a copy of the latest audit seal outside the database (T-21), and the remaining monitoring controls.

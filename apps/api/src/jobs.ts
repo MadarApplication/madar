@@ -40,6 +40,8 @@ export async function everyMinute(tools: JobTools, queue: Queue<QueuedMessage>) 
   const jobs: Record<string, () => Promise<unknown>> = {
     dispatch: () => dispatch(db, queue),
     messages: () => db.asService('sweep_messages'),
+    audit: () => db.asService('audit_upkeep'),
+    reads: () => db.asService('watch_reads'),
     codes: () => db.asService('purge_expired_otp'),
     protections: () => db.asService('sweep_protections'),
     agreements: () => db.asService('sweep_agreements'),

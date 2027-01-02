@@ -135,9 +135,11 @@ const Older = ({ loading, onMore }: { loading: boolean; onMore: () => void }) =>
 
 function Entry({ entry: n }: { entry: Notification }) {
   const { notifications: words, audit, join } = useWords();
-  const { verdict } = n.detail;
+  const { verdict, who } = n.detail;
   const finding = typeof verdict === 'string' && audit.verdicts[verdict];
-  const about = n.recordType === 'property' ? (n.recordName ?? words.aProperty) : null;
+  const property = n.recordType === 'property' ? (n.recordName ?? words.aProperty) : null;
+  // An alert about a colleague names them: management has to know whom to ask.
+  const about = property ?? (typeof who === 'string' ? who : null);
   const body = (
     <>
       <span

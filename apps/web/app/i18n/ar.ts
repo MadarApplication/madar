@@ -1646,6 +1646,8 @@ export const ar = {
       'source.approved': 'تغيير المصدر اللي طلبته اتوافق عليه',
       'source.refused': 'تغيير المصدر اللي طلبته اترفض',
       'document.blocked': 'مستند رفعته اتقفل بعد الفحص، وارفع نسخة سليمة',
+      'alert.audit_broken': 'سجل التدقيق فيه تغيير مش متوقع، راجع مع المسؤول التقني',
+      'alert.unusual_reads': 'موظف فتح بيانات عملاء كتير في ساعة',
       'alert.message_cap_near': 'رسايل النهارده قربت من الحد',
       'alert.message_cap_reached': 'رسايل النهارده وصلت للحد ووقفت',
       'alert.message_failed': 'رسالة ماوصلتش بعد كل المحاولات',

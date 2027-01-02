@@ -96,3 +96,85 @@ describe('reading the audit log (BR-37)', () => {
     expect(JSON.stringify(entry)).not.toContain('DEMO Customer');
   });
 });
+
+const server = (fn: string) =>
+  db.as({ role: 'service_role' }, `select api.${fn}() as r`, []).then(([row]) => row!);
+
+const alerts = (topic: string) =>
+  db.admin<{ payload: Record<string, unknown> }>(
+    `select payload from app.outbox where topic = $1 order by id`,
+    [topic],
+  );
+
+describe('sealing on a schedule (ADR-010)', () => {
+  it('seals what is new, and checks the whole chain once a day', async () => {
+    await server('audit_upkeep');
+    await db.admin(`select app.write_audit('test.more', 'policy', 'y')`);
+    await server('audit_upkeep');
+    const [left] = await db.admin<{ n: number }>(
+      `select count(*)::int as n from app.audit_log a
+       where not exists (select 1 from app.audit_seal_items i where i.audit_id = a.id)`,
+    );
+    expect(left!.n).toBe(0);
+    const checks = await db.admin(`select broken_seal from app.audit_checks`);
+    expect(checks).toEqual([{ broken_seal: null }]);
+    expect(await alerts('alert.audit_broken')).toEqual([]);
+  });
+
+  it('tells management when a sealed row was changed', async () => {
+    // Only someone who can switch the protection off can do this.
+    await db.admin(`alter table app.audit_log disable trigger user`);
+    await db.admin(`update app.audit_log set record_id = 'changed' where action = 'test.7'`);
+    await db.admin(`alter table app.audit_log enable trigger user`);
+    await db.admin(`alter table app.audit_checks disable trigger user`);
+    await db.admin(`update app.audit_checks set checked_at = now() - interval '2 days'`);
+    await db.admin(`alter table app.audit_checks enable trigger user`);
+    await server('audit_upkeep');
+    expect(await alerts('alert.audit_broken')).toHaveLength(1);
+    const [notice] = await db.admin<{ n: number }>(
+      `select count(*)::int as n from app.notifications where kind = 'alert.audit_broken'`,
+    );
+    expect(notice!.n).toBeGreaterThan(0);
+  });
+});
+
+describe('unusual reading (T-19)', () => {
+  const opened = (account: string, count: number, action = 'lead.read') =>
+    db.admin(
+      `insert into app.audit_log (action, record_type, record_id, result, actor_account_id, detail)
+       select $2, 'lead', case when $2 = 'lead.list' then null else n::text end, 'ok', $1,
+         case when $2 = 'lead.list' then jsonb_build_object('page', n) else '{}' end
+       from generate_series(1, $3) n`,
+      [account, action, count],
+    );
+  const accountOf = async (phone: string) => {
+    const sub = await db.staff(phone, 'coordinator');
+    const [row] = await db.admin<{ id: string }>(
+      `select id from app.accounts where auth_user_id = $1`,
+      [sub],
+    );
+    return row!.id;
+  };
+
+  it('tells once a day about whoever opens too many records or list pages', async () => {
+    const [reader, pager, ordinary] = [
+      await accountOf('+201000000404'),
+      await accountOf('+201000000405'),
+      await accountOf('+201000000406'),
+    ];
+    await opened(reader, 60);
+    await opened(pager, 30, 'lead.list');
+    await opened(ordinary, 59);
+    // The same record again, and the same page again, are not more.
+    await opened(ordinary, 59);
+    await server('watch_reads');
+    await server('watch_reads');
+    expect((await alerts('alert.unusual_reads')).map((a) => a.payload)).toEqual(
+      expect.arrayContaining([
+        { who: 'DEMO Staff', records: 60, pages: 0 },
+        { who: 'DEMO Staff', records: 0, pages: 30 },
+      ]),
+    );
+    expect(await alerts('alert.unusual_reads')).toHaveLength(2);
+  });
+});
