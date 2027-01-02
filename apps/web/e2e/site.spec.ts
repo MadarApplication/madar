@@ -1522,9 +1522,36 @@ async function ownerAndStaffDispute(owner: Page) {
   await expectNoSidewaysScroll(owner);
   await shot(owner, 'owner-reveal-phone');
 
-  // Withdrawn by nobody here: the one who opened it cannot, and the button is not offered.
-  await expect(staff.getByRole('button', { name: 'اسحب المطالبة' })).toHaveCount(0);
+  // D-139: the one who opened it cannot withdraw it, and another can.
+  const withdraw = { name: 'اسحب المطالبة' };
+  await expect(staff.getByRole('button', withdraw)).toHaveCount(0);
+  const other = await (await owner.context().browser()!.newContext()).newPage();
+  await staffPassesCode(other, '+201000000017');
+  await staffSetsUpApp(other);
+  await other.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await other.goto(`${STAFF}/claims`);
+  await other.getByRole('button', withdraw).click();
+  await other.getByLabel('سبب السحب').fill('اتفتحت بالغلط (تجربة)');
+  await other.getByRole('button', withdraw).click();
+  await expect(other.getByText('اتسحبت', { exact: true })).toBeVisible();
+  await expect(other.getByLabel('سبب السحب')).toHaveCount(0);
+
+  // By hand, by the request number, and withdrawn by the first: nothing is left open.
+  const byHand = other.locator('section').filter({ hasText: 'فتح مطالبة من غير بلاغ' }).last();
+  const requestNo = /LD-\d{4}-\d+/.exec((await other.locator('main').textContent())!)![0];
+  await byHand.getByLabel('رقم الطلب').fill(requestNo);
+  await byHand.getByLabel('السبب').fill('فتح من غير بلاغ (تجربة)');
+  await byHand.getByRole('button', { name: 'افتح مطالبة' }).click();
+  await expect(other.getByText('مفتوحة', { exact: true })).toBeVisible();
+  await expect(byHand.getByLabel('رقم الطلب')).toHaveValue('');
+  await staff.reload();
+  await staff.getByRole('button', withdraw).click();
+  await staff.getByLabel('سبب السحب').fill('اتفتحت للتجربة');
+  await staff.getByRole('button', withdraw).click();
+  await expect(staff.getByText('اتسحبت', { exact: true })).toHaveCount(2);
+
   expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
+  await other.context().close();
   await staff.context().close();
   await owner.setViewportSize({ width: 1280, height: 860 });
 }

@@ -141,7 +141,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /objections/{id}/decide` | `protection.decide` | R2, built in 4.4 | Keep or remove, with a reason the owner does not see (D-138) |
 | `GET /disputes` | `protection.decide`, `claim.open` or `claim.decide` | R2, built in 4.4 | Objections, waiting reports and claims |
 | `POST /completion-reports/{id}/close` | `claim.open` | R2, built in 4.4 | With no claim, with a reason |
-| `POST /claims/{id}/withdraw` | `claim.open` | R2, built in 4.4 | Not by whoever opened it (D-139) |
+| `POST /claims/{id}/withdraw` | `claim.decide` | R2, built in 4.4 | Not by whoever opened it (D-139) |
 | `GET /viewings` | `viewing.schedule` or `attendance.record` | R1, built in 2.8 | A week and what waits |
 | `GET /leads/{id}/viewings` | `lead.read` | R1, built in 2.8 | |
 | `POST /leads/{id}/viewings` | `viewing.schedule` | R1, built in 2.8 | |

@@ -37,7 +37,7 @@ One migration, `20270103000400_claims.sql`, forward only. Five tables of records
 
 ## 5. Tests
 
-Run on the development machine: 237 database tests, 143 API tests, 35 web tests, the type check, the linter, the build and bundle check, and one desktop browser journey covering the objection, the report, the claim, the locked and unlocked reveal. The journey against a real Supabase stack runs in CI only, because Docker is off on this machine. The line the client sees after a reveal is covered by the API test and was not seen in a browser.
+Run on the development machine: 237 database tests, 143 API tests, 35 web tests, the type check, the linter, the build and bundle check, and all 45 browser runs. One desktop journey covers the objection, the report, the claim, the locked and unlocked reveal, withdrawal by a second person and a claim opened by hand. The journey against a real Supabase stack runs in CI only, because Docker is off on this machine. The line the client sees after a reveal is covered by the API test and was not seen in a browser.
 
 ## 6. Open, and what is not done
 

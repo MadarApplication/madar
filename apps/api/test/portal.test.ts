@@ -502,6 +502,11 @@ describe('the owner portal', () => {
 
     const [objection] = (await staffList()).objections;
     expect(objection).toMatchObject({ state: 'open', requestNo: ref, client: 'DEMO Client' });
+    const [held] = await api.db.admin<{ blockers: string[] }>(
+      `select app.erasure_blockers(id) as blockers from app.contacts where phone_e164 = $1`,
+      [CLIENT],
+    );
+    expect(held!.blockers).toContain('OPEN_OBJECTION');
     expect((await mona.call('GET', '/disputes')).status).toBe(403);
     const decide = (b: Browser) =>
       b.call('POST', `/objections/${objection!.id}/decide`, { remove: false, reason });
@@ -553,6 +558,18 @@ describe('the owner portal', () => {
       [CLIENT],
     );
     expect(blocked!.blockers).toContain('OPEN_CLAIM');
+
+    // A later report with nothing in it is closed without a claim, once.
+    const [property] = (await mine()).properties;
+    const again = await owner.call('POST', `/owner/properties/${property!.id}/completion-report`, {
+      details: 'DEMO second report',
+    });
+    expect(again.status, api.logs.join('\n')).toBe(200);
+    const [second] = (await staffList(hoda)).reports;
+    const close = () => hoda.call('POST', `/completion-reports/${second!.id}/close`, { reason });
+    expect((await close()).status).toBe(200);
+    expect((await close()).code).toBe('ALREADY_DECIDED');
+    expect((await staffList(hoda)).reports).toEqual([]);
   });
 
   it('tells the owner who the client is only under an agreement with that clause (BR-63)', async () => {

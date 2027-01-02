@@ -41,6 +41,7 @@ export const DEMO = {
     '+201000000014': ['coordinator'],
     '+201000000015': ['finance'],
     '+201000000016': ['executive'],
+    '+201000000017': ['executive'],
   } as Record<string, string[]>,
 };
 
@@ -58,7 +59,8 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000013': 'هبة تجربة',
   '+201000000014': 'ياسمين تجربة',
   '+201000000015': 'وائل تجربة',
-  '+201000000016': 'أمل تجربة',
+  '+201000000016': 'يحيى تجربة',
+  '+201000000017': 'يوسف تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

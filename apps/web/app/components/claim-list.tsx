@@ -282,9 +282,9 @@ function Report({ report: r, opens }: { report: Disputes['reports'][number]; ope
 
 function Claim({ claim: c }: { claim: Disputes['claims'][number] }) {
   const { claimsPage: words } = useWords();
-  const command = useCommand();
-  const reason = useReason();
   const [step, setStep] = useState<'reveal' | 'withdraw' | null>(null);
+  const command = useCommand(() => setStep(null));
+  const reason = useReason();
   return (
     <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -346,7 +346,7 @@ function Claim({ claim: c }: { claim: Disputes['claims'][number] }) {
           </div>
         </Notice>
       )}
-      {step === 'withdraw' && (
+      {step === 'withdraw' && c.canWithdraw && (
         <>
           {reason.field(words.withdrawReason, words.withdrawHint)}
           <div className="flex flex-wrap gap-2">
