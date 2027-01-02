@@ -11,6 +11,7 @@ import {
   threadAdded,
   threadRequest,
 } from '@madar/contracts';
+import { humanOnly } from '../../middleware/human';
 import { createRouter, jsonBody, reply, responses } from '../../lib/openapi';
 import { runAsUser } from '../../lib/outcome';
 import { columns, retryKey } from '../properties/routes';
@@ -23,6 +24,7 @@ export const prospectRoutes = createRouter()
     createRoute({
       method: 'post',
       path: '/public/referrals',
+      middleware: [humanOnly] as const,
       summary: 'Name an owner who has a property (BR-33, BR-64)',
       request: { ...jsonBody(referralRequest) },
       responses: responses(submitted, 'Received, whether or not the number was known'),

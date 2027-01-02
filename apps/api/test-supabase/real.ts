@@ -36,6 +36,7 @@ const app = createApp({
   webhooks: { meta: whatsappWebhooks({ appSecret: META_SECRET, phoneNumberId: '777' }) },
   files,
   scanner,
+  humanCheck: null,
   database: ({ requestId }) => supabaseDatabase(env, requestId),
   auth: ({ clientIp }) => supabaseAuth(env, clientIp),
 });

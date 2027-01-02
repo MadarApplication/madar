@@ -71,3 +71,8 @@ export interface Scanner {
 export class ScannerUnavailable extends Error {
   override readonly name = 'ScannerUnavailable';
 }
+
+export interface HumanCheck {
+  /** `unavailable`: the checker could not be asked, which says nothing about the visitor. */
+  verify(token: string, ip: string | null): Promise<'passed' | 'failed' | 'unavailable'>;
+}

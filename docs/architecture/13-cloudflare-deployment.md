@@ -61,7 +61,8 @@ Per-pull-request previews use the staging API and are not indexed by search engi
 | `META_PHONE_NUMBER_ID`, `WHATSAPP_COST_PIASTRES`, `EMAIL_FROM` | Variable | API, worker |
 | `RESEND_API_KEY` | Secret, limited to sending | API, worker |
 | `RESEND_WEBHOOK_SECRET` | Secret | API |
-| `TURNSTILE_SECRET` | Secret | API |
+| `TURNSTILE_SITE_KEY` | Variable, public. Needed outside development | API |
+| `TURNSTILE_SECRET` | Secret. Needed outside development | API |
 | `BACKUP_ENCRYPTION_KEY` | Secret | Worker |
 
 All are validated with Zod at start. HMAC keys carry a key ID so that they can be rotated.

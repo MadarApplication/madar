@@ -29,6 +29,8 @@
       "observability": { "enabled": false },
       "vars": {
         "APP_ENV": "staging",
+        // The public key of the Turnstile widget. Its secret is set by hand.
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAHNonOp3PspOTPOr",
         "WHATSAPP_PROVIDER": "log",
         "WHATSAPP_COST_PIASTRES": "30",
         "EMAIL_PROVIDER": "log",

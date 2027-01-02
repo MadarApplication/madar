@@ -94,6 +94,7 @@ export const en: Words = {
     STAFF_HAS_OPEN_WORK: 'Hand over their open requests and deals first',
     VALIDATION_FAILED: 'Some of the details need another look',
     PRIVACY_CONSENT_REQUIRED: 'You have to accept the privacy policy first',
+    HUMAN_CHECK_FAILED: 'We could not confirm you are a person. Wait a second and try again',
     OTP_INVALID: 'The code is not right',
     OTP_EXPIRED: 'The code has expired. Ask for a new one',
     OTP_EXHAUSTED: 'No attempts left. Ask for a new code',

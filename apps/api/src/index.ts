@@ -2,6 +2,7 @@ import { createApp } from './app';
 import { channelsOf, webhooksOf } from './channels';
 import { readEnv } from './env';
 import { scannerOf } from './gateways/scanner';
+import { turnstile } from './gateways/turnstile';
 import { supabaseAuth, supabaseDatabase, supabaseFiles } from './gateways/supabase';
 import { createLogger } from './lib/logger';
 
@@ -16,6 +17,12 @@ function start(raw: unknown) {
     webhooks: webhooksOf(env),
     files: supabaseFiles(env),
     scanner: scannerOf(env),
+    humanCheck: env.TURNSTILE_SECRET
+      ? turnstile(
+          env.TURNSTILE_SECRET,
+          env.APP_ENV === 'development' ? null : new URL(env.PUBLIC_BASE_URL).hostname,
+        )
+      : null,
     database: ({ requestId }) => supabaseDatabase(env, requestId),
     auth: ({ clientIp }) => supabaseAuth(env, clientIp),
   });

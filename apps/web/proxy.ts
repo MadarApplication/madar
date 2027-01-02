@@ -10,7 +10,7 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const nonce = btoa(crypto.randomUUID());
   const headers = new Headers(request.headers);
-  const policy = contentSecurityPolicy(nonce);
+  const policy = contentSecurityPolicy(nonce, isStaff);
   // Next.js reads the nonce from this request header and puts it on its own scripts.
   headers.set('content-security-policy', policy);
   // English is for the staff workspace only (D-31).
@@ -32,7 +32,7 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-function contentSecurityPolicy(nonce: string): string {
+function contentSecurityPolicy(nonce: string, isStaff: boolean): string {
   // The development server injects its own scripts and talks over a WebSocket.
   const dev = process.env.NODE_ENV === 'development';
   return [
@@ -43,6 +43,8 @@ function contentSecurityPolicy(nonce: string): string {
     `img-src 'self' data:`,
     `font-src 'self'`,
     `connect-src 'self'${dev ? ' ws:' : ''}`,
+    // The Turnstile widget of the public forms is a frame from Cloudflare.
+    ...(isStaff ? [] : [`frame-src https://challenges.cloudflare.com`]),
     `object-src 'none'`,
     `base-uri 'none'`,
     `form-action 'self'`,
