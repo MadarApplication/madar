@@ -176,7 +176,7 @@ export function DocumentCard({
               <FileSize bytes={document.size} />
             </p>
             <p>
-              {words.uploadedBy(document.uploadedBy)}
+              {words.uploadedBy(document.uploadedBy ?? words.theOwner)}
               {join}
               <DateText value={document.uploadedAt} as="time" />
             </p>

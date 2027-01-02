@@ -10,6 +10,7 @@ const LINKS = {
   owner: [
     { href: '/owner', label: 'الرئيسية' },
     { href: '/owner/properties', label: 'عقاراتي' },
+    { href: '/owner/add', label: 'إضافة عقار' },
     { href: '/owner/requests', label: 'الطلبات الواردة' },
     { href: '/owner/protections', label: 'العملاء المحميون' },
     { href: '/owner/agreement', label: 'اتفاقي' },

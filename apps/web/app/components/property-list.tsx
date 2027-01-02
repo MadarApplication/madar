@@ -132,7 +132,7 @@ export function PropertyList({ waiting = false }: { waiting?: boolean }) {
       phone: 'side',
       cell: (p) => <StatusTag tone={STATE_TONES[p.state]}>{words.states[p.state]}</StatusTag>,
     },
-    { key: 'by', header: words.addedBy, phone: 'hidden', cell: (p) => p.addedBy },
+    { key: 'by', header: words.addedBy, phone: 'hidden', cell: (p) => p.addedBy ?? words.theOwner },
   ];
   const shown = columns.filter((c, i) => i === 0 || !hidden.includes(c.key));
   const onSort = (next: typeof sort) => change({ sort: sortParam(next) });

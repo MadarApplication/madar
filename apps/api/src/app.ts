@@ -17,6 +17,7 @@ import { clientPortalRoutes } from './modules/viewings/portal';
 import { viewingRoutes } from './modules/viewings/routes';
 import { webhookRoutes } from './modules/messages/webhooks';
 import { notificationRoutes } from './modules/notifications/routes';
+import { ownerPropertyRoutes } from './modules/properties/owner';
 import { propertyRoutes } from './modules/properties/routes';
 import { referenceRoutes } from './modules/reference/routes';
 import { staffRoutes } from './modules/staff/routes';
@@ -69,6 +70,7 @@ export function createApp(services: Services) {
   app.route('/', viewingRoutes);
   app.route('/', clientPortalRoutes);
   app.route('/', ownerPortalRoutes);
+  app.route('/', ownerPropertyRoutes);
   app.route('/', prospectRoutes);
   app.route('/', verificationRoutes);
   app.route('/', privacyRoutes);

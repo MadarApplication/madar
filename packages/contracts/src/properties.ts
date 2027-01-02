@@ -249,7 +249,8 @@ export const propertyRow = z.object({
   size: z.number(),
   state: z.enum(PROPERTY_STATES),
   stateAt: when,
-  addedBy: z.string(),
+  /** Null when the owner added it (D-133). */
+  addedBy: z.string().nullable(),
   photos: z.number().int(),
   offers: z.array(
     z.object({ operation: z.enum(OPERATIONS), whole: z.boolean(), price: z.string().nullable() }),
@@ -274,8 +275,10 @@ export const property = z.object({
   state: z.enum(PROPERTY_STATES),
   stateAt: when,
   round: z.number().int(),
-  addedBy: z.string(),
+  addedBy: z.string().nullable(),
   addedAt: when,
+  /** How many buildings an owner said there are. Staff record the buildings themselves. */
+  buildings: z.number().int().nullable(),
   /** Needed before the reviews can start. */
   missing: z.array(z.enum(['address', 'owner', 'offer', 'price'])),
   address: z.string().nullable(),

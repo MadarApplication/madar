@@ -846,7 +846,118 @@ test('a property goes from the field to verified through three people', async ({
   expect([...problems, ...hers, ...his].filter((p) => !/40[134]/.test(p))).toEqual([]);
 
   await aRoleIsVerified(browser, dina, maged);
+  await anOwnerAddsAProperty(browser, dina);
 });
+
+/** R2, module 4.3: an owner adds a property and its papers, divides it, and staff see it. */
+async function anOwnerAddsAProperty(browser: Browser, dina: Page) {
+  const owner = await (await browser.newContext()).newPage();
+  const theirs = watchConsole(owner);
+  await owner.goto('/owner/add');
+  await owner.getByLabel('رقم الموبايل').fill('01266660000');
+  await owner.getByRole('checkbox').check();
+  const code = await askForCode(owner, '+201266660000');
+  await owner.getByLabel('الكود', { exact: true }).fill(code);
+  await owner.getByRole('button', { name: 'دخول' }).click();
+
+  await expect(owner.getByText('هتعرض العقار إزاي؟')).toBeVisible();
+  await expectAccessible(owner);
+  await shot(owner, 'owner-add-choice');
+  await owner.getByRole('button', { name: 'العقار كله' }).click();
+  await owner.getByRole('button', { name: 'ابعت لفريق مدار' }).click();
+  await expect(owner.getByText('فيه خانات محتاجة تتراجع')).toBeVisible();
+
+  await owner.getByLabel('اسمك').fill('مالك تجربة الجديد');
+  await owner.getByLabel('اسم العقار').fill('مخزن المالك تجربة');
+  await owner.getByLabel('النوع').selectOption({ label: 'مخزن' });
+  await owner.getByLabel('المنطقة').selectOption({ label: 'العاشر من رمضان' });
+  await owner.getByLabel('المساحة (م²)', { exact: true }).fill('900');
+  await owner.getByText('للإيجار', { exact: true }).click();
+  await owner.getByLabel('الإيجار في الشهر (جنيه)').fill('50,000');
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-add-form');
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-add-form-phone');
+  await owner.getByRole('button', { name: 'ابعت لفريق مدار' }).click();
+  await expect(owner.getByText(/اتبعت لفريق مدار/)).toBeVisible();
+
+  await owner
+    .getByLabel('عقد الملكية أو السجل')
+    .setInputFiles({ name: 'deed.pdf', mimeType: 'application/pdf', buffer: pdf('owner-deed') });
+  await expect(owner.getByText('الصور: 0 · المستندات: 1')).toBeVisible();
+  await owner
+    .getByLabel('ارفع صورة للعقار')
+    .setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: png() });
+  await expect(owner.getByText('الصور: 1 · المستندات: 1')).toBeVisible();
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-add-sent-phone');
+
+  await owner.goto('/owner/properties');
+  await owner.getByRole('button', { name: 'إضافة تفاصيل أو تقسيم العقار' }).click();
+  const first = owner.getByRole('group', { name: 'المبنى أو الدور 1' });
+  await first.getByLabel('الاسم').fill('عنبر تجربة');
+  await first.getByLabel('المساحة (م²)').fill('600');
+  await owner.getByRole('button', { name: 'إضافة مبنى أو دور' }).click();
+  const second = owner.getByRole('group', { name: 'المبنى أو الدور 2' });
+  await second.getByLabel('الاسم').fill('مكتب تجربة');
+  await second.getByLabel('المساحة (م²)').fill('300');
+  await owner.getByRole('button', { name: 'إضافة جزء' }).click();
+  const part = owner.getByRole('group', { name: 'الجزء 1' });
+  await part.getByLabel('اسم الجزء').fill('العنبر لوحده');
+  await part.getByLabel('إيجاره في الشهر (جنيه)').fill('30,000');
+  await part.getByLabel('عنبر تجربة').check();
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-add-split-phone');
+  await owner.getByRole('button', { name: 'ابعت التقسيم' }).click();
+  await expect(owner.getByRole('button', { name: 'إضافة تفاصيل أو تقسيم العقار' })).toHaveCount(0);
+  await owner.setViewportSize({ width: 1280, height: 860 });
+  await owner.reload();
+  await expect(owner.getByText('وصلنا، وفريق مدار بيكمّله')).toBeVisible();
+  await shot(owner, 'owner-add-submissions');
+
+  // The other way in, step by step, as far as its last step.
+  await owner.goto('/owner/add');
+  await owner.getByRole('button', { name: 'أجزاء منه' }).click();
+  await expect(owner.getByText('1 من 5 · البيانات')).toBeVisible();
+  await owner.getByRole('button', { name: 'التالي' }).click();
+  await expect(owner.getByText('2 من 5 · المباني والأدوار')).toBeVisible();
+  await expectAccessible(owner);
+  await shot(owner, 'owner-add-steps');
+  // Parts only: nothing of the whole is offered.
+  await owner.getByRole('button', { name: 'السابق' }).click();
+  await owner.getByLabel('اسمك').fill('مالك تجربة الجديد');
+  await owner.getByLabel('اسم العقار').fill('مخزن أجزاء تجربة');
+  await owner.getByLabel('النوع').selectOption({ label: 'مخزن' });
+  await owner.getByLabel('المنطقة').selectOption({ label: 'العاشر من رمضان' });
+  await owner.getByRole('button', { name: 'التالي' }).click();
+  await first.getByLabel('الاسم').fill('عنبر تجربة ١');
+  await first.getByLabel('المساحة (م²)').fill('400');
+  await owner.getByRole('button', { name: 'التالي' }).click();
+  await owner.getByRole('button', { name: 'التالي' }).click();
+  await owner.getByRole('button', { name: 'إضافة جزء' }).click();
+  await part.getByLabel('اسم الجزء').fill('العنبر');
+  await part.getByLabel('إيجاره في الشهر (جنيه)').fill('20,000');
+  await part.getByLabel('عنبر تجربة ١').check();
+  await owner.getByRole('button', { name: 'التالي' }).click();
+  await owner.getByRole('button', { name: 'ابعت لفريق مدار' }).click();
+  await expect(owner.getByText(/اتبعت لفريق مدار/)).toBeVisible();
+  // Logging in starts with an answer that there is no session yet.
+  expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
+  await owner.context().close();
+
+  // Staff see who it came from: the owner, and nobody on the team.
+  await dina.setViewportSize({ width: 1280, height: 860 });
+  await dina.goto(`${STAFF}/properties?state=draft`);
+  await dina.getByRole('link', { name: /مخزن المالك تجربة/ }).click();
+  await expect(dina.getByText('المالك ضافه.')).toBeVisible();
+  await expect(dina.getByRole('heading', { level: 1, name: 'مخزن المالك تجربة' })).toBeVisible();
+  await expect(dina.getByText('عنبر تجربة').first()).toBeVisible();
+  await shot(dina, 'staff-owner-property');
+}
 
 /** BR-01, BR-04: a customer asks, a reviewer reads the paper and decides, the customer sees it. */
 async function aRoleIsVerified(browser: Browser, dina: Page, maged: Page) {

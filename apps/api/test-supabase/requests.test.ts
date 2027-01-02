@@ -4,10 +4,13 @@ import type {
   Disclosure,
   Lead,
   OwnerPortal,
+  OwnerSubmissions,
   PropertyListings,
+  referenceResponse,
 } from '@madar/contracts';
 import { beforeAll, expect, it } from 'vitest';
-import { pdf } from '../test/files';
+import type { z } from 'zod';
+import { pdf, png } from '../test/files';
 import { type Browser, PUBLIC, STAFF } from '../test/support';
 import {
   addAuthenticator,
@@ -346,4 +349,56 @@ it('offers times that the client chooses and the owner follows, through the Data
   const [viewing] = (await portal()).viewings;
   expect(Date.parse(viewing!.startsAt)).toBe(Date.parse(proposal.times[1]!));
   expect(viewing!.code).toMatch(/^\d{6}$/);
+});
+
+it('takes a property and its files from the owner, through the Data API and Storage', async () => {
+  const owner = browser(PUBLIC);
+  await owner.login(api, newPhone(), 'customer_login', privacyVersionId);
+  const reference = await owner.call<z.infer<typeof referenceResponse>>('GET', '/reference');
+  const area = reference.data.areas.find((a) => a.code === '10th-of-ramadan')!;
+  const added = await owner.call<{ id: string }>(
+    'POST',
+    '/owner/properties',
+    {
+      type: 'warehouse',
+      areaId: area.id,
+      name: 'DEMO owner store',
+      ownerName: 'DEMO Owner',
+      landM2: null,
+      specs: {},
+      buildings: null,
+      measures: { areaM2: 900, heightM: null, powerKva: null, loadingDoors: null, frontageM: null },
+      offers: [{ operation: 'rent', price: '5000000' }],
+      division: null,
+    },
+    { 'idempotency-key': crypto.randomUUID() },
+  );
+  expect(added.status, logs.join('\n')).toBe(200);
+  const { id } = added.data;
+  for (const [kind, file] of [
+    ['ownership', pdf(id)],
+    ['photo', png()],
+  ] as const) {
+    const sent = await owner.call<{ state: string }>(
+      'POST',
+      `/owner/properties/${id}/uploads?kind=${kind}`,
+      file,
+    );
+    expect(sent.data, logs.join('\n')).toMatchObject({ state: 'available' });
+  }
+  const mine = async () =>
+    (await owner.call<OwnerSubmissions>('GET', '/owner/submissions')).data.submissions;
+  const [submission] = await mine();
+  expect(submission).toMatchObject({ id, photos: 1, papers: 1, canSplit: true });
+  // The arrays of the division cross the Data API as they are.
+  const divided = await owner.call('POST', `/owner/properties/${id}/parts`, {
+    version: submission!.version,
+    components: [
+      { name: 'DEMO hall', kind: 'building', areaM2: 900, heightM: null, powerKva: null },
+    ],
+    facilities: [],
+    parts: [],
+  });
+  expect(divided.status, logs.join('\n')).toBe(200);
+  expect((await mine())[0]).toMatchObject({ canSplit: false });
 });

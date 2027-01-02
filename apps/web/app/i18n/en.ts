@@ -531,6 +531,7 @@ export const en: Words = {
     clean: 'Upload a clean copy',
     stop: 'Cancel the upload',
     uploadedBy: (name) => `Uploaded by ${name}`,
+    theOwner: 'The owner',
   },
 
   audit: {
@@ -617,6 +618,8 @@ export const en: Words = {
       'lead.owner_release': 'Wrote what the owner sees',
       'owner.times.send': 'Owner sent times',
       'owner.feedback': 'Owner’s answer after a viewing',
+      'owner.property.add': 'An owner added a property',
+      'owner.property.split': 'An owner divided a property',
       'prospect.list': 'Opened referrals or adverts',
       'prospect.decide': 'Recorded an owner’s answer',
       'prospect.convert': 'Added a property from a referral or advert',
@@ -846,6 +849,8 @@ export const en: Words = {
     offers: 'Offer',
     state: 'Verification',
     addedBy: 'Added by',
+    theOwner: 'The owner',
+    buildings: 'Buildings (as the owner said)',
     addedAt: 'Added on',
     noOffer: 'Not on offer yet',
     noPrice: 'Price missing',
@@ -956,6 +961,8 @@ export const en: Words = {
     submit: 'Send to review',
     submitted: 'The property was sent to review.',
     draftWith: (name) => `Still a draft with ${name}.`,
+    draftFromOwner:
+      'Added by the owner. Waiting for the team to complete it and send it for review.',
     waitsFirst: 'Waiting for the first review by a system reviewer.',
     waitsSecond: 'Waiting for the second review by another sales manager.',
     yourReview:
@@ -1819,6 +1826,9 @@ export const en: Words = {
       'viewing.time_asked': 'A client asked for a viewing time',
       'viewing.client_cancelled': 'A client cancelled a viewing',
       'viewing.owner_times': 'An owner sent viewing times',
+      'property.owner_added': 'An owner sent a property to complete',
+      'owner.number_waiting':
+        'An owner tried to add a property while their number waits on a referral or advert',
       'owner.feedback': 'An owner said how a viewing went',
       'alert.message_cap_near': 'Today’s messages are close to the limit',
       'alert.message_cap_reached': 'Today’s messages reached the limit and stopped',
