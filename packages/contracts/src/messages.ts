@@ -22,6 +22,7 @@ export const FIELD_MESSAGES = {
   PART_NAME: 'اكتب الاسم',
   PART_NAME_TWICE: 'فيه جزء تاني بنفس الاسم',
   SALE_WHOLE: 'البيع للعقار كله بس',
+  NO_PHONE: 'اكتب من غير رقم تليفون أو أي رقم طويل',
 } as const;
 export type FieldMessage = keyof typeof FIELD_MESSAGES;
 

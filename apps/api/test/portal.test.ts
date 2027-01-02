@@ -329,6 +329,16 @@ describe('the owner portal', () => {
     expect(portal.properties[0]!.offers[0]).toMatchObject({ state: 'published', shared: false });
     expect(portal.requests).toEqual([]);
     expect(portal.agreements).toHaveLength(1);
+    // BR-28: a second offer on the same parts makes the two alternatives of one another.
+    await api.db.admin(
+      `with s as (insert into app.scopes (property_id, operation, whole)
+         select property_id, 'sale', true from app.scopes where ref_no = $1 returning id, property_id)
+       insert into app.scope_components (scope_id, component_id, property_id)
+       select s.id, c.id, s.property_id from s join app.components c on c.property_id = s.property_id`,
+      [portal.properties[0]!.offers[0]!.refNo],
+    );
+    const offers = (await mine()).properties[0]!.offers;
+    expect(offers.map((o) => o.shared)).toEqual([true, true]);
     expect(await mine(stranger)).toEqual({
       properties: [],
       requests: [],
@@ -433,6 +443,20 @@ describe('the owner portal', () => {
     expect(portal.protections).toEqual([expect.objectContaining({ state: 'active', deal: null })]);
     const deals = await api.db.admin(`select 1 from app.deals`);
     expect(deals).toEqual([]);
+  });
+
+  it('lists a protected client once, also after a late acknowledgment', async () => {
+    // The first protection lapsed unanswered and a second one started when it was completed.
+    await api.db.admin(
+      `insert into app.protections (contact_id, property_id, lead_id, starts_at, months,
+         provisional_until, ends_at, state)
+       select contact_id, property_id, lead_id, starts_at - interval '30 days', months,
+         provisional_until - interval '30 days', ends_at - interval '30 days', 'expired'
+       from app.protections where lead_id = $1`,
+      [leadId],
+    );
+    const { protections } = await mine();
+    expect(protections.map((p) => p.state)).toEqual(['active']);
   });
 
   it('keeps one person as client and owner, and puts what owners were told in the copy', async () => {

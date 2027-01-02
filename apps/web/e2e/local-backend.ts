@@ -328,6 +328,21 @@ export async function startLocalBackend(port: number): Promise<void> {
             );
             response.writeHead(200, { 'content-type': 'application/json' });
             return void response.end(JSON.stringify({ code: found?.code }));
+          } else if (pathname === '/__test/agreement/remove') {
+            // Taken away again: the deal later in the journey is one with no written agreement.
+            await db.admin('delete from app.agreements');
+            return void response.end();
+          } else if (pathname === '/__test/agreement') {
+            // The owner's written yes, as their WhatsApp answer would record it. The journey
+            // takes the answer by telephone, which makes no agreement.
+            await db.admin(
+              `insert into app.agreements (property_id, operation, owner_phone, rate, ends_at,
+                 consent_id)
+               select property_id, operation, phone, rate, now() + make_interval(months => months), id
+               from app.owner_consents where rate is not null and months is not null
+               order by created_at desc limit 1`,
+            );
+            return void response.end();
           } else if (pathname.startsWith('/storage/')) {
             const type = request.headers['content-type'] ?? '';
             const [code, content, download] = storage(

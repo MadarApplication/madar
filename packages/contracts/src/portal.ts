@@ -82,7 +82,7 @@ export const ownerReleaseRequest = z.object({
     .min(2, FIELD_MESSAGES.TOO_SHORT)
     .max(200, FIELD_MESSAGES.TOO_LONG)
     .refine((v) => !/\d{7}/.test(toLatinDigits(v).replaceAll(/[\s.-]/g, '')), {
-      message: FIELD_MESSAGES.CHOICE_REQUIRED,
+      message: FIELD_MESSAGES.NO_PHONE,
     }),
 });
 

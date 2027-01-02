@@ -198,8 +198,12 @@ begin
         'deal', (select d.ref_no from app.deals d where d.lead_id = l.id
           and d.stage in ('preliminary', 'documentation') limit 1))
         order by g.starts_at desc, l.ref_no desc)
-      from app.protections g join app.leads l on l.id = g.lead_id
-      where g.property_id = any (v_mine) and g.state in ('provisional', 'active', 'expired')), '[]'),
+      -- One line for a request. An acknowledgment that comes late starts a second protection
+      -- (D-54), and the one that stands is the one to show.
+      from (select distinct on (x.lead_id, x.property_id) x.* from app.protections x
+          where x.property_id = any (v_mine) and x.state in ('provisional', 'active', 'expired')
+          order by x.lead_id, x.property_id, (x.state <> 'expired') desc, x.starts_at desc) g
+        join app.leads l on l.id = g.lead_id), '[]'),
     -- By this person's own number, so that a former owner's agreement is not shown to a new one.
     'agreements', coalesce((select jsonb_agg(jsonb_build_object(
         'refNo', g.ref_no, 'operation', g.operation,

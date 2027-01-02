@@ -130,6 +130,7 @@ export const en: Words = {
     PART_NAME: 'Enter the name',
     PART_NAME_TWICE: 'Another part has the same name',
     SALE_WHOLE: 'Only the whole property can be sold',
+    NO_PHONE: 'Leave out telephone numbers and other long numbers',
     NAME_REQUIRED: 'Enter the name',
     NAME_TOO_LONG: 'The name is too long',
     ROLE_REQUIRED: 'Choose at least one role',

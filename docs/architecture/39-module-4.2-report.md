@@ -6,7 +6,7 @@ Built on 2 January 2027 on the branch `feat/owner-portal`, on the development ma
 
 - Someone signed in with the number on a verified property sees five screens: **الرئيسية** (what waits on them, and four counts), **عقاراتي**, **الطلبات الواردة**, **العملاء المحميون** and **اتفاقي**.
 - A request appears only after staff write the client type and activity for the owner.
-- The owner sends up to five viewing times. Staff see them filled into the form, add the meeting point and offer them to the client.
+- The owner sends up to three viewing times from the form. Staff see them filled into the form, add the meeting point and offer them to the client.
 - After an attended viewing the owner answers whether they agreed. It is information only.
 - The client's "what the owner sees" line now shows exactly what staff wrote, and nothing before that.
 - A client's copy of their data includes what owners were told; anonymising the client deletes it.
@@ -22,10 +22,10 @@ Not in this module: adding a property (4.3), objections, completion reports and 
 | Properties | [view](module-4.2/owner-properties.png) | [view](module-4.2/owner-properties-phone.png) |
 | Incoming requests | [sending times](module-4.2/owner-requests.png), [answered](module-4.2/owner-answered.png) | [asked how it went](module-4.2/owner-answer-phone.png) |
 | Protected clients | [view](module-4.2/owner-protections.png) | [view](module-4.2/owner-protections-phone.png) |
-| Agreement | — | [empty](module-4.2/owner-agreement-phone.png) |
+| Agreement | [view](module-4.2/owner-agreement.png) | [view](module-4.2/owner-agreement-phone.png) |
 | Staff | [writing for the owner](module-4.2/staff-owner-release.png), [the owner's times](module-4.2/staff-owner-times.png) | — |
 
-The agreement screen is empty because the owner in the browser journey agreed by telephone. The database and API tests cover a written agreement.
+The agreement shown was written by the test backend from the text that was sent to the owner; the journey itself takes the owner's answer by telephone.
 
 ## 3. Database changes
 
@@ -44,9 +44,9 @@ One migration, `20270103000200_owner_portal.sql`: three tables, four commands an
 |---|---|
 | Type check, lint, build, bundle limit | Pass |
 | Messaging, contracts, UI, database, web | 25, 36, 122, 236, 35 pass |
-| API, with six new tests for the owner portal | 123 pass |
+| API, with seven new tests for the owner portal | 124 pass |
 | Real Supabase (Data API) | Runs in CI only |
-| Browser, on this machine, with the owner journey | 45 pass |
+| Browser, on this machine, with the owner journey | 44 of 45 pass; the home page once took 2.6 s against a limit of 2.5 s, and the same test passed alone at 1.1 s |
 
 ## 6. Open, and what is not done
 

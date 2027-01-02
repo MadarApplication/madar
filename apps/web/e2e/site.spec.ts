@@ -1259,7 +1259,9 @@ async function ownerSendsTimes(staff: Page) {
   await staff.getByRole('button', { name: 'اكتب للمالك' }).click();
   await staff.getByLabel('نوع العميل').selectOption('company');
   await staff.getByLabel('نشاطه').fill('تعبئة وتغليف تجربة');
+  await staff.setViewportSize({ width: 1280, height: 1600 });
   await shot(staff, 'staff-owner-release', 'المعاينة');
+  await staff.setViewportSize({ width: 1280, height: 860 });
   await staff.getByRole('button', { name: 'احفظ للمالك' }).click();
   await expect(staff.getByText('شركة، تعبئة وتغليف تجربة')).toBeVisible();
 
@@ -1292,7 +1294,9 @@ async function ownerSendsTimes(staff: Page) {
     .filter({ has: staff.getByRole('button', { name: 'اعرض المواعيد' }) });
   await expect(offer.getByLabel('اليوم', { exact: true })).toHaveValue(after(4));
   await offer.getByLabel('نقطة اللقاء').fill('ميدان تجربة');
+  await staff.setViewportSize({ width: 1280, height: 1600 });
   await shot(staff, 'staff-owner-times', 'المعاينة');
+  await staff.setViewportSize({ width: 1280, height: 860 });
   await offer.getByRole('button', { name: 'اعرض المواعيد' }).click();
   await expect(staff.getByText('مستني العميل يختار')).toBeVisible();
   // Logging in starts with an answer that there is no session yet.
@@ -1302,6 +1306,7 @@ async function ownerSendsTimes(staff: Page) {
 
 /** After the viewing: the owner's answer, and the other four screens. */
 async function ownerSeesTheResult(owner: Page) {
+  await fetch('http://127.0.0.1:54321/__test/agreement');
   await owner.goto('/owner');
   await expect(owner.getByRole('link', { name: /قول لنا إيه اللي حصل/ })).toBeVisible();
   await expectAccessible(owner);
@@ -1316,12 +1321,7 @@ async function ownerSeesTheResult(owner: Page) {
     ['/owner/requests', 'answer'],
   ] as const) {
     await owner.goto(path);
-    // The owner here agreed by telephone, which makes no written agreement to show (BR-70).
-    await expect(
-      name === 'agreement'
-        ? owner.getByText('مفيش اتفاق متسجل بالرقم ده.')
-        : owner.getByRole('heading', { level: 2 }).first(),
-    ).toBeVisible();
+    await expect(owner.getByRole('heading', { level: 2 }).first()).toBeVisible();
     await expectAccessible(owner);
     await expectNoSidewaysScroll(owner);
     await shot(owner, `owner-${name}-phone`);
@@ -1333,11 +1333,13 @@ async function ownerSeesTheResult(owner: Page) {
     ['/owner/properties', 'properties'],
     ['/owner/protections', 'protections'],
     ['/owner/requests', 'answered'],
+    ['/owner/agreement', 'agreement'],
   ] as const) {
     await owner.goto(path);
     await expect(owner.getByRole('heading', { level: 2 }).first()).toBeVisible();
     await shot(owner, `owner-${name}`);
   }
+  await fetch('http://127.0.0.1:54321/__test/agreement/remove');
   await owner.context().close();
 }
 
