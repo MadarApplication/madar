@@ -4,6 +4,7 @@ import {
   cancelViewingRequest,
   changeViewingRequest,
   leadViewings,
+  proposeViewingRequest,
   scheduleViewingRequest,
   viewingChanged,
   viewingsQuery,
@@ -11,6 +12,7 @@ import {
 } from '@madar/contracts';
 import type { Context } from 'hono';
 import type { AppContext } from '../../context';
+import { portals } from '../../middleware/portals';
 import { createRouter, jsonBody, reply, responses } from '../../lib/openapi';
 import { runAsUser } from '../../lib/outcome';
 
@@ -75,6 +77,25 @@ export const viewingRoutes = createRouter()
         p_starts_at: cairo(date, time),
         p_meeting_point: meetingPoint,
         p_listing_ref: listingRef,
+      });
+    },
+  )
+  .openapi(
+    createRoute({
+      method: 'post',
+      path: '/leads/{id}/viewing-times',
+      // The client picks in the portal, so without it there is nothing to propose.
+      middleware: [portals('staff')] as const,
+      summary: 'Offer the client times to choose from',
+      request: { params, ...jsonBody(proposeViewingRequest) },
+      responses: changed,
+    }),
+    (c) => {
+      const { times, meetingPoint } = c.req.valid('json');
+      return run(c, 'propose_viewing_times', {
+        p_lead: c.req.valid('param').id,
+        p_times: `{${times.map((t) => `"${cairo(t.date, t.time)}"`).join(',')}}`,
+        p_meeting_point: meetingPoint,
       });
     },
   )

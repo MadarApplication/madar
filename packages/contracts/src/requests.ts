@@ -201,7 +201,15 @@ export const lead = leadRow.extend({
   activities: z.array(
     z.object({
       id: z.number().int(),
-      kind: z.enum([...CONTACT_KINDS, 'stage', 'assigned', 'repeat']),
+      kind: z.enum([
+        ...CONTACT_KINDS,
+        'stage',
+        'assigned',
+        'repeat',
+        'asked_time',
+        'chose_time',
+        'client_cancelled',
+      ]),
       body: z.string().nullable(),
       at: when,
       by: z.string().nullable(),

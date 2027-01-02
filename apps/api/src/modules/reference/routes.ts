@@ -57,6 +57,7 @@ export const referenceRoutes = createRouter()
           .map(({ name_ar, position: _position, ...type }) => ({ ...type, nameAr: name_ar })),
         privacyVersionId: privacy?.id ?? null,
         humanCheckSiteKey: c.var.services.env.TURNSTILE_SITE_KEY ?? null,
+        portals: c.var.services.env.PORTALS === 'on',
       });
     },
   )

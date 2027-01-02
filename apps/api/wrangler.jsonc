@@ -17,6 +17,8 @@
     "EMAIL_PROVIDER": "log",
     "OTP_HMAC_KEY_ID": "dev-1",
     "SCANNER_ADDRESS": "127.0.0.1:3310",
+    // The R2 portals: on here and on the preview. Production leaves it out until R1 runs live.
+    "PORTALS": "on",
   },
   "env": {
     // The preview (D-116). Addresses and keys are given at deployment and are not in the repository.
@@ -29,6 +31,7 @@
       "observability": { "enabled": false },
       "vars": {
         "APP_ENV": "staging",
+        "PORTALS": "on",
         // The public key of the Turnstile widget. Its secret is set by hand.
         "TURNSTILE_SITE_KEY": "0x4AAAAAAHNonOp3PspOTPOr",
         "WHATSAPP_PROVIDER": "log",

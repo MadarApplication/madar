@@ -25,6 +25,8 @@ export const referenceResponse = z.object({
   privacyVersionId: z.uuid().nullable(),
   /** The public key of the Turnstile widget. Null where no check is configured. */
   humanCheckSiteKey: z.string().nullable(),
+  /** The R2 portals. Off wherever they are not switched on. */
+  portals: z.boolean(),
 });
 
 export const contentKind = z.enum(['privacy', 'terms', 'ack', 'owner_consent']);

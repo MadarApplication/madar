@@ -9,6 +9,7 @@ export * from './messages';
 export * from './money';
 export * from './notifications';
 export * from './permissions';
+export * from './portal';
 export * from './phone';
 export * from './properties';
 export * from './prospects';
