@@ -1,6 +1,9 @@
 'use client';
 import {
+  disputeChanged,
   ERRORS,
+  ownerDisputes,
+  type OwnerDisputes,
   type OwnerPortal as Portal,
   ownerPortal,
   type OwnerProperty,
@@ -18,6 +21,7 @@ import {
   Panel,
   Skeleton,
   StatusTag,
+  TextAreaField,
   TextField,
   type Tone,
 } from '@madar/ui';
@@ -59,6 +63,11 @@ const PROTECTIONS: Record<Portal['protections'][number]['state'], { tone: Tone; 
   provisional: { tone: 'warning', label: 'مؤقتة' },
   active: { tone: 'success', label: 'سارية' },
   expired: { tone: 'neutral', label: 'انتهت' },
+};
+const OBJECTIONS: Record<OwnerDisputes['objections'][number]['state'], string> = {
+  open: 'اعتراضك تحت المراجعة.',
+  kept: 'مدار راجعت اعتراضك، والحماية مستمرة.',
+  removed: 'مدار قبلت اعتراضك وشالت الحماية.',
 };
 const AGREEMENTS: Record<Portal['agreements'][number]['state'], { tone: Tone; label: string }> = {
   active: { tone: 'success', label: 'ساري' },
@@ -113,19 +122,19 @@ export function OwnerPortal({ page }: { page: OwnerPage }) {
     );
   }
   if (page === 'home') return <Home portal={data} />;
+  if (page === 'protections') return <Protections portal={data} />;
   const items = {
-    properties: data.properties.map((p) => <Property key={p.id} property={p} />),
+    properties: data.properties.map((p) => (
+      <div key={p.id} className="flex flex-col gap-2">
+        <Property property={p} />
+        <Completion propertyId={p.id} />
+      </div>
+    )),
     requests: data.requests.map((r) => <Request key={r.id} request={r} />),
-    protections: data.protections.map((p) => <Protection key={p.refNo} protection={p} />),
     agreement: data.agreements.map((a) => <Agreement key={a.refNo} agreement={a} />),
   }[page];
   return (
     <div className="flex flex-col gap-4">
-      {page === 'protections' && (
-        <Notice tone="info" title="العميل المحمي قدّمته مدار لعقار محدد">
-          <p>أي اتفاق معه على العقار خلال المدة، من خلال مدار أو براها، تستحق عنه عمولة مدار.</p>
-        </Notice>
-      )}
       {items.length === 0 ? <p className="text-muted">{EMPTY[page]}</p> : items}
       {page === 'properties' && <Sent />}
       {page === 'requests' && items.length > 0 && (
@@ -156,6 +165,168 @@ function Sent() {
         </a>
       </p>
     </>
+  );
+}
+
+/** The owner's objections, reports and what was revealed to them (BR-19, BR-63). */
+function useDisputes() {
+  return useQuery({
+    queryKey: ['owner-disputes'],
+    queryFn: () => api('GET', '/owner/disputes', ownerDisputes),
+  });
+}
+
+function useDispute(done?: () => void) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, body }: { path: string; body: unknown }) =>
+      api('POST', path, disputeChanged, body),
+    onSuccess: () => done?.(),
+    onSettled: () => client.invalidateQueries({ queryKey: ['owner-disputes'] }),
+  });
+}
+
+function Protections({ portal }: { portal: Portal }) {
+  const { data, error } = useDisputes();
+  // A removed protection is no longer in the list, and its answer still has to be read.
+  const removed = data?.objections.filter(
+    (o) =>
+      o.state === 'removed' &&
+      !portal.protections.some((p) => p.refNo === o.refNo && p.property === o.property),
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <Notice tone="info" title="العميل المحمي قدّمته مدار لعقار محدد">
+        <p>أي اتفاق معه على العقار خلال المدة، من خلال مدار أو براها، تستحق عنه عمولة مدار.</p>
+      </Notice>
+      {error && <Notice tone="danger" title={message(error)} />}
+      {data?.reveals.map((r) => (
+        <Reveal key={r.claimRef} reveal={r} />
+      ))}
+      {portal.protections.length === 0 && !removed?.length && (
+        <p className="text-muted">{EMPTY.protections}</p>
+      )}
+      {portal.protections.map((p) => (
+        <Protection
+          key={`${p.refNo}-${p.property}`}
+          protection={p}
+          objection={data?.objections.find((o) => o.refNo === p.refNo && o.property === p.property)}
+          canObject={data !== undefined && p.state !== 'expired'}
+        />
+      ))}
+      {removed?.map((o) => (
+        <Panel key={`${o.refNo}-${o.property}`} title={o.property}>
+          <p>
+            <bdi dir="ltr" className="text-caption text-muted">
+              {o.refNo}
+            </bdi>
+            <span className="block">{OBJECTIONS.removed}</span>
+          </p>
+        </Panel>
+      ))}
+    </div>
+  );
+}
+
+function Reveal({ reveal: r }: { reveal: OwnerDisputes['reveals'][number] }) {
+  return (
+    <Panel title={`بيانات العميل · ${r.property}`}>
+      <div className="flex flex-col gap-3">
+        <p className="text-caption text-muted">
+          اتكشفتلك بسبب مطالبة مفتوحة <bdi dir="ltr">{r.claimRef}</bdi>. تقدر تديها لمحاميك.
+        </p>
+        <KeyValues
+          items={[
+            { label: 'الاسم', value: r.name },
+            { label: 'الرقم', value: <bdi dir="ltr">{r.phone.replace('+20', '0')}</bdi> },
+            ...(r.acknowledgedAt
+              ? [{ label: 'تاريخ الإقرار', value: formatDate(r.acknowledgedAt, 'ar') }]
+              : []),
+            ...(r.attendedAt
+              ? [{ label: 'تاريخ حضور المعاينة', value: formatDate(r.attendedAt, 'ar') }]
+              : []),
+          ]}
+        />
+      </div>
+    </Panel>
+  );
+}
+
+/** A short reason in a form that opens only when asked for. */
+function Telling({
+  open,
+  label,
+  hint,
+  path,
+  field,
+}: {
+  open: string;
+  label: string;
+  hint: string;
+  path: string;
+  field: 'reason' | 'details';
+}) {
+  const [shown, setShown] = useState(false);
+  const command = useDispute(() => setShown(false));
+  if (!shown) {
+    return (
+      <div>
+        <Button size="sm" onClick={() => setShown(true)}>
+          {open}
+        </Button>
+      </div>
+    );
+  }
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const text = new FormData(e.currentTarget).get(field) as string;
+    command.mutate({ path, body: { [field]: text } });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <TextAreaField
+        label={label}
+        hint={hint}
+        name={field}
+        required
+        minLength={3}
+        maxLength={500}
+      />
+      {command.error && <Notice tone="danger" title={message(command.error)} />}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" variant="primary" loading={command.isPending}>
+          ابعت لمدار
+        </Button>
+        <Button size="sm" onClick={() => setShown(false)}>
+          إلغاء
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Completion({ propertyId }: { propertyId: string }) {
+  const { data } = useDisputes();
+  if (!data) return null;
+  const last = data.reports.find((r) => r.propertyId === propertyId);
+  return (
+    <div className="flex flex-col gap-2">
+      {last && (
+        <p className="text-caption text-muted">
+          بلاغ إتمام خارج مدار بتاريخ {formatDate(last.at, 'ar')}:{' '}
+          {last.state === 'received' ? 'وصل لمدار وتحت المراجعة.' : 'مدار راجعته.'}
+        </p>
+      )}
+      {last?.state !== 'received' && (
+        <Telling
+          open="الإبلاغ عن إتمام خارج مدار"
+          label="العقار اتباع أو اتأجر براها: إيه اللي حصل؟"
+          hint="فريق مدار هيراجع البلاغ. إرساله لوحده مابيوقفش الإعلانات."
+          path={`/owner/properties/${propertyId}/completion-report`}
+          field="details"
+        />
+      )}
+    </div>
   );
 }
 
@@ -365,7 +536,15 @@ function Times({
   );
 }
 
-function Protection({ protection: p }: { protection: Portal['protections'][number] }) {
+function Protection({
+  protection: p,
+  objection,
+  canObject,
+}: {
+  protection: Portal['protections'][number];
+  objection: OwnerDisputes['objections'][number] | undefined;
+  canObject: boolean;
+}) {
   return (
     <Panel title={p.property}>
       <div className="flex flex-col gap-3">
@@ -382,6 +561,19 @@ function Protection({ protection: p }: { protection: Portal['protections'][numbe
             ...(p.deal ? [{ label: 'صفقة جارية', value: <bdi dir="ltr">{p.deal}</bdi> }] : []),
           ]}
         />
+        {objection ? (
+          <p className="text-caption text-muted">{OBJECTIONS[objection.state]}</p>
+        ) : (
+          canObject && (
+            <Telling
+              open="اعتراض على الحماية"
+              label="سبب الاعتراض"
+              hint="فريق مدار هيراجعه. الحماية مستمرة لحد القرار."
+              path={`/owner/protections/${p.refNo}/objection`}
+              field="reason"
+            />
+          )
+        )}
       </div>
     </Panel>
   );

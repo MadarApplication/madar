@@ -37,7 +37,7 @@ export function PublicFrame({
                 <a
                   key={l.label}
                   href={l.href}
-                  className="min-h-11 content-center text-muted hover:text-ink hover:underline"
+                  className="min-h-11 content-center text-muted hover:text-ink"
                 >
                   {l.label}
                 </a>
@@ -46,7 +46,7 @@ export function PublicFrame({
           )}
           <a
             href="/login"
-            className="ms-auto min-h-11 content-center font-semibold text-accent-text hover:underline"
+            className="ms-auto min-h-11 content-center font-semibold text-accent-text hover:text-ink"
           >
             تسجيل الدخول
           </a>
@@ -66,16 +66,26 @@ export function PublicFrame({
           {links.length > 1 && (
             <nav aria-label="روابط الموقع" className="flex flex-col md:hidden">
               {links.map((l) => (
-                <a key={l.label} href={l.href} className="min-h-11 content-center underline">
+                <a
+                  key={l.label}
+                  href={l.href}
+                  className="min-h-11 content-center hover:text-frame-accent"
+                >
                   {l.label}
                 </a>
               ))}
             </nav>
           )}
-          <a href="/account" className="min-h-11 content-center text-caption underline">
+          <a
+            href="/account"
+            className="min-h-11 content-center text-caption hover:text-frame-accent"
+          >
             حسابي
           </a>
-          <a href="/legal/privacy" className="min-h-11 content-center text-caption underline">
+          <a
+            href="/legal/privacy"
+            className="min-h-11 content-center text-caption hover:text-frame-accent"
+          >
             سياسة الخصوصية
           </a>
         </div>

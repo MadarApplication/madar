@@ -40,6 +40,8 @@ export const clientRequest = z.object({
   ownerSees: z
     .object({ clientType: z.enum(CLIENT_TYPES), activity: z.string(), source })
     .nullable(),
+  /** When the owner was told who they are, at claim time (BR-63). */
+  identityRevealedAt: at.nullable(),
   ackPending: z.boolean(),
   proposal: z.object({ id: z.uuid(), meetingPoint: z.string(), times: z.array(at) }).nullable(),
   canAskTime: z.boolean(),

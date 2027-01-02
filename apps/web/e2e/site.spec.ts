@@ -1450,8 +1450,110 @@ async function ownerSeesTheResult(owner: Page) {
     await expect(owner.getByRole('heading', { level: 2 }).first()).toBeVisible();
     await shot(owner, `owner-${name}`);
   }
+  await ownerAndStaffDispute(owner);
   await fetch('http://127.0.0.1:54321/__test/agreement/remove');
   await owner.context().close();
+}
+
+/** R2, module 4.4: an objection, a report, a claim, and the reveal where the agreement allows it. */
+async function ownerAndStaffDispute(owner: Page) {
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await owner.goto('/owner/protections');
+  await owner.getByRole('button', { name: 'اعتراض على الحماية' }).click();
+  await owner.getByLabel('سبب الاعتراض').fill('العميل ده أعرفه من قبل كده (تجربة)');
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-objection-phone');
+  await owner.getByRole('button', { name: 'ابعت لمدار' }).click();
+  await expect(owner.getByText('اعتراضك تحت المراجعة.')).toBeVisible();
+
+  await owner.goto('/owner/properties');
+  await owner.getByRole('button', { name: 'الإبلاغ عن إتمام خارج مدار' }).first().click();
+  await owner.getByLabel(/العقار اتباع أو اتأجر براها/).fill('اتأجر لشركة من غير مدار (تجربة)');
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-report-phone');
+  await owner.getByRole('button', { name: 'ابعت لمدار' }).click();
+  await expect(owner.getByText('وصل لمدار وتحت المراجعة.')).toBeVisible();
+
+  const staff = await (
+    await owner
+      .context()
+      .browser()!
+      .newContext({ viewport: { width: 1280, height: 860 } })
+  ).newPage();
+  const theirs = watchConsole(staff);
+  await staffPassesCode(staff, '+201000000016');
+  await staffSetsUpApp(staff);
+  await staff.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await staff.goto(`${STAFF}/claims`);
+  await expect(staff.getByRole('heading', { name: 'المطالبات والاعتراضات' })).toBeVisible();
+  await staff.setViewportSize({ width: 1280, height: 1400 });
+  await expectAccessible(staff);
+  await shot(staff, 'staff-disputes-waiting');
+
+  const objections = staff.locator('section').filter({ hasText: 'اعتراضات على الحماية' }).last();
+  await objections.getByLabel('السبب').fill('الإقرار سابق للمعرفة المذكورة (تجربة)');
+  await objections.getByRole('button', { name: 'الحماية تفضل' }).click();
+  await expect(objections.getByText('الحماية مستمرة')).toBeVisible();
+
+  const reports = staff.locator('section').filter({ hasText: 'بلاغات إتمام خارج مدار' }).last();
+  const request = reports.getByLabel('الطلب المحمي');
+  await request.selectOption({ index: 1 });
+  await reports.getByLabel('السبب').fill('بلاغ المالك عن إتمام (تجربة)');
+  await reports.getByRole('button', { name: 'افتح مطالبة' }).click();
+  await expect(staff.getByText('مفيش بلاغات مستنية')).toBeVisible();
+  // The agreement of the seeded texts has no clause, so there is nothing to press.
+  await expect(staff.getByText(/كشف الهوية مقفول/)).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'اكشف هوية العميل للمالك' })).toHaveCount(0);
+  await shot(staff, 'staff-claim-locked');
+
+  await fetch('http://127.0.0.1:54321/__test/reveal-clause');
+  await staff.reload();
+  await staff.getByRole('button', { name: 'اكشف هوية العميل للمالك' }).click();
+  await shot(staff, 'staff-claim-reveal');
+  await staff.getByRole('button', { name: 'أيوه، اكشفها' }).click();
+  await expect(staff.getByText('هوية العميل اتكشفت للمالك')).toBeVisible();
+
+  await owner.goto('/owner/protections');
+  await expect(owner.getByRole('heading', { name: /بيانات العميل/ })).toBeVisible();
+  await expect(owner.getByText('مدار راجعت اعتراضك، والحماية مستمرة.')).toBeVisible();
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-reveal-phone');
+
+  // D-139: the one who opened it cannot withdraw it, and another can.
+  const withdraw = { name: 'اسحب المطالبة' };
+  await expect(staff.getByRole('button', withdraw)).toHaveCount(0);
+  const other = await (await owner.context().browser()!.newContext()).newPage();
+  await staffPassesCode(other, '+201000000017');
+  await staffSetsUpApp(other);
+  await other.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await other.goto(`${STAFF}/claims`);
+  await other.getByRole('button', withdraw).click();
+  await other.getByLabel('سبب السحب').fill('اتفتحت بالغلط (تجربة)');
+  await other.getByRole('button', withdraw).click();
+  await expect(other.getByText('اتسحبت', { exact: true })).toBeVisible();
+  await expect(other.getByLabel('سبب السحب')).toHaveCount(0);
+
+  // By hand, by the request number, and withdrawn by the first: nothing is left open.
+  const byHand = other.locator('section').filter({ hasText: 'فتح مطالبة من غير بلاغ' }).last();
+  const requestNo = /LD-\d{4}-\d+/.exec((await other.locator('main').textContent())!)![0];
+  await byHand.getByLabel('رقم الطلب').fill(requestNo);
+  await byHand.getByLabel('السبب').fill('فتح من غير بلاغ (تجربة)');
+  await byHand.getByRole('button', { name: 'افتح مطالبة' }).click();
+  await expect(other.getByText('مفتوحة', { exact: true })).toBeVisible();
+  await expect(byHand.getByLabel('رقم الطلب')).toHaveValue('');
+  await staff.reload();
+  await staff.getByRole('button', withdraw).click();
+  await staff.getByLabel('سبب السحب').fill('اتفتحت للتجربة');
+  await staff.getByRole('button', withdraw).click();
+  await expect(staff.getByText('اتسحبت', { exact: true })).toHaveCount(2);
+
+  expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
+  await other.context().close();
+  await staff.context().close();
+  await owner.setViewportSize({ width: 1280, height: 860 });
 }
 
 /** An owner is named, or found in an advert, and becomes a property only after agreeing. */

@@ -138,7 +138,10 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /leads/{id}/acknowledgment/complete` | `ack.complete` | R1 | Reply, code or paper, with evidence |
 | `POST /leads/{id}/prior-knowledge` | `protection.decide` | R1, built in 2.7 | |
 | `GET /protections` | `lead.read` | R1, built in 5A | Only requests the person may see; pending claims first; audited |
-| `POST /objections/{id}/decide` | `protection.decide` | R2 | |
+| `POST /objections/{id}/decide` | `protection.decide` | R2, built in 4.4 | Keep or remove, with a reason the owner does not see (D-138) |
+| `GET /disputes` | `protection.decide`, `claim.open` or `claim.decide` | R2, built in 4.4 | Objections, waiting reports and claims |
+| `POST /completion-reports/{id}/close` | `claim.open` | R2, built in 4.4 | With no claim, with a reason |
+| `POST /claims/{id}/withdraw` | `claim.decide` | R2, built in 4.4 | Not by whoever opened it (D-139) |
 | `GET /viewings` | `viewing.schedule` or `attendance.record` | R1, built in 2.8 | A week and what waits |
 | `GET /leads/{id}/viewings` | `lead.read` | R1, built in 2.8 | |
 | `POST /leads/{id}/viewings` | `viewing.schedule` | R1, built in 2.8 | |
@@ -173,10 +176,10 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /money-back-requests/{id}/decision` | `receipt.reverse_approve` | R1 **I** | Reversals and refunds. Neither the requester nor the original recorder; built in 3.4 |
 | `POST /commission-lines/{id}/settlement` | `settlement.decide` | R1 **I**, built in 3.4 | D-03. Version and reason |
 | `GET /finance/overdue` | `commission.read` | R3 | |
-| `POST /claims` | `claim.open` | R2 | Opened by hand; the decision path is R3 (spec 3.4) |
+| `POST /claims` | `claim.open` | R2, built in 4.4 | From a report or by hand, on a protected request; the decision path is R3 (spec 3.4) |
 | `POST /claims/{id}/refer` | `claim.decide` | R3 | |
 | `POST /claims/{id}/decide` | `claim.decide` | R3 | |
-| `POST /claims/{id}/reveal-identity` | `claim.decide` | R2 | Logged; needs the agreement clause (BR-63) |
+| `POST /claims/{id}/reveal-identity` | `claim.decide` | R2, built in 4.4 | Logged; needs the agreement clause (BR-63, D-142) |
 
 ### Documents, messaging, reporting, audit
 | Endpoint | Access | Rel. | Notes |
@@ -205,8 +208,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /owner/leads` | owner | R2 | Client type, activity, source only |
 | `POST /owner/leads/{id}/slots` | owner | R2 | |
 | `GET /owner/protections` | owner | R2 | No identity |
-| `POST /owner/protections/{id}/objections` | owner | R2 | |
-| `POST /owner/completion-reports` | owner | R2 | |
+| `POST /owner/protections/{ref}/objection` | owner | R2, built in 4.4 | By the request number the owner was shown. Once |
+| `POST /owner/properties/{id}/completion-report` | owner | R2, built in 4.4 | Opens no claim; one waiting per property |
+| `GET /owner/disputes` | owner | R2, built in 4.4 | Their objections and reports, and what was revealed to them |
 | `GET /owner/agreement` | owner | R2 | |
 | `PUT /owner/properties/{id}/site-access` | owner | R2 | |
 | `GET /owner/portal` | self | R2, built in 4.2 | Own verified properties, released requests without identity, protections, agreements. Replaces the four reads planned above |
@@ -230,6 +234,6 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /leads/{id}/offers` | seeker or owner | R3 | No broker access |
 | `POST /offers/{id}/accept` | seeker or owner | R3 | |
 
-Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, confirming or refusing a broker, feedback after a viewing and the site-access log; the client's matching properties (D-125); a referrer becoming a broker on the same account; and the staff side that receives objections and completion reports. Every portal route answers 404 while the portals are switched off.
+Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, confirming or refusing a broker, feedback after a viewing and the site-access log; the client's matching properties (D-125); a referrer becoming a broker on the same account. Every portal route answers 404 while the portals are switched off.
 
 There are **no** endpoints to delete or edit audit rows, ACKs, documents, lines or receipts, to pay a broker or referrer, or to change a settled rule. A contract test asserts their absence.

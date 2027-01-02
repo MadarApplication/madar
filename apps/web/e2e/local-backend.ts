@@ -40,6 +40,8 @@ export const DEMO = {
     // Confirms a completion that someone else ran (BR-24).
     '+201000000014': ['coordinator'],
     '+201000000015': ['finance'],
+    '+201000000016': ['executive'],
+    '+201000000017': ['executive'],
   } as Record<string, string[]>,
 };
 
@@ -57,6 +59,8 @@ const DEMO_NAMES: Record<string, string> = {
   '+201000000013': 'هبة تجربة',
   '+201000000014': 'ياسمين تجربة',
   '+201000000015': 'وائل تجربة',
+  '+201000000016': 'يحيى تجربة',
+  '+201000000017': 'يوسف تجربة',
 };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -330,7 +334,18 @@ export async function startLocalBackend(port: number): Promise<void> {
             return void response.end(JSON.stringify({ code: found?.code }));
           } else if (pathname === '/__test/agreement/remove') {
             // Taken away again: the deal later in the journey is one with no written agreement.
+            // A reveal keeps the agreement that allowed it, so the invented one goes first.
+            await db.admin('alter table app.identity_reveals disable trigger user');
+            await db.admin('delete from app.identity_reveals');
+            await db.admin('alter table app.identity_reveals enable trigger user');
             await db.admin('delete from app.agreements');
+            return void response.end();
+          } else if (pathname === '/__test/reveal-clause') {
+            // No seeded text has the clause, which a lawyer has still to write. Invented here so
+            // that the journey can show the reveal.
+            await db.admin('alter table app.owner_consents disable trigger user');
+            await db.admin('update app.owner_consents set identity_clause = true');
+            await db.admin('alter table app.owner_consents enable trigger user');
             return void response.end();
           } else if (pathname === '/__test/agreement') {
             // The owner's written yes, as their WhatsApp answer would record it. The journey

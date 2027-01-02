@@ -1,5 +1,12 @@
 import type { PropertyListings, Property } from '@madar/contracts';
-import type { ClientRequest, ClientViewing, LeadViewings, OwnerPortal } from '@madar/contracts';
+import type {
+  Disputes,
+  OwnerDisputes,
+  ClientRequest,
+  ClientViewing,
+  LeadViewings,
+  OwnerPortal,
+} from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { camera, pdf } from './files';
 import { addStaff, type Browser, PUBLIC, signInStaff, STAFF, TestApi, testEnv } from './support';
@@ -13,7 +20,7 @@ const RELEASED = 'DEMO packaging';
 const NOTE = 'DEMO internal note';
 
 let api: TestApi;
-let mona: Browser, dina: Browser, noha: Browser, hoda: Browser;
+let mona: Browser, dina: Browser, noha: Browser, hoda: Browser, adel: Browser;
 let areaId: string;
 let privacy: string;
 let listingRef: string;
@@ -27,6 +34,7 @@ beforeAll(async () => {
     ['+201000000002', 'system_reviewer'],
     ['+201000000003', 'sales_manager'],
     ['+201000000004', 'coordinator'],
+    ['+201000000005', 'executive'],
   ] as const;
   for (const [phone, role] of people) await addStaff(api, phone, role);
   await api.db.admin(
@@ -37,12 +45,9 @@ beforeAll(async () => {
     await api.db.admin<{ id: string }>(`select id from app.areas where code = '10th-of-ramadan'`)
   )[0]!.id;
   privacy = await api.db.privacyText();
-  [mona, dina, noha, hoda] = (await Promise.all(people.map(([p]) => signInStaff(api, p)))) as [
-    Browser,
-    Browser,
-    Browser,
-    Browser,
-  ];
+  [mona, dina, noha, hoda, adel] = (await Promise.all(
+    people.map(([p]) => signInStaff(api, p)),
+  )) as [Browser, Browser, Browser, Browser, Browser];
   api.scanner = {
     scan: async (file) => {
       await new Response(file).arrayBuffer();
@@ -470,6 +475,189 @@ describe('the owner portal', () => {
     ]);
   });
 
+  const disputesOf = async (b: Browser) => {
+    const reply = await b.call<OwnerDisputes>('GET', '/owner/disputes');
+    expect(reply.status, api.logs.join('\n')).toBe(200);
+    return reply.data;
+  };
+  const staffList = async (b: Browser = adel) => {
+    const reply = await b.call<Disputes>('GET', '/disputes');
+    expect(reply.status, api.logs.join('\n')).toBe(200);
+    return reply.data;
+  };
+  const requestNo = async () =>
+    (
+      await api.db.admin<{ ref_no: string }>('select ref_no from app.leads where id = $1', [leadId])
+    )[0]!.ref_no;
+  const reason = 'DEMO staff reason';
+
+  it('takes one objection from the owner of the property, and staff decide it', async () => {
+    const ref = await requestNo();
+    const object = (b: Browser, text = 'DEMO we knew them') =>
+      b.call('POST', `/owner/protections/${ref}/objection`, { reason: text });
+    expect((await object(client)).status).toBe(404);
+    expect((await object(owner, 'x')).status).toBe(422);
+    expect((await object(owner)).status, api.logs.join('\n')).toBe(200);
+    expect((await object(owner)).code).toBe('ALREADY_SENT');
+
+    const [objection] = (await staffList()).objections;
+    expect(objection).toMatchObject({ state: 'open', requestNo: ref, client: 'DEMO Client' });
+    const [held] = await api.db.admin<{ blockers: string[] }>(
+      `select app.erasure_blockers(id) as blockers from app.contacts where phone_e164 = $1`,
+      [CLIENT],
+    );
+    expect(held!.blockers).toContain('OPEN_OBJECTION');
+    expect((await mona.call('GET', '/disputes')).status).toBe(403);
+    const decide = (b: Browser) =>
+      b.call('POST', `/objections/${objection!.id}/decide`, { remove: false, reason });
+    expect((await decide(hoda)).code).toBe('FORBIDDEN');
+    expect((await decide(adel)).status, api.logs.join('\n')).toBe(200);
+    expect((await decide(adel)).code).toBe('ALREADY_DECIDED');
+    const theirs = await disputesOf(owner);
+    expect(theirs.objections).toMatchObject([{ refNo: ref, state: 'kept' }]);
+    // Why it was decided may say who the client is.
+    expect(JSON.stringify(theirs)).not.toContain(reason);
+    expect((await mine()).protections).toHaveLength(1);
+  });
+
+  it('takes a report of an outside sale, which opens nothing by itself', async () => {
+    const [property] = (await mine()).properties;
+    const report = (b: Browser) =>
+      b.call('POST', `/owner/properties/${property!.id}/completion-report`, {
+        details: 'DEMO sold to a neighbour',
+      });
+    expect((await report(client)).status).toBe(404);
+    expect((await report(owner)).status, api.logs.join('\n')).toBe(200);
+    expect((await report(owner)).code).toBe('ALREADY_SENT');
+    expect((await disputesOf(owner)).reports).toMatchObject([{ state: 'received' }]);
+    const list = await staffList(hoda);
+    expect(list.claims).toEqual([]);
+    expect(list.reports[0]!.requests).toContainEqual({
+      requestNo: await requestNo(),
+      client: 'DEMO Client',
+    });
+  });
+
+  it('opens a claim by hand with what was on record, once per request', async () => {
+    const [report] = (await staffList()).reports;
+    const open = async (b: Browser, reportId: string | null) =>
+      b.call('POST', '/claims', { requestNo: await requestNo(), reportId, reason });
+    expect((await open(mona, report!.id)).code).toBe('FORBIDDEN');
+    expect((await open(hoda, report!.id)).status, api.logs.join('\n')).toBe(200);
+    expect((await open(hoda, null)).code).toBe('CLAIM_OPEN');
+    const list = await staffList(hoda);
+    expect(list.reports).toEqual([]);
+    const [claim] = list.claims;
+    expect(claim).toMatchObject({ state: 'open', fromReport: true, canWithdraw: false });
+    expect(claim!.evidence.map((e) => e.kind)).toEqual(
+      expect.arrayContaining(['acknowledgment', 'attendance']),
+    );
+    expect((await disputesOf(owner)).reports).toMatchObject([{ state: 'reviewed' }]);
+    const [blocked] = await api.db.admin<{ blockers: string[] }>(
+      `select app.erasure_blockers(id) as blockers from app.contacts where phone_e164 = $1`,
+      [CLIENT],
+    );
+    expect(blocked!.blockers).toContain('OPEN_CLAIM');
+
+    // A later report with nothing in it is closed without a claim, once.
+    const [property] = (await mine()).properties;
+    const again = await owner.call('POST', `/owner/properties/${property!.id}/completion-report`, {
+      details: 'DEMO second report',
+    });
+    expect(again.status, api.logs.join('\n')).toBe(200);
+    const [second] = (await staffList(hoda)).reports;
+    const close = () => hoda.call('POST', `/completion-reports/${second!.id}/close`, { reason });
+    expect((await close()).status).toBe(200);
+    expect((await close()).code).toBe('ALREADY_DECIDED');
+    expect((await staffList(hoda)).reports).toEqual([]);
+  });
+
+  it('tells the owner who the client is only under an agreement with that clause (BR-63)', async () => {
+    const [claim] = (await staffList()).claims;
+    const reveal = (b: Browser) => b.call('POST', `/claims/${claim!.id}/reveal-identity`);
+    // Before: nothing the owner is answered with says who.
+    const before = JSON.stringify([await mine(), await disputesOf(owner)]);
+    expect(before).not.toContain('DEMO Client');
+    expect(before).not.toContain(CLIENT.slice(3));
+    expect((await reveal(hoda)).code).toBe('FORBIDDEN');
+    // The agreement on file is a signed paper, which the system does not read.
+    expect(claim!.clause).toBe(false);
+    expect((await reveal(adel)).code).toBe('NO_IDENTITY_CLAUSE');
+
+    await api.db.admin(
+      `insert into app.content_versions (kind, version_no, body_ar, identity_clause)
+       values ('owner_consent', 9, 'DEMO text with the clause', true)`,
+    );
+    await api.db.admin(
+      `with c as (
+         insert into app.owner_consents (property_id, operation, phone, state, body, staff_id)
+         select l.property_id, 'sale', $1, 'verbal', 'DEMO text with the clause',
+           (select id from app.staff limit 1)
+         from app.leads l where l.id = $2 returning id, property_id)
+       insert into app.agreements (property_id, operation, owner_phone, rate, ends_at, consent_id)
+       select property_id, 'sale', $1, 1, now() + interval '1 year', id from c`,
+      [OWNER, leadId],
+    );
+    expect((await staffList()).claims[0]!.clause).toBe(true);
+    expect((await reveal(adel)).status, api.logs.join('\n')).toBe(200);
+    expect((await reveal(adel)).status).toBe(200);
+
+    expect((await disputesOf(owner)).reveals).toMatchObject([
+      { name: 'DEMO Client', phone: CLIENT },
+    ]);
+    expect((await disputesOf(stranger)).reveals).toEqual([]);
+    expect((await clientPortalOf(client)).requests[0]!.identityRevealedAt).not.toBeNull();
+    const copy = await client.call<{ identityRevealedToOwners: unknown[] }>('GET', '/me/data');
+    expect(copy.data.identityRevealedToOwners).toHaveLength(1);
+  });
+
+  it('lets a claim be withdrawn by someone else, and the reveal goes with it', async () => {
+    const openAgain = async () =>
+      adel.call<{ id: string }>('POST', '/claims', {
+        requestNo: await requestNo(),
+        reportId: null,
+        reason,
+      });
+    expect((await openAgain()).code).toBe('CLAIM_OPEN');
+    const [claim] = (await staffList()).claims;
+    const withdraw = (b: Browser) => b.call('POST', `/claims/${claim!.id}/withdraw`, { reason });
+    expect((await withdraw(hoda)).code).toBe('FORBIDDEN');
+    expect((await withdraw(adel)).status, api.logs.join('\n')).toBe(200);
+    expect((await disputesOf(owner)).reveals).toEqual([]);
+    const again = await openAgain();
+    expect(again.status, api.logs.join('\n')).toBe(200);
+    const own = await adel.call('POST', `/claims/${again.data.id}/withdraw`, { reason });
+    expect(own.code).toBe('SAME_PERSON');
+    expect((await adel.call('POST', `/claims/${again.data.id}/reveal-identity`)).status).toBe(200);
+  });
+
+  it('protects nobody again after an objection is upheld', async () => {
+    const id = await enter('DEMO Third', '+201200000013', listingRef);
+    const [lead] = await api.db.admin<{ ref_no: string; contact_id: string; property_id: string }>(
+      'select ref_no, contact_id, property_id from app.leads where id = $1',
+      [id],
+    );
+    const sent = await owner.call('POST', `/owner/protections/${lead!.ref_no}/objection`, {
+      reason: 'DEMO we knew them',
+    });
+    expect(sent.status, api.logs.join('\n')).toBe(200);
+    const objection = (await staffList()).objections.find((o) => o.state === 'open')!;
+    await adel.call('POST', `/objections/${objection.id}/decide`, { remove: true, reason });
+    // The one way any protection starts: a late acknowledgment and a new request both use it.
+    await api.db.admin(`select app.protect($1, $2, $3, 'active')`, [
+      lead!.contact_id,
+      lead!.property_id,
+      id,
+    ]);
+    const live = await api.db.admin(
+      `select 1 from app.protections where lead_id = $1 and state in ('provisional', 'active')`,
+      [id],
+    );
+    expect(live).toEqual([]);
+    expect((await mine()).protections.map((p) => p.refNo)).not.toContain(lead!.ref_no);
+    expect((await disputesOf(owner)).objections.map((o) => o.state)).toContain('removed');
+  });
+
   it('ends when the property passes to another number, and when the client is erased', async () => {
     await api.db.admin(
       `update app.property_private set owner_contact_id =
@@ -483,6 +671,9 @@ describe('the owner portal', () => {
       agreements: [],
     });
     expect((await send(owner)).status).toBe(404);
+    // Neither the former owner nor the new one sees the reveal that was made to the former.
+    expect(await disputesOf(owner)).toEqual({ objections: [], reports: [], reveals: [] });
+    expect((await disputesOf(stranger)).reveals).toEqual([]);
     // The new owner sees the released request, and not the former owner's agreement.
     const next = await mine(stranger);
     expect(next.requests.map((r) => r.id)).toEqual([leadId]);
@@ -512,6 +703,15 @@ describe('with the portals switched off', () => {
       [PUBLIC, 'POST', `/owner/leads/${id}/times`],
       [PUBLIC, 'POST', `/owner/viewings/${id}/feedback`],
       [STAFF, 'POST', `/leads/${id}/owner-release`],
+      [PUBLIC, 'GET', '/owner/disputes'],
+      [PUBLIC, 'POST', '/owner/protections/LD-1/objection'],
+      [PUBLIC, 'POST', `/owner/properties/${id}/completion-report`],
+      [STAFF, 'GET', '/disputes'],
+      [STAFF, 'POST', `/objections/${id}/decide`],
+      [STAFF, 'POST', `/completion-reports/${id}/close`],
+      [STAFF, 'POST', '/claims'],
+      [STAFF, 'POST', `/claims/${id}/withdraw`],
+      [STAFF, 'POST', `/claims/${id}/reveal-identity`],
     ] as const) {
       const times = [{ date: day(2), time: '10:00' }];
       const body = path.endsWith('times')
@@ -520,7 +720,15 @@ describe('with the portals switched off', () => {
           ? { answer: 'negotiating' }
           : path.endsWith('release')
             ? { clientType: 'company', activity: 'DEMO' }
-            : undefined;
+            : /objection|close|withdraw/.test(path)
+              ? { reason: 'DEMO reason' }
+              : path.endsWith('completion-report')
+                ? { details: 'DEMO details' }
+                : path.endsWith('decide')
+                  ? { remove: false, reason: 'DEMO reason' }
+                  : path === '/claims'
+                    ? { requestNo: 'LD-1', reportId: null, reason: 'DEMO reason' }
+                    : undefined;
       expect((await off.browser(origin).call(method, path, body)).status, path).toBe(404);
     }
   });

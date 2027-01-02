@@ -1741,6 +1741,28 @@ describe('requests, the acknowledgment and protection', () => {
       expect((await call(mona, 'remove_scope', id, hall)).code).toBe('COMPONENT_LOCKED');
     });
 
+    it('ends no deal while a claim on the client is open, by either way (BR-25)', async () => {
+      const { slugs } = await halls();
+      const first = await client(slugs.whole!);
+      const made = await open(first.agreement);
+      const [lead] = await db.admin<{ ref_no: string }>(
+        'select ref_no from app.leads where id = $1',
+        [first.lead],
+      );
+      const claim = await call(hoda, 'open_claim', lead!.ref_no, null, 'DEMO reason');
+      expect(claim).toMatchObject({ ok: true });
+      expect((await end(made.id)).code).toBe('HAS_ENTITLEMENT');
+      expect((await end(made.id, 'not_completed')).code).toBe('HAS_ENTITLEMENT');
+      await db.admin(
+        `update app.claims set state = 'withdrawn', withdraw_reason = 'DEMO reason',
+           withdrawn_by = (select id from app.staff where id <> opened_by limit 1),
+           withdrawn_at = now()
+         where id = $1`,
+        [claim.id],
+      );
+      expect(await end(made.id)).toMatchObject({ ok: true });
+    });
+
     it('moves only forward, and frees everything when it ends without completion', async () => {
       const { id, slugs } = await halls();
       const first = await client(slugs.whole!);

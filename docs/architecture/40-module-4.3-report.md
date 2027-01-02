@@ -1,6 +1,6 @@
 # 40 — Module 4.3: the owner adds a property
 
-Built on 2 January 2027 on the branch `feat/owner-property`, on the development machine. The third module of R2. **Launch still waits for R1** (C-49). Waiting for the owner's approval.
+Built on 2 January 2027 on the branch `feat/owner-property`, on the development machine. The third module of R2. **Launch still waits for R1** (C-49). Approved on 2 January 2027, with D-133 to D-137.
 
 ## 1. Completed work
 
