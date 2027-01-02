@@ -1,6 +1,6 @@
 # 38 — Module 4.1: the client portal
 
-Built on 2 January 2027 on the branch `feat/client-portal`, on the development machine. The first module of R2, started before R1 launches by the owner's choice. **Launch still waits for R1** (C-49).
+Built on 2 January 2027 on the branch `feat/client-portal`, on the development machine. The first module of R2, started before R1 launches by the owner's choice. **Launch still waits for R1** (C-49). The owner approved it on 2 January 2027 with D-121 to D-127.
 
 ## 1. Completed work
 

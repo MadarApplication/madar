@@ -1,5 +1,5 @@
 import type { PropertyListings, Property } from '@madar/contracts';
-import type { ClientRequest, ClientViewing, LeadViewings } from '@madar/contracts';
+import type { ClientRequest, ClientViewing, LeadViewings, OwnerPortal } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { camera, pdf } from './files';
 import { addStaff, type Browser, PUBLIC, signInStaff, STAFF, TestApi, testEnv } from './support';
@@ -7,6 +7,9 @@ import { addStaff, type Browser, PUBLIC, signInStaff, STAFF, TestApi, testEnv } 
 /** The client portal: a time offered by staff, chosen, cancelled, and nothing of anyone else's. */
 const CLIENT = '+201200000011';
 const STRANGER = '+201200000012';
+/** The number written on the property. */
+const OWNER = '+201100000001';
+const RELEASED = 'DEMO packaging';
 const NOTE = 'DEMO internal note';
 
 let api: TestApi;
@@ -170,7 +173,7 @@ interface Portal {
   requests: ClientRequest[];
   viewings: ClientViewing[];
 }
-const portal = async (b: Browser) => {
+const clientPortalOf = async (b: Browser) => {
   const reply = await b.call<Portal>('GET', '/client/portal');
   expect(reply.status, api.logs.join('\n')).toBe(200);
   return reply.data;
@@ -187,12 +190,13 @@ const offer = (by: Browser, lead = leadId) =>
 
 describe('the client portal', () => {
   it('shows a person their own request, and nothing internal or of anyone else', async () => {
-    const mine = await portal(client);
+    const mine = await clientPortalOf(client);
     expect(mine.requests).toHaveLength(1);
     expect(mine.requests[0]).toMatchObject({
       id: leadId,
       status: 'ready',
-      ownerSees: { source: 'phone' },
+      // Nothing is told to an owner until staff write it.
+      ownerSees: null,
       proposal: null,
       canAskTime: true,
     });
@@ -200,7 +204,7 @@ describe('the client portal', () => {
     for (const secret of [NOTE, 'DEMO Stranger', 'DEMO Owner', 'DEMO address', 'DEMO Warehouse']) {
       expect(text).not.toContain(secret);
     }
-    const theirs = await portal(stranger);
+    const theirs = await clientPortalOf(stranger);
     expect(theirs.requests.map((r) => r.id)).not.toContain(leadId);
     // A general request has no owner to see it.
     expect(theirs.requests[0]!.ownerSees).toBeNull();
@@ -213,7 +217,7 @@ describe('the client portal', () => {
     expect((await stranger.call('POST', `/client/requests/${leadId}/ask-time`)).status).toBe(404);
     expect((await ask()).status, api.logs.join('\n')).toBe(200);
     expect((await ask()).code).toBe('LEAD_WRONG_STAGE');
-    expect((await portal(client)).requests[0]).toMatchObject({
+    expect((await clientPortalOf(client)).requests[0]).toMatchObject({
       canAskTime: false,
       askedTime: true,
     });
@@ -225,7 +229,7 @@ describe('the client portal', () => {
 
   it('makes the viewing from the time they choose, and gives the code to them only', async () => {
     expect((await offer(hoda)).status, api.logs.join('\n')).toBe(200);
-    const proposal = (await portal(client)).requests[0]!.proposal!;
+    const proposal = (await clientPortalOf(client)).requests[0]!.proposal!;
     expect(proposal.times).toHaveLength(2);
     const choose = (b: Browser, startsAt: string) =>
       b.call('POST', `/client/proposals/${proposal.id}/choose`, { startsAt });
@@ -237,7 +241,7 @@ describe('the client portal', () => {
     expect((await choose(client, proposal.times[1]!)).status, api.logs.join('\n')).toBe(200);
     expect((await choose(client, proposal.times[0]!)).code).toBe('SLOT_UNAVAILABLE');
 
-    const mine = await portal(client);
+    const mine = await clientPortalOf(client);
     expect(mine.requests[0]).toMatchObject({ status: 'viewing', proposal: null });
     const [viewing] = mine.viewings;
     expect(viewing).toMatchObject({
@@ -247,7 +251,7 @@ describe('the client portal', () => {
     });
     expect(Date.parse(viewing!.startsAt)).toBe(Date.parse(proposal.times[1]!));
     expect(viewing!.code).toMatch(/^\d{6}$/);
-    expect((await portal(stranger)).viewings).toEqual([]);
+    expect((await clientPortalOf(stranger)).viewings).toEqual([]);
 
     const staffSees = await hoda.call<LeadViewings>('GET', `/leads/${leadId}/viewings`);
     expect(staffSees.data.viewings).toHaveLength(1);
@@ -258,14 +262,14 @@ describe('the client portal', () => {
   });
 
   it('lets them cancel their own viewing only, and the request waits for a time again', async () => {
-    const [viewing] = (await portal(client)).viewings;
+    const [viewing] = (await clientPortalOf(client)).viewings;
     const cancel = (b: Browser, version: number) =>
       b.call('POST', `/client/viewings/${viewing!.id}/cancel`, { version });
     expect((await cancel(stranger, viewing!.version)).status).toBe(404);
     expect((await cancel(client, viewing!.version + 5)).code).toBe('STALE_VERSION');
     expect((await cancel(client, viewing!.version)).status, api.logs.join('\n')).toBe(200);
     expect((await cancel(client, viewing!.version + 1)).code).toBe('VIEWING_NOT_OPEN');
-    const mine = await portal(client);
+    const mine = await clientPortalOf(client);
     expect(mine.viewings[0]).toMatchObject({ state: 'cancelled', code: null, canCancel: false });
     expect(mine.requests[0]).toMatchObject({ status: 'ready', canAskTime: true });
     // Cancelling and asking for another time is one journey (spec 2.2), also on the same day.
@@ -283,10 +287,190 @@ describe('the client portal', () => {
       listingRef: null,
     });
     expect(set.status, api.logs.join('\n')).toBe(200);
-    expect((await portal(client)).requests[0]!.proposal).toBeNull();
+    expect((await clientPortalOf(client)).requests[0]!.proposal).toBeNull();
     // A general request is not offered times: staff tie it to a listing themselves.
-    const general = (await portal(stranger)).requests[0]!;
+    const general = (await clientPortalOf(stranger)).requests[0]!;
     expect((await offer(hoda, general.id)).code).toBe('UNAVAILABLE');
+  });
+});
+
+describe('the owner portal', () => {
+  let owner: Browser;
+  const mine = async (b: Browser = owner) => {
+    const reply = await b.call<OwnerPortal>('GET', '/owner/portal');
+    expect(reply.status, api.logs.join('\n')).toBe(200);
+    return reply.data;
+  };
+  const release = (activity: string) =>
+    hoda.call('POST', `/leads/${leadId}/owner-release`, { clientType: 'company', activity });
+  const send = (b: Browser, ahead = 6) =>
+    b.call('POST', `/owner/leads/${leadId}/times`, {
+      times: [{ date: day(ahead), time: '12:00' }],
+    });
+
+  beforeAll(async () => {
+    owner = api.browser(PUBLIC);
+    await owner.login(api, OWNER, 'customer_login', privacy);
+    // The signed paper that an agreement rests on. Recording one is tested with consent.
+    await api.db.admin(
+      `insert into app.agreements (property_id, operation, owner_phone, rate, ends_at, document_id)
+       select d.property_id, 'rent', $1, 1, now() + interval '1 year', d.id
+       from app.documents d where d.kind = 'ownership' limit 1`,
+      [OWNER],
+    );
+  });
+
+  it('shows an owner their verified properties, and nothing to anyone else', async () => {
+    // A second property under the same number, not yet through the reviews.
+    const draft = await post(mona, input({ plot: 'DEMO 2', address: 'DEMO other address' }));
+    expect(draft.status, api.logs.join('\n')).toBe(200);
+    const portal = await mine();
+    expect(portal.properties).toHaveLength(1);
+    expect(portal.properties[0]!.offers[0]).toMatchObject({ state: 'published', shared: false });
+    expect(portal.requests).toEqual([]);
+    expect(portal.agreements).toHaveLength(1);
+    expect(await mine(stranger)).toEqual({
+      properties: [],
+      requests: [],
+      protections: [],
+      agreements: [],
+    });
+    expect((await api.browser(PUBLIC).call('GET', '/owner/portal')).status).toBe(401);
+    expect((await hoda.call('GET', '/owner/portal')).status).toBe(404);
+  });
+
+  it('shows a request only as staff released it, with no name, number, budget or own words', async () => {
+    expect((await send(owner)).status).toBe(404);
+    for (const number of ['DEMO 0100 123 4567', 'DEMO ٠١٠-٠١٢٣-٤٥٦٧']) {
+      expect((await release(number)).status, number).toBe(422);
+    }
+    expect((await release(RELEASED)).status, api.logs.join('\n')).toBe(200);
+    const portal = await mine();
+    expect(portal.requests).toEqual([
+      expect.objectContaining({
+        id: leadId,
+        clientType: 'company',
+        activity: RELEASED,
+        source: 'phone',
+        stage: 'viewing_set',
+        canSendTimes: false,
+      }),
+    ]);
+    const text = JSON.stringify(portal);
+    for (const secret of ['DEMO Client', CLIENT, '1200000011', '12345600', 'DEMO activity', NOTE]) {
+      expect(text).not.toContain(secret);
+    }
+    const [viewing] = (await clientPortalOf(client)).viewings.filter(
+      (v) => v.state === 'scheduled',
+    );
+    expect(text).not.toContain(viewing!.code!);
+    expect((await clientPortalOf(client)).requests[0]!.ownerSees).toEqual({
+      clientType: 'company',
+      activity: RELEASED,
+      source: 'phone',
+    });
+  });
+
+  it('takes times from the owner, which staff then offer to the client', async () => {
+    const [viewing] = (await clientPortalOf(client)).viewings.filter(
+      (v) => v.state === 'scheduled',
+    );
+    await client.call('POST', `/client/viewings/${viewing!.id}/cancel`, {
+      version: viewing!.version,
+    });
+    expect((await send(stranger)).status).toBe(404);
+    expect((await send(owner)).status, api.logs.join('\n')).toBe(200);
+    expect((await send(owner)).code).toBe('LEAD_WRONG_STAGE');
+    expect((await mine()).requests[0]).toMatchObject({ canSendTimes: false });
+    // Nothing reaches the client until staff add the place and offer the times.
+    expect((await clientPortalOf(client)).requests[0]!.proposal).toBeNull();
+    const staffSees = await hoda.call<LeadViewings>('GET', `/leads/${leadId}/viewings`);
+    expect(staffSees.data.ownerTimes).toHaveLength(1);
+    expect(staffSees.data.release).toEqual({ clientType: 'company', activity: RELEASED });
+    await offer(hoda);
+    expect((await mine()).requests[0]!.sentTimes).toBeNull();
+    const proposal = (await clientPortalOf(client)).requests[0]!.proposal!;
+    await client.call('POST', `/client/proposals/${proposal.id}/choose`, {
+      startsAt: proposal.times[0]!,
+    });
+  });
+
+  it('takes one answer after an attended viewing, and makes no deal of it', async () => {
+    const [viewing] = (await clientPortalOf(client)).viewings.filter(
+      (v) => v.state === 'scheduled',
+    );
+    const answer = (b: Browser) =>
+      b.call('POST', `/owner/viewings/${viewing!.id}/feedback`, { answer: 'agreed_initially' });
+    expect((await answer(owner)).code).toBe('LEAD_WRONG_STAGE');
+    await api.db.admin(
+      `update app.viewings set starts_at = now() - interval '1 hour' where id = $1`,
+      [viewing!.id],
+    );
+    // No attendance without the client's acknowledgment (BR-16). This database publishes no
+    // commission policy, so there is no text to show: the waiting one is written here.
+    await api.db.admin(
+      `insert into app.acknowledgments (lead_id, state, body, shown, phone)
+       values ($1, 'pending', 'DEMO disclosure', '{}', $2)`,
+      [leadId, CLIENT],
+    );
+    const ack = await hoda.call('POST', `/leads/${leadId}/acknowledgment/complete`, {
+      method: 'paper',
+      note: 'DEMO signed paper',
+    });
+    expect(ack.status, api.logs.join('\n')).toBe(200);
+    const attended = await hoda.call('POST', `/viewings/${viewing!.id}/attendance`, {
+      code: viewing!.code,
+    });
+    expect(attended.status, api.logs.join('\n')).toBe(200);
+    expect((await answer(stranger)).status).toBe(404);
+    expect((await answer(owner)).status, api.logs.join('\n')).toBe(200);
+    expect((await answer(owner)).code).toBe('ALREADY_REQUESTED');
+    const portal = await mine();
+    expect(portal.requests[0]).toMatchObject({
+      stage: 'viewed',
+      viewing: { state: 'attended', answer: 'agreed_initially' },
+    });
+    expect(portal.protections).toEqual([expect.objectContaining({ state: 'active', deal: null })]);
+    const deals = await api.db.admin(`select 1 from app.deals`);
+    expect(deals).toEqual([]);
+  });
+
+  it('keeps one person as client and owner, and puts what owners were told in the copy', async () => {
+    await enter('DEMO Owner', OWNER, null);
+    expect((await clientPortalOf(owner)).requests).toHaveLength(1);
+    expect((await mine()).properties).toHaveLength(1);
+    const copy = await client.call<{ sharedWithOwners: unknown }>('GET', '/me/data');
+    expect(copy.status, api.logs.join('\n')).toBe(200);
+    expect(copy.data.sharedWithOwners).toEqual([
+      expect.objectContaining({ clientType: 'company', activity: RELEASED }),
+    ]);
+  });
+
+  it('ends when the property passes to another number, and when the client is erased', async () => {
+    await api.db.admin(
+      `update app.property_private set owner_contact_id =
+         (select id from app.contacts where phone_e164 = $1)`,
+      [STRANGER],
+    );
+    expect(await mine()).toEqual({
+      properties: [],
+      requests: [],
+      protections: [],
+      agreements: [],
+    });
+    expect((await send(owner)).status).toBe(404);
+    // The new owner sees the released request, and not the former owner's agreement.
+    const next = await mine(stranger);
+    expect(next.requests.map((r) => r.id)).toEqual([leadId]);
+    expect(next.agreements).toEqual([]);
+
+    await api.db.admin(
+      `update app.contacts set anonymised_at = now(), name = null, phone_e164 = null
+       where phone_e164 = $1`,
+      [CLIENT],
+    );
+    expect((await mine(stranger)).requests).toEqual([]);
+    expect(await api.db.admin(`select 1 from app.owner_releases`)).toEqual([]);
   });
 });
 
@@ -300,10 +484,19 @@ describe('with the portals switched off', () => {
       [PUBLIC, 'GET', '/client/portal'],
       [PUBLIC, 'POST', `/client/requests/${id}/ask-time`],
       [STAFF, 'POST', `/leads/${id}/viewing-times`],
+      [PUBLIC, 'GET', '/owner/portal'],
+      [PUBLIC, 'POST', `/owner/leads/${id}/times`],
+      [PUBLIC, 'POST', `/owner/viewings/${id}/feedback`],
+      [STAFF, 'POST', `/leads/${id}/owner-release`],
     ] as const) {
+      const times = [{ date: day(2), time: '10:00' }];
       const body = path.endsWith('times')
-        ? { times: [{ date: day(2), time: '10:00' }], meetingPoint: 'DEMO gate' }
-        : undefined;
+        ? { times, meetingPoint: 'DEMO gate' }
+        : path.endsWith('feedback')
+          ? { answer: 'negotiating' }
+          : path.endsWith('release')
+            ? { clientType: 'company', activity: 'DEMO' }
+            : undefined;
       expect((await off.browser(origin).call(method, path, body)).status, path).toBe(404);
     }
   });

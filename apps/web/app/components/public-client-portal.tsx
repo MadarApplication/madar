@@ -176,9 +176,8 @@ function RequestPanel({ request: r }: { request: ClientRequest }) {
         {r.ownerSees && (
           <p className="border-t border-line pt-3 text-caption text-muted">
             <span className="font-semibold">ما يراه المالك: </span>
-            إن فيه طلب على عرضه جه عن طريق {SOURCES[r.ownerSees.source]}
-            {r.ownerSees.activity ? `، ونشاطك كما كتبته: «${r.ownerSees.activity}»` : ''}. من غير
-            اسمك ولا رقمك ولا ميزانيتك.
+            {r.ownerSees.clientType === 'company' ? 'شركة' : 'فرد'}، «{r.ownerSees.activity}»، عن
+            طريق {SOURCES[r.ownerSees.source]}. من غير اسمك ولا رقمك ولا ميزانيتك.
           </p>
         )}
       </div>

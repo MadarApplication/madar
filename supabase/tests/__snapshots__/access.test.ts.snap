@@ -24,6 +24,8 @@ exports[`exposed surface > never changes or empties a table that only takes new 
   "message_events",
   "otp_sends",
   "owner_checks",
+  "owner_feedback",
+  "owner_times",
   "policy_versions",
   "privacy_consents",
   "privacy_decisions",

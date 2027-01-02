@@ -179,6 +179,8 @@ Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendan
 
 Built in 4.1 (`20270103000100_client_portal.sql`): `viewing_proposals` (request, one to five times, place, state; one open per request), and the activity kinds `asked_time`, `chose_time` and `client_cancelled`. A viewing made from a proposal carries the staff member who offered it.
 
+Built in 4.2 (`20270103000200_owner_portal.sql`): `owner_releases` (what an owner is told about one request, written by staff, deleted when the client is anonymised), `owner_times` and `owner_feedback` (both insert only), and four activity kinds. An owner is the account whose contact is on a verified property (D-128).
+
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|

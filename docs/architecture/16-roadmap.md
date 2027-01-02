@@ -12,7 +12,7 @@ Nothing below starts without the owner's approval. Order is by dependency. No da
 | 3 Critical workflows | Deals, commission, receipts | R1 |
 | 4A WhatsApp journeys | Remaining R1 messages | R1 |
 | 5A Readiness | Review, restore test, **R1 launch**. The local part was approved on 31 December 2026: [35](35-phase-5a-report.md). BR-01 and BR-04 followed, approved on 31 December 2026: [36](36-role-verification-report.md). Data copy and anonymising built: [37](37-privacy-report.md) | R1 |
-| 4B Portals | Owner, client, broker; objections, outside-completion reports, opening claims by hand. Started on 2 January 2027 before R1 launch, behind a switch; launch still waits for R1. Client portal built: [38](38-module-4.1-report.md) | R2 |
+| 4B Portals | Owner, client, broker; objections, outside-completion reports, opening claims by hand. Started on 2 January 2027 before R1 launch, behind a switch; launch still waits for R1. Client portal built: [38](38-module-4.1-report.md). Owner portal built: [39](39-module-4.2-report.md) | R2 |
 | 5B Readiness | R2 launch | R2 |
 | 4C Expansion | Offers, claim decision path, video, settings screen, automation | R3 |
 
