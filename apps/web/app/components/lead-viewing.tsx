@@ -2,6 +2,7 @@
 import {
   type Lead,
   leadViewings,
+  referenceResponse,
   VIEWING_CANCEL_REASONS,
   type Viewing,
   viewingChanged,
@@ -41,6 +42,7 @@ export function LeadViewing({ lead: l }: { lead: Lead }) {
       <div className="flex flex-col gap-4">
         {open && <Open viewing={open} lead={l} can={data.can} />}
         {!open && data.can.schedule && <Schedule lead={l} needsListing={data.can.needsListing} />}
+        {!open && data.can.propose && <Propose lead={l} proposal={data.proposal} />}
         {past.length > 0 && (
           <ul className="divide-y divide-line">
             {past.map((v) => (
@@ -177,6 +179,80 @@ function Schedule({ lead: l, needsListing }: { lead: Lead; needsListing: boolean
       )}
       <When />
     </CommandForm>
+  );
+}
+
+/** Times for the client to choose from in the portal, where the portals are switched on. */
+function Propose({
+  lead: l,
+  proposal,
+}: {
+  lead: Lead;
+  proposal: { times: string[]; meetingPoint: string } | null;
+}) {
+  const { viewings: words, join } = useWords();
+  const lang = useLang();
+  const command = useCommand(l.id);
+  const [open, setOpen] = useState(false);
+  const { data } = useQuery({
+    queryKey: ['reference'],
+    queryFn: () => api('GET', '/reference', referenceResponse),
+  });
+  if (!data?.portals) return null;
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      {proposal && (
+        <Notice tone="info" title={words.proposed}>
+          <p>{proposal.times.map((t) => formatDate(t, lang, 'time')).join(join)}</p>
+          <p>{proposal.meetingPoint}</p>
+          <p>{words.proposedHint}</p>
+        </Notice>
+      )}
+      {!open ? (
+        <div>
+          <Button size="sm" onClick={() => setOpen(true)}>
+            {words.proposeOpen}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <p className="font-medium">{words.proposeTitle}</p>
+          <CommandForm
+            action={words.propose}
+            command={command}
+            path={`/leads/${l.id}/viewing-times`}
+            body={(d) => ({
+              times: [1, 2, 3]
+                .map((n) => ({ date: d[`date${n}`], time: d[`time${n}`] }))
+                // A half-filled row is sent as it is, and refused, rather than silently dropped.
+                .filter((t) => t.date || t.time),
+              meetingPoint: d.meetingPoint,
+            })}
+          >
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="grid gap-3 sm:grid-cols-2">
+                <TextField
+                  label={n === 1 ? words.date : words.otherTime}
+                  type="date"
+                  name={`date${n}`}
+                  min={cairoDayOf(new Date())}
+                  required={n === 1}
+                />
+                <TextField label={words.time} type="time" name={`time${n}`} required={n === 1} />
+              </div>
+            ))}
+            <TextField
+              label={words.meetingPoint}
+              hint={words.meetingPointHint}
+              name="meetingPoint"
+              defaultValue={proposal?.meetingPoint ?? ''}
+              minLength={3}
+              required
+            />
+          </CommandForm>
+        </>
+      )}
+    </div>
   );
 }
 

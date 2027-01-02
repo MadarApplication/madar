@@ -65,6 +65,7 @@ export const ERRORS = {
   },
   HAS_ENTITLEMENT: { status: 409, message: 'الصفقة عليها استحقاق، ومحتاجة قرار تسوية' },
   ACK_PENDING: { status: 409, message: 'الحضور مقفول لحد ما إقرار العميل يكتمل' },
+  SLOT_UNAVAILABLE: { status: 409, message: 'الموعد ده مابقاش متاح. حدّث الصفحة واختار موعد تاني' },
   VIEWING_NOT_OPEN: { status: 409, message: 'المعاينة دي اتسجلت أو اتلغت' },
   VIEWING_NOT_TODAY: { status: 409, message: 'تسجيل الحضور بيفتح يوم المعاينة' },
   VIEWING_CODE_WRONG: { status: 422, message: 'كود الحضور غلط' },

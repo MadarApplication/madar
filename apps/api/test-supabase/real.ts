@@ -15,6 +15,7 @@ import { tcp } from '../test/tcp';
 /** Our API on a real Supabase and a real ClamAV. Only the message providers are imitated. */
 export const env = readEnv({
   ...testEnv,
+  PORTALS: 'on',
   SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
 });

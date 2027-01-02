@@ -86,6 +86,11 @@ const apiSchema = z
     SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
     OTP_HMAC_KEY: secret,
     OTP_HMAC_KEY_ID: z.string().min(1),
+    /**
+     * The R2 portals. Off unless switched on, so that shipping the code does not launch them:
+     * the specification does not allow that before R1 runs live (C-49).
+     */
+    PORTALS: z.enum(['on', 'off']).default('off'),
     /** Turnstile on the public forms (T-09, T-11). Both or neither; needed outside development. */
     TURNSTILE_SITE_KEY: z.string().min(1).optional(),
     TURNSTILE_SECRET: z.string().min(1).optional(),

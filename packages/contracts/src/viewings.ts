@@ -74,13 +74,28 @@ export const viewingsWeek = z.object({
   waiting: z.array(viewing),
   viewings: z.array(viewing),
 });
+/** Times for the client to pick from in the portal. */
+export const proposeViewingRequest = z.object({
+  times: z
+    .array(z.object({ date: when.date, time: when.time }))
+    .min(1)
+    .max(5),
+  meetingPoint: when.meetingPoint,
+});
+
 export const leadViewings = z.object({
   viewings: z.array(viewing),
+  /** Waiting for the client to choose. */
+  proposal: z
+    .object({ times: z.array(z.iso.datetime({ offset: true })), meetingPoint: z.string() })
+    .nullable(),
   can: z.object({
     schedule: z.boolean(),
+    propose: z.boolean(),
     change: z.boolean(),
     attend: z.boolean(),
     needsListing: z.boolean(),
   }),
 });
 export const viewingChanged = z.object({ id: z.uuid() });
+export type LeadViewings = z.infer<typeof leadViewings>;

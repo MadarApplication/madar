@@ -12,6 +12,7 @@ import { listingRoutes } from './modules/listings/routes';
 import { prospectRoutes } from './modules/prospects/routes';
 import { reportRoutes } from './modules/reports/routes';
 import { requestRoutes } from './modules/requests/routes';
+import { clientPortalRoutes } from './modules/viewings/portal';
 import { viewingRoutes } from './modules/viewings/routes';
 import { webhookRoutes } from './modules/messages/webhooks';
 import { notificationRoutes } from './modules/notifications/routes';
@@ -65,6 +66,7 @@ export function createApp(services: Services) {
   app.route('/', reportRoutes);
   app.route('/', requestRoutes);
   app.route('/', viewingRoutes);
+  app.route('/', clientPortalRoutes);
   app.route('/', prospectRoutes);
   app.route('/', verificationRoutes);
   app.route('/', privacyRoutes);

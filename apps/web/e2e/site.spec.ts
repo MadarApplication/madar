@@ -1132,14 +1132,16 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
     await staff.getByRole('button', { name: 'حدد المعاينة' }).click();
     await expect(staff.getByRole('button', { name: 'الغي المعاينة' })).toBeVisible();
   };
+  await clientChoosesATime(staff);
   await set();
   // No reason is chosen for them, and nothing is cancelled without one.
   await expect(staff.getByLabel('سبب الإلغاء')).toHaveValue('');
   await staff.getByRole('button', { name: 'الغي المعاينة' }).click();
-  await expect(staff.getByText(/اتلغت/)).toHaveCount(0);
+  await expect(staff.getByText(/اتلغت/)).toHaveCount(1);
   await staff.getByLabel('سبب الإلغاء').selectOption('client_cancelled');
   await staff.getByRole('button', { name: 'الغي المعاينة' }).click();
-  await expect(staff.getByText('اتلغت — العميل لغى')).toBeVisible();
+  // The client cancelled one before, from the portal.
+  await expect(staff.getByText('اتلغت — العميل لغى')).toHaveCount(2);
   await set();
   await expectAccessible(staff);
   await shot(staff, 'staff-viewing', 'المعاينة');
@@ -1187,6 +1189,62 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
   await expectNoSidewaysScroll(staff);
   await shot(staff, 'staff-viewings-phone');
   await staff.setViewportSize({ width: 1280, height: 860 });
+}
+
+/** R2, module 4.1: staff offer times, and the client chooses, reads the code and cancels. */
+async function clientChoosesATime(staff: Page) {
+  const after = (days: number) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(
+      new Date(Date.now() + days * 86_400_000),
+    );
+  await staff.getByRole('button', { name: 'اعرض مواعيد على العميل' }).click();
+  const offer = staff
+    .locator('form')
+    .filter({ has: staff.getByRole('button', { name: 'اعرض المواعيد' }) });
+  await offer.getByLabel('اليوم', { exact: true }).fill(after(2));
+  await offer.getByLabel('الساعة (بتوقيت القاهرة)').first().fill('11:00');
+  await offer.getByLabel('موعد كمان (اختياري)').first().fill(after(3));
+  await offer.getByLabel('الساعة (بتوقيت القاهرة)').nth(1).fill('13:30');
+  await offer.getByLabel('نقطة اللقاء').fill('ميدان تجربة');
+  await shot(staff, 'staff-offer-times', 'المعاينة');
+  await offer.getByRole('button', { name: 'اعرض المواعيد' }).click();
+  await expect(staff.getByText('مستني العميل يختار')).toBeVisible();
+
+  const client = await (await staff.context().browser()!.newContext()).newPage();
+  const theirs = watchConsole(client);
+  await client.goto('/client');
+  await client.getByLabel('رقم الموبايل').fill('01012345678');
+  await client.getByRole('checkbox').check();
+  const code = await askForCode(client, '+201012345678');
+  await client.getByLabel('الكود', { exact: true }).fill(code);
+  await client.getByRole('button', { name: 'دخول' }).click();
+
+  const times = client.getByRole('group', { name: 'اختار موعد المعاينة' }).getByRole('button');
+  await expect(times).toHaveCount(2);
+  await expectAccessible(client);
+  await expectNoSidewaysScroll(client);
+  await shot(client, 'client-requests');
+  await client.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(client);
+  await shot(client, 'client-requests-phone');
+  await times.first().click();
+  await expect(client.getByText('فيه معاينة متحددة')).toBeVisible();
+
+  await client.goto('/client/viewings');
+  await expect(client.getByText('رمز الحضور')).toBeVisible();
+  await expectAccessible(client);
+  await expectNoSidewaysScroll(client);
+  await shot(client, 'client-viewings-phone');
+  await client.setViewportSize({ width: 1280, height: 860 });
+  await shot(client, 'client-viewings');
+  await client.getByRole('button', { name: 'إلغاء المعاينة' }).click();
+  await client.getByRole('button', { name: 'أيوه، الغيها' }).click();
+  await expect(client.getByText('اتلغت', { exact: true })).toBeVisible();
+  await expect(client.getByText('رمز الحضور')).toHaveCount(0);
+  // Logging in starts with an answer that there is no session yet.
+  expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
+  await client.context().close();
+  await staff.reload();
 }
 
 /** An owner is named, or found in an advert, and becomes a property only after agreeing. */

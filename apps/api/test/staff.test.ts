@@ -1,11 +1,11 @@
 import { type Permission, ROLE_PERMISSIONS, STAFF_ROLES, type StaffRole } from '@madar/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type Browser, PUBLIC, raise, signInStaff, STAFF, TestApi } from './support';
+import { type Browser, PUBLIC, raise, signInStaff, STAFF, TestApi, testEnv } from './support';
 
 let api: TestApi;
 let boss: Browser;
 beforeEach(async () => {
-  api = await TestApi.create();
+  api = await TestApi.create({ ...testEnv, PORTALS: 'on' });
   await api.db.staff('+201000000001', 'executive');
   await api.db.admin(`update app.accounts set auth_user_id = null`);
   boss = await signIn('+201000000001');
@@ -233,6 +233,11 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'GET /viewings': 'viewing.schedule',
   'GET /leads/{id}/viewings': 'lead.read',
   'POST /leads/{id}/viewings': 'viewing.schedule',
+  'POST /leads/{id}/viewing-times': 'viewing.schedule',
+  'GET /client/portal': 'self',
+  'POST /client/proposals/{id}/choose': 'self',
+  'POST /client/viewings/{id}/cancel': 'self',
+  'POST /client/requests/{id}/ask-time': 'self',
   'POST /viewings/{id}/change': 'viewing.schedule',
   'POST /viewings/{id}/cancel': 'viewing.schedule',
   'POST /viewings/{id}/attendance': 'attendance.record',
@@ -366,6 +371,10 @@ const BODIES: Record<string, unknown> = {
     time: '10:00',
     meetingPoint: 'DEMO square',
     listingRef: null,
+  },
+  'POST /leads/{id}/viewing-times': {
+    times: [{ date: '2030-01-01', time: '10:00' }],
+    meetingPoint: 'DEMO square',
   },
   'POST /viewings/{id}/change': {
     version: 1,
