@@ -145,5 +145,6 @@ export const viewingRoutes = createRouter()
       run(c, 'record_attendance', {
         p_viewing: c.req.valid('param').id,
         p_code: c.req.valid('json').code,
+        p_exception: c.req.valid('json').exception ?? null,
       }),
   );

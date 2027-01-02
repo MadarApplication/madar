@@ -6,6 +6,7 @@ import type {
   Lead,
   OwnerDisputes,
   OwnerPortal,
+  OwnerSiteAccess,
   OwnerSubmissions,
   PropertyListings,
   referenceResponse,
@@ -395,6 +396,27 @@ it('offers times that the client chooses and the owner follows, through the Data
   const theirs = (await owner.call<OwnerDisputes>('GET', '/owner/disputes')).data;
   expect(theirs.objections).toContainEqual(expect.objectContaining({ state: 'kept' }));
   expect(theirs.reveals).toEqual([]);
+
+  // Module 4.5: the days travel as an array and the hours as times, through the Data API.
+  const property = named[0]!;
+  const set = await owner.call('PUT', `/owner/properties/${property.id}/site-access`, {
+    personName: 'DEMO gate keeper',
+    personPhone: newPhone(),
+    days: [0, 1, 2, 3, 4, 5, 6],
+    from: '09:00',
+    to: '16:00',
+    expiresOn: day(30).slice(0, 10),
+  });
+  expect(set.status, logs.join('\n')).toBe(200);
+  const stopped = await owner.call('POST', `/owner/properties/${property.id}/site-access/state`, {
+    stopped: true,
+  });
+  expect(stopped.status, logs.join('\n')).toBe(200);
+  const access = (await owner.call<OwnerSiteAccess>('GET', '/owner/site-access')).data;
+  expect(access.properties.find((p) => p.propertyId === property.id)!.access).toMatchObject({
+    from: '09:00',
+    stopped: true,
+  });
 });
 
 it('takes a property and its files from the owner, through the Data API and Storage', async () => {

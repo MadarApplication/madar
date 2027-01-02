@@ -6,6 +6,7 @@ import type {
   ClientViewing,
   LeadViewings,
   OwnerPortal,
+  OwnerSiteAccess,
 } from '@madar/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { camera, pdf } from './files';
@@ -689,6 +690,182 @@ describe('the owner portal', () => {
   });
 });
 
+const permission = (over: Record<string, unknown> = {}) => ({
+  personName: 'DEMO gate keeper',
+  personPhone: '01055550000',
+  days: [0, 1, 2, 3, 4, 5, 6],
+  from: '09:00',
+  to: '16:00',
+  expiresOn: day(30),
+  ...over,
+});
+
+// After the tests above the property belongs to the number of `stranger`, and one before it does not.
+describe('site access (BR-31)', () => {
+  const VISITOR = '+201177770000';
+  let lead: string;
+  let property: string;
+  const accessOf = async (b: Browser = stranger) => {
+    const reply = await b.call<OwnerSiteAccess>('GET', '/owner/site-access');
+    expect(reply.status, api.logs.join('\n')).toBe(200);
+    return reply.data.properties;
+  };
+  const put = (b: Browser, over: Record<string, unknown> = {}) =>
+    b.call('PUT', `/owner/properties/${property}/site-access`, permission(over));
+  const stop = (stopped: boolean) =>
+    stranger.call('POST', `/owner/properties/${property}/site-access/state`, { stopped });
+  const schedule = (time: string, ahead = 2) =>
+    hoda.call('POST', `/leads/${lead}/viewings`, {
+      date: day(ahead),
+      time,
+      meetingPoint: 'DEMO gate two',
+      listingRef: null,
+    });
+  const seen = async () => (await hoda.call<LeadViewings>('GET', `/leads/${lead}/viewings`)).data;
+
+  beforeAll(async () => {
+    lead = await enter('DEMO Visitor', VISITOR, listingRef);
+  });
+
+  it('is set by the owner of the property only, and asks for a sensible window', async () => {
+    const [entry] = await accessOf();
+    property = entry!.propertyId;
+    expect(entry).toMatchObject({ access: null, log: [] });
+    const former = api.browser(PUBLIC);
+    await former.login(api, OWNER, 'customer_login', privacy);
+    expect(await accessOf(former)).toEqual([]);
+    expect((await put(former)).status, api.logs.slice(-4).join('\n')).toBe(404);
+    expect((await put(stranger, { from: '16:00', to: '09:00' })).status).toBe(422);
+    expect((await put(stranger, { days: [] })).status).toBe(422);
+    expect((await put(stranger)).status, api.logs.join('\n')).toBe(200);
+    expect((await accessOf())[0]!.access).toMatchObject({
+      personPhone: '+201055550000',
+      from: '09:00',
+      stopped: false,
+    });
+    expect((await seen()).siteAccess).toMatchObject({
+      personName: 'DEMO gate keeper',
+      problem: null,
+    });
+  });
+
+  it('holds scheduling and offered times to the days and hours', async () => {
+    expect((await schedule('08:59')).code).toBe('SITE_ACCESS_OUTSIDE');
+    expect((await schedule('16:00')).code).toBe('SITE_ACCESS_OUTSIDE');
+    const outside = await hoda.call('POST', `/leads/${lead}/viewing-times`, {
+      times: [
+        { date: day(2), time: '10:00' },
+        { date: day(2), time: '18:00' },
+      ],
+      meetingPoint: 'DEMO gate two',
+    });
+    expect(outside.code).toBe('SITE_ACCESS_OUTSIDE');
+    await put(stranger, { expiresOn: day(1) });
+    expect((await schedule('10:00')).code).toBe('SITE_ACCESS_OUTSIDE');
+    await put(stranger);
+    expect((await schedule('09:00')).status, api.logs.join('\n')).toBe(200);
+  });
+
+  it('stops at once, tells the team, and cancels nothing', async () => {
+    expect((await stop(true)).status, api.logs.join('\n')).toBe(200);
+    // An edit does not lift the stop.
+    await put(stranger);
+    expect((await accessOf())[0]!.access!.stopped).toBe(true);
+    const told = await api.db.admin(
+      `select 1 from app.notifications where kind = 'site_access.changed'`,
+    );
+    expect(told.length).toBeGreaterThan(0);
+    const { viewings, siteAccess } = await seen();
+    const [viewing] = viewings;
+    expect(viewing!.state).toBe('scheduled');
+    expect(siteAccess!.problem).toBe('SITE_ACCESS_STOPPED');
+    const change = (time: string, version: number) =>
+      hoda.call('POST', `/viewings/${viewing!.id}/change`, {
+        version,
+        date: day(2),
+        time,
+        meetingPoint: 'DEMO gate three',
+      });
+    expect((await change('11:00', viewing!.version)).code).toBe('SITE_ACCESS_STOPPED');
+    // A new meeting point for the same time is not a new visit.
+    expect((await change('09:00', viewing!.version)).status, api.logs.join('\n')).toBe(200);
+  });
+
+  it('lets a visit in only by a written exception, and logs it without naming the client', async () => {
+    const [viewing] = (await seen()).viewings;
+    await api.db.admin(
+      `update app.viewings set starts_at = now() - interval '1 minute' where id = $1`,
+      [viewing!.id],
+    );
+    await api.db.admin(
+      `insert into app.acknowledgments (lead_id, state, body, shown, phone)
+       values ($1, 'pending', 'DEMO disclosure', '{}', $2)`,
+      [lead, VISITOR],
+    );
+    await hoda.call('POST', `/leads/${lead}/acknowledgment/complete`, {
+      method: 'paper',
+      note: 'DEMO signed paper',
+    });
+    const [{ code }] = (await api.db.admin<{ code: string }>(
+      'select code from app.viewing_codes where viewing_id = $1',
+      [viewing!.id],
+    )) as [{ code: string }];
+    const attend = (typed: string, exception?: string) =>
+      hoda.call('POST', `/viewings/${viewing!.id}/attendance`, {
+        code: typed,
+        ...(exception && { exception }),
+      });
+    const wrong = code === '000000' ? '000001' : '000000';
+    // Refused before the code is looked at, so no try is spent.
+    expect((await attend(wrong)).code).toBe('SITE_ACCESS_STOPPED');
+    expect((await seen()).viewings[0]!.triesLeft).toBe(3);
+    expect((await attend(code, 'x')).status).toBe(422);
+    const note = 'DEMO the owner opened the door for DEMO Visitor';
+    expect((await attend(wrong, note)).code).toBe('VIEWING_CODE_WRONG');
+    expect((await attend(code, note)).status, api.logs.join('\n')).toBe(200);
+    const [entry] = await accessOf();
+    expect(entry!.log).toMatchObject([{ requestNo: null, exception: true }]);
+    expect(JSON.stringify(entry)).not.toContain('Visitor');
+    await expect(api.db.admin(`delete from app.site_access_logs`)).rejects.toThrow();
+  });
+
+  it('says only that the time is gone to a client who chooses it', async () => {
+    await stop(false);
+    const other = await enter('DEMO Other', '+201177771111', listingRef);
+    expect((await offer(hoda, other)).status, api.logs.join('\n')).toBe(200);
+    const chooser = api.browser(PUBLIC);
+    await chooser.login(api, '+201177771111', 'customer_login', privacy);
+    const proposal = (await clientPortalOf(chooser)).requests[0]!.proposal!;
+    await stop(true);
+    const chosen = await chooser.call('POST', `/client/proposals/${proposal.id}/choose`, {
+      startsAt: proposal.times[0]!,
+    });
+    expect(chosen.code).toBe('SLOT_UNAVAILABLE');
+  });
+
+  it("puts it in the owner's copy, and clears what erasure asks", async () => {
+    const copy = await stranger.call<{ siteAccess: unknown[] }>('GET', '/me/data');
+    expect(copy.data.siteAccess).toHaveLength(1);
+    // The number of the person who opens the property is erased.
+    await api.db.admin(
+      `with c as (insert into app.contacts (phone_e164) values ('+201055550000') returning id)
+       select app.anonymise_contact(id) from c`,
+    );
+    expect((await accessOf())[0]!.access).toMatchObject({ personName: null, personPhone: null });
+    // Module 4.4 left the free text of a decided dispute behind.
+    await api.db.admin('select app.anonymise_contact(contact_id) from app.leads where id = $1', [
+      leadId,
+    ]);
+    const left = await api.db.admin(
+      `select reason from app.objections where lead_id = $1
+       union all select reason from app.claims where lead_id = $1`,
+      [leadId],
+    );
+    expect(left.length).toBeGreaterThan(1);
+    expect(left.every((r) => (r as { reason: string }).reason === 'erased')).toBe(true);
+  });
+});
+
 describe('with the portals switched off', () => {
   it('has no portal route at all, on either site', async () => {
     const off = await TestApi.create();
@@ -703,6 +880,9 @@ describe('with the portals switched off', () => {
       [PUBLIC, 'POST', `/owner/leads/${id}/times`],
       [PUBLIC, 'POST', `/owner/viewings/${id}/feedback`],
       [STAFF, 'POST', `/leads/${id}/owner-release`],
+      [PUBLIC, 'GET', '/owner/site-access'],
+      [PUBLIC, 'PUT', `/owner/properties/${id}/site-access`],
+      [PUBLIC, 'POST', `/owner/properties/${id}/site-access/state`],
       [PUBLIC, 'GET', '/owner/disputes'],
       [PUBLIC, 'POST', '/owner/protections/LD-1/objection'],
       [PUBLIC, 'POST', `/owner/properties/${id}/completion-report`],
@@ -714,21 +894,27 @@ describe('with the portals switched off', () => {
       [STAFF, 'POST', `/claims/${id}/reveal-identity`],
     ] as const) {
       const times = [{ date: day(2), time: '10:00' }];
-      const body = path.endsWith('times')
-        ? { times, meetingPoint: 'DEMO gate' }
-        : path.endsWith('feedback')
-          ? { answer: 'negotiating' }
-          : path.endsWith('release')
-            ? { clientType: 'company', activity: 'DEMO' }
-            : /objection|close|withdraw/.test(path)
-              ? { reason: 'DEMO reason' }
-              : path.endsWith('completion-report')
-                ? { details: 'DEMO details' }
-                : path.endsWith('decide')
-                  ? { remove: false, reason: 'DEMO reason' }
-                  : path === '/claims'
-                    ? { requestNo: 'LD-1', reportId: null, reason: 'DEMO reason' }
-                    : undefined;
+      const body = path.endsWith('site-access')
+        ? method === 'PUT'
+          ? permission()
+          : undefined
+        : path.endsWith('state')
+          ? { stopped: true }
+          : path.endsWith('times')
+            ? { times, meetingPoint: 'DEMO gate' }
+            : path.endsWith('feedback')
+              ? { answer: 'negotiating' }
+              : path.endsWith('release')
+                ? { clientType: 'company', activity: 'DEMO' }
+                : /objection|close|withdraw/.test(path)
+                  ? { reason: 'DEMO reason' }
+                  : path.endsWith('completion-report')
+                    ? { details: 'DEMO details' }
+                    : path.endsWith('decide')
+                      ? { remove: false, reason: 'DEMO reason' }
+                      : path === '/claims'
+                        ? { requestNo: 'LD-1', reportId: null, reason: 'DEMO reason' }
+                        : undefined;
       expect((await off.browser(origin).call(method, path, body)).status, path).toBe(404);
     }
   });

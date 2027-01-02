@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { toLatinDigits } from './digits';
 import { FIELD_MESSAGES } from './messages';
+import { SITE_ACCESS_PROBLEMS, siteAccess } from './site-access';
 
 export const VIEWING_STATES = ['scheduled', 'attended', 'cancelled'] as const;
 /** Why one did not happen (D-40). Proposed list, waiting for the owner's own words (D-39). */
@@ -39,6 +40,8 @@ export const attendanceRequest = z.object({
     .string()
     .transform((v) => toLatinDigits(v).trim())
     .pipe(z.string().regex(/^\d{6}$/, FIELD_MESSAGES.CODE_INVALID)),
+  /** How the visit was let in when the owner's permission did not cover it (D-145). */
+  exception: z.string().trim().max(500, FIELD_MESSAGES.TOO_LONG).optional(),
 });
 
 export const viewing = z.object({
@@ -103,6 +106,8 @@ export const leadViewings = z.object({
   release: z
     .object({ clientType: z.enum(['company', 'individual']), activity: z.string() })
     .nullable(),
+  /** The owner's permission, for whoever sets or attends the viewing. */
+  siteAccess: siteAccess.extend({ problem: z.enum(SITE_ACCESS_PROBLEMS).nullable() }).nullable(),
   can: z.object({
     release: z.boolean(),
     schedule: z.boolean(),

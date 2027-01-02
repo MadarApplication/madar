@@ -23,6 +23,10 @@ export const FIELD_MESSAGES = {
   PART_NAME_TWICE: 'فيه جزء تاني بنفس الاسم',
   SALE_WHOLE: 'البيع للعقار كله بس',
   NO_PHONE: 'اكتب من غير رقم تليفون أو أي رقم طويل',
+  PERSON_NAME: 'اكتب اسم المسؤول',
+  DAYS_REQUIRED: 'اختار يوم واحد على الأقل',
+  HOURS_ORDER: 'ساعة النهاية لازم تبقى بعد البداية',
+  HOUR_REQUIRED: 'اكتب الساعة',
 } as const;
 export type FieldMessage = keyof typeof FIELD_MESSAGES;
 

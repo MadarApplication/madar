@@ -340,6 +340,10 @@ export async function startLocalBackend(port: number): Promise<void> {
             await db.admin('alter table app.identity_reveals enable trigger user');
             await db.admin('delete from app.agreements');
             return void response.end();
+          } else if (pathname === '/__test/site-access/remove') {
+            // Taken away again: the journey's later viewings are outside the invented hours.
+            await db.admin('delete from app.site_access');
+            return void response.end();
           } else if (pathname === '/__test/reveal-clause') {
             // No seeded text has the clause, which a lawyer has still to write. Invented here so
             // that the journey can show the reveal.

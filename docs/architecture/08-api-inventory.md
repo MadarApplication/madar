@@ -212,7 +212,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /owner/properties/{id}/completion-report` | owner | R2, built in 4.4 | Opens no claim; one waiting per property |
 | `GET /owner/disputes` | owner | R2, built in 4.4 | Their objections and reports, and what was revealed to them |
 | `GET /owner/agreement` | owner | R2 | |
-| `PUT /owner/properties/{id}/site-access` | owner | R2 | |
+| `GET /owner/site-access` | owner | R2, built in 4.5 | Each property's permission and its use, without the client |
+| `PUT /owner/properties/{id}/site-access` | owner | R2, built in 4.5 | Person, days, hours, last day. Keeps a stop in place |
+| `POST /owner/properties/{id}/site-access/state` | owner | R2, built in 4.5 | Stop at once, or resume |
 | `GET /owner/portal` | self | R2, built in 4.2 | Own verified properties, released requests without identity, protections, agreements. Replaces the four reads planned above |
 | `POST /owner/leads/{id}/times` | self | R2, built in 4.2 | One to five times, no text. Replaces `slots` |
 | `POST /owner/viewings/{id}/feedback` | self | R2, built in 4.2 | Once, after attendance |
@@ -234,6 +236,6 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /leads/{id}/offers` | seeker or owner | R3 | No broker access |
 | `POST /offers/{id}/accept` | seeker or owner | R3 | |
 
-Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, confirming or refusing a broker, feedback after a viewing and the site-access log; the client's matching properties (D-125); a referrer becoming a broker on the same account. Every portal route answers 404 while the portals are switched off.
+Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, confirming or refusing a broker, feedback after a viewing; the client's matching properties (D-125); a referrer becoming a broker on the same account. Every portal route answers 404 while the portals are switched off.
 
 There are **no** endpoints to delete or edit audit rows, ACKs, documents, lines or receipts, to pay a broker or referrer, or to change a settled rule. A contract test asserts their absence.

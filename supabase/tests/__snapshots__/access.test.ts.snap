@@ -39,6 +39,7 @@ exports[`exposed surface > never changes or empties a table that only takes new 
   "prospect_events",
   "receipts",
   "settlement_decisions",
+  "site_access_logs",
   "verification_decisions",
   "verification_requests",
 ]

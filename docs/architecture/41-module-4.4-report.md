@@ -1,6 +1,6 @@
 # Module 4.4: objections, outside-completion reports, claims and identity reveal
 
-Built on 2 January 2027 on the branch `feat/claims-objections`, on the development machine. The fourth module of R2. **Launch still waits for R1** (C-49). Waiting for the owner's approval.
+Built on 2 January 2027 on the branch `feat/claims-objections`, on the development machine. The fourth module of R2. **Launch still waits for R1** (C-49). Approved on 2 January 2027, with D-138 to D-142.
 
 ## 1. Completed work
 
