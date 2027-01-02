@@ -152,7 +152,7 @@ erDiagram
 | `representations` | REP | S | Broker, owner, property, confirmation, expiry |
 | `broker_terms` | BT | S | Broker, property or request, fee type, rate, accepted by and at, state |
 | `owner_checks` | — | I | A reviewer's call to the owner (T-07). Added in 2.5. `owner_consents` also covers verbal and refused; `messages.type_version` records the text version (BR-48) |
-| `site_access` | ACC-S | S | Person, days, hours, expiry, active (R2) |
+| `site_access` | ACC | S | One for each property: the owner's account, person, days, hours, last day, stopped |
 | `site_access_logs` | — | I | Use of access |
 | `availability_checks` | — | S | Due, assigned to, result (BR-60, 76) |
 
@@ -184,6 +184,8 @@ Built in 4.2 (`20270103000200_owner_portal.sql`): `owner_releases` (what an owne
 Built in 4.3 (`20270103000300_owner_property.sql`): no new table. A property, a paper and an upload now have exactly one adder, a staff member (`added_by`, `uploaded_by`) or an external account (`added_by_account`, `uploaded_by_account`), and a property may record how many buildings it has. The places where a missing adder would have changed an answer were redefined, because a comparison with no adder answers neither yes nor no (D-133).
 
 Built in 4.4 (`20270103000400_claims.sql`): `objections`, `completion_reports` (insert only) with `completion_report_outcomes`, `claims` with `claim_evidence`, and `identity_reveals`. A claim has two states until its decision is built (R3): open and withdrawn, and one open claim per request and property. An open claim holds the client's deal (BR-25), and an open claim or objection holds the client's erasure. Content versions and owner consents record whether their text has the identity reveal clause (D-138 to D-142).
+
+Built in 4.5 (`20270103000500_site_access.sql`): `site_access` and `site_access_logs` (insert only). The functions that set, move, offer or choose a viewing time and that record attendance check the permission (D-143 to D-145). Erasure now clears the responsible person and the text of objections and claims (D-147, D-148).
 
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |

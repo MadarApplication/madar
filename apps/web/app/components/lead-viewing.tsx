@@ -2,6 +2,7 @@
 import {
   type Lead,
   leadViewings,
+  type LeadViewings,
   referenceResponse,
   VIEWING_CANCEL_REASONS,
   type Viewing,
@@ -9,6 +10,7 @@ import {
 } from '@madar/contracts';
 import {
   Button,
+  Ltr,
   Notice,
   Panel,
   SelectField,
@@ -40,7 +42,10 @@ export function LeadViewing({ lead: l }: { lead: Lead }) {
   return (
     <Panel title={words.viewing}>
       <div className="flex flex-col gap-4">
-        {open && <Open viewing={open} lead={l} can={data.can} />}
+        {data.siteAccess && <Access access={data.siteAccess} />}
+        {open && (
+          <Open viewing={open} lead={l} can={data.can} problem={data.siteAccess?.problem ?? null} />
+        )}
         {!open && data.can.schedule && <Schedule lead={l} needsListing={data.can.needsListing} />}
         {!open && data.can.propose && (
           // Read again when the owner sends times, so that the form starts from them.
@@ -56,6 +61,11 @@ export function LeadViewing({ lead: l }: { lead: Lead }) {
           <ul className="divide-y divide-line">
             {past.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                {v.exceptionNote && (
+                  <p className="order-last basis-full text-caption text-muted" dir="auto">
+                    {words.exception}: {v.exceptionNote}
+                  </p>
+                )}
                 <span>{formatDate(v.startsAt, lang, 'time')}</span>
                 <StatusTag tone={v.state === 'attended' ? 'success' : 'neutral'}>
                   {words.states[v.state]}
@@ -124,6 +134,37 @@ function CommandForm({
       </div>
       <Failure error={command.error} />
     </form>
+  );
+}
+
+/** What the owner allows (BR-31), before a time is set or somebody is let in. */
+function Access({ access: a }: { access: NonNullable<LeadViewings['siteAccess']> }) {
+  const { viewings: words, join } = useWords();
+  const lang = useLang();
+  return (
+    <Notice
+      tone={a.stopped || a.expired ? 'warning' : 'info'}
+      title={a.stopped ? words.accessStopped : a.expired ? words.accessExpired : words.access}
+    >
+      <p>
+        {a.personName ?? words.accessErased}
+        {a.personPhone && (
+          <>
+            {join}
+            <Ltr>{a.personPhone.replace('+20', '0')}</Ltr>
+          </>
+        )}
+      </p>
+      <p>
+        {a.days.map((d) => words.weekdays[d]).join(join)}
+        {join}
+        <Ltr>
+          {a.from}–{a.to}
+        </Ltr>
+        {join}
+        {words.accessUntil(formatDate(a.expiresOn, lang))}
+      </p>
+    </Notice>
   );
 }
 
@@ -342,10 +383,13 @@ function Open({
   viewing: v,
   lead: l,
   can,
+  problem,
 }: {
   viewing: Viewing;
   lead: Lead;
   can: { change: boolean; attend: boolean };
+  /** Why the owner's permission does not cover this viewing. */
+  problem: 'SITE_ACCESS_STOPPED' | 'SITE_ACCESS_OUTSIDE' | null;
 }) {
   const { viewings: words, join } = useWords();
   const lang = useLang();
@@ -377,8 +421,22 @@ function Open({
             command={attend}
             primary
             path={`/viewings/${v.id}/attendance`}
-            body={(d) => ({ code: d.code })}
+            body={(d) => ({ code: d.code, ...(d.exception && { exception: d.exception }) })}
           >
+            {problem && (
+              <>
+                <Notice tone="warning" title={words.accessProblem[problem]}>
+                  <p>{words.exceptionWhy}</p>
+                </Notice>
+                <TextField
+                  label={words.exception}
+                  name="exception"
+                  minLength={3}
+                  maxLength={500}
+                  required
+                />
+              </>
+            )}
             <TextField
               label={words.code}
               hint={words.tries(v.triesLeft)}

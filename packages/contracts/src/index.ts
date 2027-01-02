@@ -24,3 +24,4 @@ export * from './home';
 export * from './privacy';
 export * from './verification';
 export * from './claims';
+export * from './site-access';

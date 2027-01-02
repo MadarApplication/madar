@@ -50,7 +50,8 @@
 | — | Module 4.1, client portal (R2), approved on 2 January 2027 with D-121 to D-127 | [38](38-module-4.1-report.md) |
 | — | Module 4.2, owner portal (R2), approved 2 January 2027 | [39](39-module-4.2-report.md) |
 | — | Module 4.3, the owner adds a property (R2), approved | [40](40-module-4.3-report.md) |
-| — | Module 4.4, objections, claims and identity reveal (R2), waiting for approval | [41](41-module-4.4-report.md) |
+| — | Module 4.4, objections, claims and identity reveal (R2), approved | [41](41-module-4.4-report.md) |
+| — | Module 4.5, site access and its log (R2), waiting for approval | [42](42-module-4.5-report.md) |
 
 ## Sources read
 

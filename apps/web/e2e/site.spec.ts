@@ -1263,6 +1263,15 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
   await staff.getByRole('button', { name: 'احفظ وابعت كود جديد' }).click();
   await expect(staff.getByText('بوابة تجربة')).toBeVisible();
   await expect(staff.getByRole('button', { name: 'غيّر الميعاد' })).toBeVisible();
+  await ownerSetsSiteAccess(owner);
+  await staff.reload();
+  // The viewing is set for the end of the day, outside the hours the owner just gave.
+  await expect(staff.getByText('المعاينة برا أيام أو ساعات الصلاحية')).toBeVisible();
+  await staff.getByLabel('الإذن الخاص').fill('المالك وافق بالتليفون (تجربة)');
+  await expectAccessible(staff);
+  await staff.setViewportSize({ width: 1280, height: 1600 });
+  await shot(staff, 'staff-site-access', 'المعاينة');
+  await staff.setViewportSize({ width: 1280, height: 860 });
 
   const { code } = (await (
     await fetch('http://127.0.0.1:54321/__test/attendance-code')
@@ -1276,6 +1285,7 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
   await staff.getByRole('button', { name: 'سجّل الحضور' }).click();
   await expect(staff.getByText('العميل حضر', { exact: true })).toBeVisible();
   await expect(staff.getByText('اتعاين', { exact: true })).toBeVisible();
+  await ownerSeesTheLog(owner);
   await ownerSeesTheResult(owner);
 
   // D-41 and BR-17: a general request is tied to a listing, and waits for the acknowledgment.
@@ -1413,6 +1423,39 @@ async function ownerSendsTimes(staff: Page) {
   // Logging in starts with an answer that there is no session yet.
   expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
   return owner;
+}
+
+/** R2, module 4.5: who opens the property, and when. Stopped at once, and resumed. */
+async function ownerSetsSiteAccess(owner: Page) {
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await owner.goto('/owner/access');
+  await owner.getByRole('button', { name: 'تحديد مسؤول الدخول' }).click();
+  await owner.getByLabel('اسم المسؤول').fill('مدير الموقع (تجربة)');
+  await owner.getByLabel('رقم موبايله').fill('01155551111');
+  for (const day of await owner.getByRole('checkbox').all()) await day.check();
+  await owner.getByLabel('من الساعة').fill('09:00');
+  await owner.getByLabel('لحد الساعة').fill('16:00');
+  const until = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+  await owner.getByLabel('تنتهي يوم').fill(until);
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-access-form-phone');
+  await owner.getByRole('button', { name: 'احفظ' }).click();
+  await expect(owner.getByText('سارية')).toBeVisible();
+  await owner.getByRole('button', { name: 'إيقاف فوري' }).click();
+  await expect(owner.getByText('موقوفة')).toBeVisible();
+  await owner.getByRole('button', { name: 'إعادة التفعيل' }).click();
+  await expect(owner.getByText('سارية')).toBeVisible();
+}
+
+async function ownerSeesTheLog(owner: Page) {
+  await owner.goto('/owner/access');
+  await expect(owner.getByText('بإذن خاص سجّله الفريق')).toBeVisible();
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-access-log-phone');
+  await fetch('http://127.0.0.1:54321/__test/site-access/remove');
+  await owner.setViewportSize({ width: 1280, height: 860 });
 }
 
 /** After the viewing: the owner's answer, and the other four screens. */

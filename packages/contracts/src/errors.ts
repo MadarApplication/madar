@@ -76,6 +76,11 @@ export const ERRORS = {
     status: 409,
     message: 'اتفاق المالك مافيهوش بند يسمح بكشف هوية العميل',
   },
+  SITE_ACCESS_STOPPED: { status: 409, message: 'المالك موقف دخول الموقع' },
+  SITE_ACCESS_OUTSIDE: {
+    status: 409,
+    message: 'الميعاد برا أيام أو ساعات صلاحية دخول الموقع',
+  },
   ACK_PENDING: { status: 409, message: 'الحضور مقفول لحد ما إقرار العميل يكتمل' },
   SLOT_UNAVAILABLE: { status: 409, message: 'الموعد ده مابقاش متاح. حدّث الصفحة واختار موعد تاني' },
   VIEWING_NOT_OPEN: { status: 409, message: 'المعاينة دي اتسجلت أو اتلغت' },

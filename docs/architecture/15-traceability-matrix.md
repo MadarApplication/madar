@@ -38,7 +38,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | BR-28 | `scope_locks`<br>`components`<br>`deals` | deals: create_deal | `POST /deals` | deal.manage | ST-DEALS | AT-28, CC-01, CC-02 | R1 |
 | BR-29 | `property_reviews`<br>`documents` | properties: review_property | `POST /properties/{id}/reviews`<br>`POST /listings/{id}/publish` | property.review_first, property.review_second (different people); listing.publish | ST-REVIEW | AT-29, T24, CC-11 | R1 |
 | BR-30 | `property_private`<br>`listings`<br>`listing_media` | listings: public view | `GET /public/listings`<br>`GET /public/listings/{slug}` | public, fixed columns | PUB-HOME<br>PUB-LISTING | AT-30 | R1 |
-| BR-31 | `site_access`<br>`site_access_logs` | viewings | `PUT /owner/properties/{id}/site-access` | owner | OW-PORTAL | AT-31 | R2 |
+| BR-31 | `site_access`<br>`site_access_logs` | viewings | `PUT /owner/properties/{id}/site-access`<br>`POST /viewings/{id}/attendance` | owner | OW-PORTAL | AT-31 | R2 |
 | BR-32 | `account_roles`<br>`role_verifications` | identity; properties | `POST /broker/properties` | verified broker | BR-PORTAL | AT-32 | R2 |
 | BR-33 | `prospects`<br>`properties` | prospects | `POST /public/referrals`<br>`GET /prospects` | public; lead.read | PUB-REFER | AT-33 | R1 |
 | BR-34 | `prospects`<br>`role_verifications`<br>`representations` | prospects | none: no referrer payout path exists | absence test | PUB-REFER | AT-34 | R1 |

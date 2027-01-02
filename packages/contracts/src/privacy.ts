@@ -31,6 +31,9 @@ export const KEPT_COUNTS = [
   'ownerChecks',
   'codesSent',
   'stops',
+  'completionReports',
+  'identityReveals',
+  'accessNotes',
 ] as const;
 
 export const PRIVACY_STATES = ['pending', 'erased', 'refused'] as const;

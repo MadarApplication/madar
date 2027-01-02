@@ -13,6 +13,7 @@ const LINKS = {
     { href: '/owner/add', label: 'إضافة عقار' },
     { href: '/owner/requests', label: 'الطلبات الواردة' },
     { href: '/owner/protections', label: 'العملاء المحميون' },
+    { href: '/owner/access', label: 'صلاحيات الدخول' },
     { href: '/owner/agreement', label: 'اتفاقي' },
     { href: '/account', label: 'حسابي' },
   ],
