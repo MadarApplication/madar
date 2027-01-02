@@ -158,6 +158,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-117** | Does a merge reach the preview by itself? **Built: yes, after CI passes on `main`: migration, Workers, smoke test.** Production is not touched by it. | Keep; a separate account or token before production exists. | Approved 1 Jan 2027 |
 | **D-118** | How much reading by one person is unusual (T-19)? The documents give no number. **Built: 60 single records opened, or 30 different pages of the lists that show numbers, within an hour; management is told once a day for each person and nothing is stopped.** | Keep, and adjust after a month of real use. | Open |
 | **D-119** | When does the Turnstile check apply? The threat model said after the first code. **Built: on every sending of a public form and of a customer login code; not on staff sign-in; if Cloudflare cannot be asked the request goes through and is logged, the database limits and the cost cap still applying.** | Keep. | Open |
+| **D-120** | Where is the audit seal kept outside the database (T-21), and for how long? **Built: an R2 bucket, locked; 30 days on the preview.** Only the newest copy is compared automatically. | For production, keep as long as the log itself; the lawyer answers how long (L-03). Consider a second account. | Bucket approved 2 Jan 2027; production period open |
 
 ### Minimum people, not roles
 
