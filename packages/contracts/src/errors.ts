@@ -114,6 +114,7 @@ export const ERRORS = {
   FILE_TOO_LARGE: { status: 413, message: 'الملف أكبر من 20 ميجا' },
   FILE_TYPE_REJECTED: { status: 415, message: 'الملف لازم يكون PDF أو صورة JPG أو PNG' },
   VALIDATION_FAILED: { status: 422, message: 'فيه بيانات محتاجة تتراجع' },
+  HUMAN_CHECK_FAILED: { status: 403, message: 'ماقدرناش نتأكد إنك إنسان، استنى ثانية وجرّب تاني' },
   PRIVACY_CONSENT_REQUIRED: { status: 422, message: 'لازم توافق على سياسة الخصوصية الأول' },
   OTP_INVALID: { status: 422, message: 'الكود مش صحيح' },
   OTP_EXPIRED: { status: 422, message: 'الكود انتهى، اطلب كود جديد' },

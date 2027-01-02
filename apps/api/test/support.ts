@@ -5,6 +5,7 @@ import { createApp } from '../src/app';
 import type { Channels, Webhooks } from '../src/channels';
 import { readEnv } from '../src/env';
 import {
+  type HumanCheck,
   type AuthService,
   type Database,
   type FileStore,
@@ -176,6 +177,10 @@ export class TestApi {
   });
   private background: Promise<unknown>[] = [];
 
+  /** What the Turnstile check answers, where the keys are configured. */
+  human: HumanCheck['verify'] = (token) =>
+    Promise.resolve(token === 'person' ? 'passed' : 'failed');
+
   private constructor(
     readonly db: TestDatabase,
     readonly auth: FakeAuth,
@@ -188,6 +193,7 @@ export class TestApi {
       webhooks: this.webhooks,
       files: this.files,
       scanner: { scan: (file) => this.scanner.scan(file) },
+      humanCheck: env.TURNSTILE_SECRET ? { verify: (token, ip) => this.human(token, ip) } : null,
       database: () => realDatabase(this.db),
       auth: () => this.auth,
     });

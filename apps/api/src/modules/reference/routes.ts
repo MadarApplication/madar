@@ -56,6 +56,7 @@ export const referenceRoutes = createRouter()
           .sort((a, b) => a.position - b.position)
           .map(({ name_ar, position: _position, ...type }) => ({ ...type, nameAr: name_ar })),
         privacyVersionId: privacy?.id ?? null,
+        humanCheckSiteKey: c.var.services.env.TURNSTILE_SITE_KEY ?? null,
       });
     },
   )

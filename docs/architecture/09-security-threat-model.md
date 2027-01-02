@@ -29,9 +29,9 @@ Browser → Workers → Supabase; providers → webhooks; staff devices → staf
 | T-06 | Two accounts for one employee | One staff record per person, created by top management; work number required | Medium: procedural |
 | T-07 | **Collector fakes owner consent** by entering their own number | Built in 2.5: the number cannot be a staff work number, other properties with the same number are counted for the reviewer, only a reply from that number counts, and a reviewer can record a call. **Not built:** the follow-up message with the terms | Medium |
 | T-08 | Code guessing | HMAC-hashed code, 3 attempts counted atomically, 5 minutes, purpose-bound, one live challenge per phone and purpose | Low |
-| T-09 | Message pumping: making us pay for codes to many numbers | 3 per phone per hour, device and IP limits, Turnstile after the first send (**not built yet; required before public launch**), Egyptian mobile prefixes only, daily cost cap on public traffic | Medium |
+| T-09 | Message pumping: making us pay for codes to many numbers | 3 per phone per hour, device and IP limits, Turnstile on every send from the public site (D-119), Egyptian mobile prefixes only, daily cost cap on public traffic | Medium |
 | T-10 | Locking a victim out by using up their hourly codes | The request is still saved without a code; limits also apply per sender device. Staff codes can be requested only from the staff hostname, behind Cloudflare Access, and count separately | Medium |
-| T-11 | False leads through "continue without a code", creating provisional protection for a stranger's number | Turnstile, per-device limit, provisional state only, lapses in 7 days, no commission line, no attendance | Low |
+| T-11 | False leads through "continue without a code", creating provisional protection for a stranger's number | Turnstile on the public forms (D-119), per-device limit, provisional state only, lapses in 7 days, no commission line, no attendance | Low |
 | T-12 | Forged or repeated webhooks and commands | Signature checked on the raw bytes before anything is read, unique event keys, a state that only moves forward, idempotency keys. *Built in 2.3.* | Low |
 | T-13 | Two deals at once, double collection, double approval | Row locks, unique indexes, amount check inside the lock | Low |
 | T-14 | Contract swapped after approval | SHA-256 per version, approval and receipt tied to the version ID | Low |
@@ -111,7 +111,7 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | Claiming to be a broker or a company | No role counts before a person with `role.verify` has seen a clean paper | The paper is judged by eye; no register is queried |
 | Learning who else uses a company | The answer and the person's own page never depend on other requests | The reviewer is told how many others asked |
 | Staff reading identity cards out of curiosity | Only `role.verify` sees that the paper exists; every view and download is audited | National ID scans are now stored: this makes L-01 and anonymising more pressing |
-| Flooding the queue | Five requests a day for a person | Turnstile is not built |
+| Flooding the queue | Five requests a day for a person | Turnstile stands at sign-in, not at the role request itself |
 
 ## Review before R1, phase 5A
 
@@ -127,4 +127,4 @@ Made by the same engineer who built the system, so it is **not** the independent
 | Direct database access with a browser key | Tested on a real Supabase: exactly the intended reads, no writes |
 | Insert-only tables, concurrency | Listed by a snapshot test; CC-10 added |
 
-Not built and needed before a public launch: Turnstile (T-09, T-11), a copy of the latest audit seal outside the database (T-21), and the remaining monitoring controls.
+Not built and needed before a public launch: a copy of the latest audit seal outside the database (T-21), and the remaining monitoring controls.

@@ -86,6 +86,9 @@ const apiSchema = z
     SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
     OTP_HMAC_KEY: secret,
     OTP_HMAC_KEY_ID: z.string().min(1),
+    /** Turnstile on the public forms (T-09, T-11). Both or neither; needed outside development. */
+    TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+    TURNSTILE_SECRET: z.string().min(1).optional(),
     /** Signs what Meta sends us. */
     META_APP_SECRET: z.string().min(1).optional(),
     /** Our own word, typed into Meta's settings page, that proves the address is ours. */
@@ -95,6 +98,10 @@ const apiSchema = z
   .superRefine((env, ctx) => {
     const fail = failWith(ctx);
     checkShared(env, fail);
+    if (env.APP_ENV !== 'development' || env.TURNSTILE_SITE_KEY || env.TURNSTILE_SECRET) {
+      for (const name of ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET'] as const)
+        if (!env[name]) fail(name, 'the public forms need the Turnstile keys');
+    }
     if (env.WHATSAPP_PROVIDER === 'meta')
       requireAll(env, ['META_APP_SECRET', 'META_VERIFY_TOKEN'], fail);
     if (env.EMAIL_PROVIDER === 'resend') requireAll(env, ['RESEND_WEBHOOK_SECRET'], fail);

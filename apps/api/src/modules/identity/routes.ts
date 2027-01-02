@@ -10,6 +10,7 @@ import {
   totpVerifyRequest,
 } from '@madar/contracts';
 import { ApiError } from '../../lib/api-error';
+import { humanOnly } from '../../middleware/human';
 import { createRouter, jsonBody, reply, responses } from '../../lib/openapi';
 import {
   clearSession,
@@ -29,6 +30,7 @@ export const identityRoutes = createRouter()
     createRoute({
       method: 'post',
       path: '/otp/send',
+      middleware: [humanOnly] as const,
       summary: 'Send a login code. The answer is the same whether or not the number is known.',
       request: jsonBody(otpSendRequest),
       responses: responses(otpSendResponse, 'A code is on its way if the number may log in'),

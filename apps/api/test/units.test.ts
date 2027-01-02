@@ -10,7 +10,13 @@ describe('configuration', () => {
   it('refuses to print login codes outside development', () => {
     expect(() => readEnv({ ...testEnv, APP_ENV: 'production' })).toThrow(/WHATSAPP_PROVIDER/);
     expect(() => readEnv({ ...testEnv, APP_ENV: 'staging' })).toThrow(/WHATSAPP_PROVIDER/);
-    const preview = { ...testEnv, APP_ENV: 'staging', MESSAGE_ALLOW_LIST: '+201000000001' };
+    const preview = {
+      ...testEnv,
+      APP_ENV: 'staging',
+      MESSAGE_ALLOW_LIST: '+201000000001',
+      TURNSTILE_SITE_KEY: 'site',
+      TURNSTILE_SECRET: 'secret',
+    };
     expect(readEnv(preview).WHATSAPP_PROVIDER).toBe('log');
     expect(() => readEnv({ ...preview, APP_ENV: 'production' })).toThrow(/log is never/);
   });

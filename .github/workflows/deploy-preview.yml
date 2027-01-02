@@ -113,3 +113,11 @@ jobs:
           expect 200 "$PUBLIC_URL/api/v1/public/listings" "public API reads the database"
           expect 200 "$STAFF_URL/login" "staff sign-in page"
           expect 404 "$PUBLIC_URL/staff" "no staff pages on the public site"
+          # Sent without a token, so nothing is written.
+          reply="$(curl --silent --max-time 20 -X POST -H "origin: $PUBLIC_URL" \
+            -H 'x-madar-client: web' -H 'content-type: application/json' -d '{}' \
+            "$PUBLIC_URL/api/v1/public/requests")"
+          case "$reply" in
+            *HUMAN_CHECK_FAILED*) echo "ok: a public form without the check is refused" ;;
+            *) echo "::error::a public form without the check was not refused"; exit 1 ;;
+          esac

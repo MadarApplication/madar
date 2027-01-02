@@ -24,6 +24,7 @@ import {
 import type { Context } from 'hono';
 import type { AppContext } from '../../context';
 import { hmacHex } from '../../lib/crypto';
+import { humanOnly } from '../../middleware/human';
 import { createRouter, jsonBody, reply, responses } from '../../lib/openapi';
 import { expectOk, type Outcome, runAsUser } from '../../lib/outcome';
 import { deviceId, requireSession } from '../../lib/session-cookies';
@@ -86,6 +87,7 @@ export const requestRoutes = createRouter()
     createRoute({
       method: 'post',
       path: '/public/listings/{slug}/viewing-requests',
+      middleware: [humanOnly] as const,
       summary: 'Ask to see a property',
       request: {
         params: z.object({ slug: z.string().max(40) }),
@@ -99,6 +101,7 @@ export const requestRoutes = createRouter()
     createRoute({
       method: 'post',
       path: '/public/requests',
+      middleware: [humanOnly] as const,
       summary: 'Say what you are looking for',
       request: { ...jsonBody(generalRequest) },
       responses: responses(submitted, 'Received'),

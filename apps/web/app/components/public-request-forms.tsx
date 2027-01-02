@@ -21,6 +21,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { type FieldValues, useForm, useWatch } from 'react-hook-form';
+import { useHumanCheck } from './human-check';
 import { api, ApiFailure } from '../lib/api';
 import { requestResolver } from './form-parts';
 import type { Door, Sector } from './public-finder';
@@ -33,10 +34,12 @@ const message = (error: Error) =>
 /** One key per filled form, so that pressing twice, or retrying, sends once. */
 function useSend(path: string) {
   const [key] = useState(() => crypto.randomUUID());
+  const check = useHumanCheck();
   const send = useMutation({
-    mutationFn: (body: object) => api('POST', path, submitted, { ...body, key }),
+    mutationFn: (body: object) => api('POST', path, submitted, { ...body, key }, check.headers()),
+    onSettled: check.reset,
   });
-  return { key, send };
+  return { key, send, check };
 }
 
 /** The same answer for every number, known or not. */
@@ -56,12 +59,14 @@ function Sender({
   errors,
   agreed,
   send,
+  check,
   action,
 }: {
   register: (name: 'name' | 'phone' | 'agreed') => object;
   errors: { name?: { message?: string }; phone?: { message?: string } };
   agreed: boolean;
   send: ReturnType<typeof useSend>['send'];
+  check: ReturnType<typeof useSend>['check'];
   action: string;
 }) {
   const stale = send.error instanceof ApiFailure && send.error.code === 'DISCLOSURE_CHANGED';
@@ -89,6 +94,7 @@ function Sender({
         }
         {...register('agreed')}
       />
+      {check.widget}
       {send.error && <Notice tone="danger" title={message(send.error)} />}
       {stale ? (
         <Button variant="primary" onClick={() => window.location.reload()}>
@@ -122,7 +128,7 @@ export function ViewingForm({
   disclosure: Disclosure;
   privacyVersionId: string;
 }) {
-  const { key, send } = useSend(`/public/listings/${slug}/viewing-requests`);
+  const { key, send, check } = useSend(`/public/listings/${slug}/viewing-requests`);
   const build = (d: Person & { knew: boolean; statement: string }) => ({
     key,
     name: d.name,
@@ -182,6 +188,7 @@ export function ViewingForm({
         errors={form.formState.errors}
         agreed={!!agreed}
         send={send}
+        check={check}
         action="ابعت طلب المعاينة"
       />
     </form>
@@ -211,7 +218,7 @@ export function RequestForm({
   wanted: Wishes;
   privacyVersionId: string;
 }) {
-  const { key, send } = useSend('/public/requests');
+  const { key, send, check } = useSend('/public/requests');
   type Draft = Person &
     Wishes & {
       minArea: string;
@@ -321,6 +328,7 @@ export function RequestForm({
         errors={errors}
         agreed={!!agreed}
         send={send}
+        check={check}
         action="سيب طلبك"
       />
     </form>
@@ -337,7 +345,7 @@ export function ReferForm({
   areas: { value: string; label: string }[];
   privacyVersionId: string;
 }) {
-  const { key, send } = useSend('/public/referrals');
+  const { key, send, check } = useSend('/public/referrals');
   type Draft = Person & {
     ownerName: string;
     ownerPhone: string;
@@ -440,6 +448,7 @@ export function ReferForm({
         errors={errors}
         agreed={!!agreed && !!ownerAware}
         send={send}
+        check={check}
         action="ابعت الترشيح"
       />
     </form>

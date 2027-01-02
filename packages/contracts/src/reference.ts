@@ -23,6 +23,8 @@ export const referenceResponse = z.object({
   propertyTypes: z.array(propertyType),
   /** Null until the lawyer's text is published. Customer login stays closed until then. */
   privacyVersionId: z.uuid().nullable(),
+  /** The public key of the Turnstile widget. Null where no check is configured. */
+  humanCheckSiteKey: z.string().nullable(),
 });
 
 export const contentKind = z.enum(['privacy', 'terms', 'ack', 'owner_consent']);

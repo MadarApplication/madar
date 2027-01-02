@@ -14,6 +14,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useFailureText, useFieldText, useWords } from '../i18n/words';
+import { useHumanCheck } from './human-check';
 import { api, ApiFailure } from '../lib/api';
 
 const done = z.object({ done: z.literal(true) });
@@ -122,13 +123,17 @@ function PhoneStep({
     ),
     // No default values: they would wipe what someone on a slow phone has already typed.
   });
+  const check = useHumanCheck(isPublic);
   const send = useMutation({
     mutationFn: ({ phone }: { phone: string }) =>
-      api('POST', '/otp/send', otpSendResponse, {
-        purpose: purposeOf(site),
-        phone,
-        privacyVersionId,
-      }),
+      api(
+        'POST',
+        '/otp/send',
+        otpSendResponse,
+        { purpose: purposeOf(site), phone, privacyVersionId },
+        check.headers(),
+      ),
+    onSettled: check.reset,
     onSuccess: ({ challengeId }, { phone }) => onSent(phone, challengeId),
   });
 
@@ -177,6 +182,7 @@ function PhoneStep({
             {...form.register('consent')}
           />
         )}
+        {check.widget}
         <Failure error={send.error ?? reference.error} />
         <Button
           type={ready ? 'submit' : 'button'}
@@ -219,14 +225,18 @@ function CodeStep({
       api('POST', '/otp/verify', otpVerifyResponse, { purpose, phone, challengeId, code }),
     onSuccess: ({ next }) => onDone(next),
   });
+  const check = useHumanCheck(site === 'public');
   const resend = useMutation({
+    onSettled: check.reset,
     mutationFn: async () => {
       const { privacyVersionId } = await api('GET', '/reference', referenceResponse);
-      return api('POST', '/otp/send', otpSendResponse, {
-        purpose,
-        phone,
-        ...(site === 'public' && { privacyVersionId }),
-      });
+      return api(
+        'POST',
+        '/otp/send',
+        otpSendResponse,
+        { purpose, phone, ...(site === 'public' && { privacyVersionId }) },
+        check.headers(),
+      );
     },
     onSuccess: (sent) => {
       setChallengeId(sent.challengeId);
@@ -245,6 +255,7 @@ function CodeStep({
       }
     >
       <CodeForm label={words.code} mutation={verify} submitLabel={words.enter} />
+      {check.widget}
       <div className="flex flex-wrap gap-2 pt-4">
         <Button
           variant="quiet"
