@@ -267,7 +267,11 @@ describe('the client portal', () => {
     expect((await cancel(client, viewing!.version + 1)).code).toBe('VIEWING_NOT_OPEN');
     const mine = await portal(client);
     expect(mine.viewings[0]).toMatchObject({ state: 'cancelled', code: null, canCancel: false });
-    expect(mine.requests[0]!.status).toBe('ready');
+    expect(mine.requests[0]).toMatchObject({ status: 'ready', canAskTime: true });
+    // Cancelling and asking for another time is one journey (spec 2.2), also on the same day.
+    const ask = () => client.call('POST', `/client/requests/${leadId}/ask-time`);
+    expect((await ask()).status, api.logs.join('\n')).toBe(200);
+    expect((await ask()).code).toBe('LEAD_WRONG_STAGE');
   });
 
   it('withdraws offered times when staff set the viewing themselves', async () => {

@@ -14,7 +14,7 @@ Built on 2 January 2027 on the branch `feat/client-portal`, on the development m
 | Module | Content |
 |---|---|
 | **4.1** (this) | Release switch, client requests and viewings |
-| 4.2 | Owner: properties, incoming requests without identity, protected clients, agreement |
+| 4.2 | Owner: properties, incoming requests without identity, proposing times, feedback after a viewing, protected clients, agreement |
 | 4.3 | Owner adds a property |
 | 4.4 | Objections, completion reports, claims opened by hand |
 | 4.5 | Site access and its log |
@@ -41,7 +41,7 @@ One migration, `20270103000100_client_portal.sql`: the table `viewing_proposals`
 | Type check, lint, build, bundle limit | Pass |
 | Messaging, contracts, UI, database, web | 25, 36, 122, 236, 35 pass |
 | API, with six new tests for the portal and the switched-off state | 117 pass |
-| Browser, on this machine | 44 of 45 in the full run; the one failure was an outdated count, fixed, and the 41 desktop tests pass. CI runs both sizes again |
+| Browser, on this machine, desktop and phone, with the customer journey | 45 pass |
 
 ## 7. Open, and what is not done
 

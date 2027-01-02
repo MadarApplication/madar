@@ -65,5 +65,7 @@ export const clientPortal = z.object({
   viewings: z.array(clientViewing),
 });
 
+export type ClientPortal = z.infer<typeof clientPortal>;
+
 export const chooseTimeRequest = z.object({ startsAt: at });
 export const clientCancelRequest = z.object({ version: z.number().int() });

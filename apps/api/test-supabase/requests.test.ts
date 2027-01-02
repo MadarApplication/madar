@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import type { Disclosure, Lead, PropertyListings } from '@madar/contracts';
+import type { ClientPortal, Disclosure, Lead, PropertyListings } from '@madar/contracts';
 import { beforeAll, expect, it } from 'vitest';
 import { pdf } from '../test/files';
 import { type Browser, PUBLIC, STAFF } from '../test/support';
@@ -270,4 +270,50 @@ it('gives one number to one referrer when two name it at once (BR-33)', async ()
        select ref_no from app.prospects where owner_phone = '${owner}')`,
   ).toString();
   expect(states).toContain('state=duplicate,state=new');
+});
+
+it('offers times that the client reads and chooses through the Data API', async () => {
+  const phone = newPhone();
+  const visitor = browser(PUBLIC);
+  const shown = await visitor.call<{ disclosure: Disclosure }>(
+    'GET',
+    `/public/listings/${slug}/disclosure`,
+  );
+  const asked = await visitor.call('POST', `/public/listings/${slug}/viewing-requests`, {
+    key: crypto.randomUUID(),
+    name: 'DEMO Client',
+    phone,
+    privacyVersionId,
+    disclosureHash: shown.data.disclosure.hash,
+    priorKnowledge: null,
+  });
+  expect(asked.status, logs.join('\n')).toBe(200);
+  const page = await hoda.call<{ leads: { id: string; phone: string }[] }>('GET', '/leads');
+  const { id } = page.data.leads.find((l) => l.phone === phone)!;
+  await hoda.call('POST', `/leads/${id}/activities`, { kind: 'call', body: null, followUp: null });
+  const { version } = (await hoda.call<Lead>('GET', `/leads/${id}`)).data;
+  await hoda.call('POST', `/leads/${id}/qualify`, { version, note: null });
+
+  const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString();
+  const offered = await hoda.call('POST', `/leads/${id}/viewing-times`, {
+    times: [
+      { date: day(3).slice(0, 10), time: '11:00' },
+      { date: day(4).slice(0, 10), time: '13:30' },
+    ],
+    meetingPoint: 'DEMO square',
+  });
+  expect(offered.status, logs.join('\n')).toBe(200);
+
+  const client = browser(PUBLIC);
+  await client.login(api, phone, 'customer_login', privacyVersionId);
+  const portal = async () => (await client.call<ClientPortal>('GET', '/client/portal')).data;
+  const proposal = (await portal()).requests[0]!.proposal!;
+  expect(proposal.times).toHaveLength(2);
+  const chosen = await client.call('POST', `/client/proposals/${proposal.id}/choose`, {
+    startsAt: proposal.times[1]!,
+  });
+  expect(chosen.status, logs.join('\n')).toBe(200);
+  const [viewing] = (await portal()).viewings;
+  expect(Date.parse(viewing!.startsAt)).toBe(Date.parse(proposal.times[1]!));
+  expect(viewing!.code).toMatch(/^\d{6}$/);
 });

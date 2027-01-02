@@ -224,7 +224,8 @@ function Propose({
             body={(d) => ({
               times: [1, 2, 3]
                 .map((n) => ({ date: d[`date${n}`], time: d[`time${n}`] }))
-                .filter((t) => t.date && t.time),
+                // A half-filled row is sent as it is, and refused, rather than silently dropped.
+                .filter((t) => t.date || t.time),
               meetingPoint: d.meetingPoint,
             })}
           >

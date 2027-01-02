@@ -178,9 +178,12 @@ begin
   return jsonb_build_object('ok', true,
     'viewings', coalesce((select jsonb_agg(app.viewing_row(w, l) order by w.created_at desc)
       from app.viewings w where w.lead_id = l.id), '[]'),
-    'proposal', (select jsonb_build_object('times', to_jsonb(p.times),
+    -- Times that have passed are offered to nobody, so staff do not wait on them either.
+    'proposal', (select jsonb_build_object('times',
+        (select jsonb_agg(t order by t) from unnest(p.times) t where t > now()),
         'meetingPoint', p.meeting_point)
-      from app.viewing_proposals p where p.lead_id = l.id and p.state = 'open'),
+      from app.viewing_proposals p where p.lead_id = l.id and p.state = 'open'
+        and exists (select 1 from unnest(p.times) t where t > now())),
     'can', jsonb_build_object(
       'schedule', app.may_see_lead('viewing.schedule', l) and l.stage = 'qualified',
       'propose', app.may_see_lead('viewing.schedule', l) and l.stage = 'qualified'
@@ -349,11 +352,6 @@ begin
   end if;
   if not coalesce((app.client_request(l) ->> 'canAskTime')::boolean, false) then
     return app.refuse('LEAD_WRONG_STAGE', 'client.viewing.ask', 'lead', p_lead::text);
-  end if;
-  -- One a day, whatever happens in between.
-  if exists (select 1 from app.lead_activities where lead_id = l.id and kind = 'asked_time'
-      and at > now() - interval '1 day') then
-    return app.refuse('ALREADY_REQUESTED', 'client.viewing.ask', 'lead', p_lead::text);
   end if;
   insert into app.lead_activities (lead_id, kind) values (l.id, 'asked_time');
   perform app.write_audit('client.viewing.ask', 'lead', p_lead::text);

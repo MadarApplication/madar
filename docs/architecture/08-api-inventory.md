@@ -212,7 +212,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /client/portal` | self | R2, built in 4.1 | Own requests, offered times and viewings, with the own attendance code |
 | `POST /client/proposals/{id}/choose` | self | R2, built in 4.1 | One of the offered times; makes the viewing |
 | `POST /client/viewings/{id}/cancel` | self | R2, built in 4.1 | Before its time |
-| `POST /client/requests/{id}/ask-time` | self | R2, built in 4.1 | Once a day |
+| `POST /client/requests/{id}/ask-time` | self | R2, built in 4.1 | Once after each offer or viewing |
 | `POST /leads/{id}/viewing-times` | `viewing.schedule` | R2, built in 4.1 | Offer 1 to 5 times |
 | `GET /broker/properties` | broker | R2 | |
 | `POST /broker/properties` | broker | R2 **I** | Referrer gets 403 |
