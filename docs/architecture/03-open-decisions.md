@@ -156,6 +156,7 @@ The spec says building does not stop on open items: each is built with its defau
 | **D-115** | No retention period or automatic deletion is built: the documents give no period and do not say what expires. | Lawyer answers L-03 first; then build what expires. | Approved 1 Jan 2027 |
 | **D-116** | How does anyone log in on the preview before WhatsApp and Resend are set up? **Built: staging may use the `log` provider, only for the numbers in `MESSAGE_ALLOW_LIST`, with Worker logs not stored.** Production refuses it. Anyone who can read the live log of the preview can read those codes. | Demo data only; switch to the real providers when they exist. | Approved 31 Dec 2026 |
 | **D-117** | Does a merge reach the preview by itself? **Built: yes, after CI passes on `main`: migration, Workers, smoke test.** Production is not touched by it. | Keep; a separate account or token before production exists. | Approved 1 Jan 2027 |
+| **D-118** | How much reading by one person is unusual (T-19)? The documents give no number. **Built: 60 single records opened, or 30 different pages of the lists that show numbers, within an hour; management is told once a day for each person and nothing is stopped.** | Keep, and adjust after a month of real use. | Open |
 
 ### Minimum people, not roles
 

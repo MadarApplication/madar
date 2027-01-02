@@ -212,6 +212,7 @@ Built in 3.1 (`20261231000100_deals.sql`): `documented_agreements`, `deals`, `de
 | `document_uploads` | — | I | Permission to send one file, given before its first byte. Its id becomes the id of the document |
 | `document_scans` | — | I | Document, verdict (clean, infected, locked), finding, engine, date of the signatures. The state of a document is worked out from these rows and never stored |
 | `audit_log` | AUD | I | Actor, roles, action, record, request ID, result |
+| `audit_checks` | — | I | The daily check of the seal chain |
 | `audit_seals`, `audit_seal_items` | — | I | Batch hash that includes the previous seal, and the rows each seal covers (ADR-010) |
 | `second_factor_attempts` | — | S | Account, time; limits authenticator guesses. Cleared on success |
 | `otp_challenges` | — | S | Purpose, phone, code HMAC, expiry, attempts, context, state |

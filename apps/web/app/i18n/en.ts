@@ -1777,6 +1777,8 @@ export const en: Words = {
       'source.approved': 'Your change of source was approved',
       'source.refused': 'Your change of source was refused',
       'document.blocked': 'A document you uploaded was closed after its scan. Upload a clean copy',
+      'alert.audit_broken': 'The audit log no longer matches its seals. Tell the technical owner',
+      'alert.unusual_reads': 'A staff member opened many client records within an hour',
       'alert.message_cap_near': 'Today’s messages are close to the limit',
       'alert.message_cap_reached': 'Today’s messages reached the limit and stopped',
       'alert.message_failed': 'A message was not delivered after every attempt',

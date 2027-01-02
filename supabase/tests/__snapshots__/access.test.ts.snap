@@ -5,6 +5,7 @@ exports[`exposed surface > never changes or empties a table that only takes new 
   "acknowledgments",
   "agreement_events",
   "attendance_records",
+  "audit_checks",
   "audit_log",
   "audit_seal_items",
   "audit_seals",
