@@ -39,6 +39,7 @@ async function person(role: string) {
 }
 let noha: Browser, rima: Browser, dina: Browser, hoda: Browser;
 let slug: string;
+let propertyId: string;
 let privacyVersionId: string;
 
 beforeAll(async () => {
@@ -53,6 +54,7 @@ beforeAll(async () => {
       )
     ).data;
   const { id } = (await addProperty(noha)).data;
+  propertyId = id;
   const query = `recordType=property&recordId=${id}&kind=ownership`;
   const sent = await noha.call<{ id: string }>('POST', `/documents/uploads?${query}`, pdf(id));
   await noha.call('POST', `/documents/${sent.data.id}/finalize`);
@@ -356,22 +358,16 @@ it('offers times that the client chooses and the owner follows, through the Data
   // Module 4.4: the owner objects and reports, the team keeps the protection and opens a claim.
   const requestNo = (await hoda.call<Lead>('GET', `/leads/${id}`)).data.refNo;
   const protection = (await owned()).protections.find((p) => p.refNo === requestNo)!;
-  // The portal names a property by its title only, which two of the demo ones may share.
-  const named = before.properties.filter((p) => p.title === protection.property);
   const objected = await owner.call<{ id: string }>(
     'POST',
     `/owner/protections/${protection.refNo}/objection`,
     { reason: 'DEMO objection' },
   );
   expect(objected.status, logs.join('\n')).toBe(200);
-  for (const property of named) {
-    const reported = await owner.call(
-      'POST',
-      `/owner/properties/${property.id}/completion-report`,
-      { details: 'DEMO completion' },
-    );
-    expect(reported.status, logs.join('\n')).toBe(200);
-  }
+  const reported = await owner.call('POST', `/owner/properties/${propertyId}/completion-report`, {
+    details: 'DEMO completion',
+  });
+  expect(reported.status, logs.join('\n')).toBe(200);
 
   const boss = await person('executive');
   const decided = await boss.call('POST', `/objections/${objected.data.id}/decide`, {
@@ -398,8 +394,7 @@ it('offers times that the client chooses and the owner follows, through the Data
   expect(theirs.reveals).toEqual([]);
 
   // Module 4.5: the days travel as an array and the hours as times, through the Data API.
-  const property = named[0]!;
-  const set = await owner.call('PUT', `/owner/properties/${property.id}/site-access`, {
+  const set = await owner.call('PUT', `/owner/properties/${propertyId}/site-access`, {
     personName: 'DEMO gate keeper',
     personPhone: newPhone(),
     days: [0, 1, 2, 3, 4, 5, 6],
@@ -408,15 +403,17 @@ it('offers times that the client chooses and the owner follows, through the Data
     expiresOn: day(30).slice(0, 10),
   });
   expect(set.status, logs.join('\n')).toBe(200);
-  const stopped = await owner.call('POST', `/owner/properties/${property.id}/site-access/state`, {
+  const stopped = await owner.call('POST', `/owner/properties/${propertyId}/site-access/state`, {
     stopped: true,
   });
   expect(stopped.status, logs.join('\n')).toBe(200);
   const access = (await owner.call<OwnerSiteAccess>('GET', '/owner/site-access')).data;
-  expect(access.properties.find((p) => p.propertyId === property.id)!.access).toMatchObject({
+  expect(access.properties.find((p) => p.propertyId === propertyId)!.access).toMatchObject({
     from: '09:00',
     stopped: true,
   });
+  // Taken away again: other files run against this database, and a stop would hold their viewings.
+  sql(`delete from app.site_access where property_id = '${propertyId}'`);
 });
 
 it('takes a property and its files from the owner, through the Data API and Storage', async () => {

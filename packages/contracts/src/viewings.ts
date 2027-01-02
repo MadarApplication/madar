@@ -64,6 +64,8 @@ export const viewing = z.object({
   listed: z.boolean(),
   /** The day has come, so attendance can be recorded. */
   due: z.boolean(),
+  /** How the visit was let in, where the owner's permission did not cover it. */
+  exceptionNote: z.string().nullable(),
 });
 export type Viewing = z.infer<typeof viewing>;
 

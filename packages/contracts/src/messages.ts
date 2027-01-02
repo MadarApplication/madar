@@ -27,6 +27,8 @@ export const FIELD_MESSAGES = {
   DAYS_REQUIRED: 'اختار يوم واحد على الأقل',
   HOURS_ORDER: 'ساعة النهاية لازم تبقى بعد البداية',
   HOUR_REQUIRED: 'اكتب الساعة',
+  DATE_REQUIRED: 'اكتب التاريخ',
+  DATE_PAST: 'التاريخ ده فات',
 } as const;
 export type FieldMessage = keyof typeof FIELD_MESSAGES;
 

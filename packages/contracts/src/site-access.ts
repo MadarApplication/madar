@@ -18,7 +18,7 @@ export const siteAccessRequest = z
     days,
     from: clock,
     to: clock,
-    expiresOn: z.iso.date(),
+    expiresOn: z.iso.date(FIELD_MESSAGES.DATE_REQUIRED),
   })
   .refine((v) => v.from < v.to, { path: ['to'], message: FIELD_MESSAGES.HOURS_ORDER });
 export const siteAccessStateRequest = z.object({ stopped: z.boolean() });

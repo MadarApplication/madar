@@ -61,6 +61,11 @@ export function LeadViewing({ lead: l }: { lead: Lead }) {
           <ul className="divide-y divide-line">
             {past.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                {v.exceptionNote && (
+                  <p className="order-last basis-full text-caption text-muted" dir="auto">
+                    {words.exception}: {v.exceptionNote}
+                  </p>
+                )}
                 <span>{formatDate(v.startsAt, lang, 'time')}</span>
                 <StatusTag tone={v.state === 'attended' ? 'success' : 'neutral'}>
                   {words.states[v.state]}

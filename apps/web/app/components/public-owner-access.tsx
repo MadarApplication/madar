@@ -1,6 +1,7 @@
 'use client';
 import {
   ERRORS,
+  FIELD_MESSAGES,
   ownerSiteAccess,
   type OwnerSiteAccess,
   siteAccessChanged,
@@ -200,8 +201,13 @@ function Form({ entry: p, close }: { entry: Entry; close: () => void }) {
       expiresOn: data.get('expiresOn'),
     };
     const checked = siteAccessRequest.safeParse(body);
-    setInvalid(checked.success ? null : checked.error.issues[0]!.message);
-    if (!checked.success) return;
+    const wrong = !checked.success
+      ? checked.error.issues[0]!.message
+      : checked.data.expiresOn < cairoDayOf(new Date())
+        ? FIELD_MESSAGES.DATE_PAST
+        : null;
+    setInvalid(wrong);
+    if (wrong) return;
     // The number goes as typed: the server reads it the same way.
     save.mutate({
       method: 'PUT',

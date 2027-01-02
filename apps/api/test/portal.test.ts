@@ -791,6 +791,30 @@ describe('site access (BR-31)', () => {
     expect((await change('09:00', viewing!.version)).status, api.logs.join('\n')).toBe(200);
   });
 
+  it('takes offered times back from the client while they are not covered', async () => {
+    const third = await enter('DEMO Third', '+201177772222', listingRef);
+    await stop(false);
+    expect((await offer(hoda, third)).status, api.logs.join('\n')).toBe(200);
+    const them = api.browser(PUBLIC);
+    await them.login(api, '+201177772222', 'customer_login', privacy);
+    const request = async () => (await clientPortalOf(them)).requests[0]!;
+    const told = async () =>
+      (
+        await api.db.admin(
+          `select 1 from app.notifications where kind = 'site_access.changed' and record_id = $1`,
+          [third],
+        )
+      ).length;
+    expect((await request()).proposal!.times).toHaveLength(2);
+    expect(await told()).toBe(0);
+    await stop(true);
+    expect(await told()).toBeGreaterThan(0);
+    expect(await request()).toMatchObject({ proposal: null, canAskTime: true });
+    await stop(false);
+    expect((await request()).proposal!.times).toHaveLength(2);
+    await stop(true);
+  });
+
   it('lets a visit in only by a written exception, and logs it without naming the client', async () => {
     const [viewing] = (await seen()).viewings;
     await api.db.admin(
@@ -823,6 +847,7 @@ describe('site access (BR-31)', () => {
     const note = 'DEMO the owner opened the door for DEMO Visitor';
     expect((await attend(wrong, note)).code).toBe('VIEWING_CODE_WRONG');
     expect((await attend(code, note)).status, api.logs.join('\n')).toBe(200);
+    expect((await seen()).viewings[0]!.exceptionNote).toBe(note);
     const [entry] = await accessOf();
     expect(entry!.log).toMatchObject([{ requestNo: null, exception: true }]);
     expect(JSON.stringify(entry)).not.toContain('Visitor');

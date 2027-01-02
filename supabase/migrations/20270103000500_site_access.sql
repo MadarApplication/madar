@@ -66,6 +66,13 @@ $$;
 
 -- ---------------------------------------------------------------- fixing a time
 
+-- Held while a time is checked and set, so that a stop waits for it and then sees the viewing.
+create function app.hold_access(p_property uuid) returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform 1 from app.site_access where property_id = p_property for share;
+end $$;
+
 -- Scheduling and the client's own choice both go through here.
 alter function app.place_viewing(text, uuid, timestamptz, text, text, uuid)
   rename to place_viewing_base;
@@ -80,6 +87,7 @@ begin
   select coalesce(l.property_id,
       (select x.property_id from app.listings x where x.ref_no = p_listing_ref))
     into v_property from app.leads l where l.id = p_lead;
+  perform app.hold_access(v_property);
   v_problem := app.access_problem(app.live_access(v_property), p_starts_at);
   if v_problem is not null then return app.refuse(v_problem, p_action, 'lead', p_lead::text); end if;
   return app.place_viewing_base(p_action, p_lead, p_starts_at, p_meeting_point, p_listing_ref,
@@ -97,6 +105,7 @@ language plpgsql security definer set search_path = '' as $$
 declare l app.leads;
 begin
   l := app.own_lead((select lead_id from app.viewing_proposals where id = p_proposal));
+  perform app.hold_access(l.property_id);
   if l.id is not null
       and app.access_problem(app.live_access(l.property_id), p_starts_at) is not null then
     return app.refuse('SLOT_UNAVAILABLE', 'client.viewing.choose', 'lead', l.id::text);
@@ -120,6 +129,7 @@ begin
   select * into l from app.leads where id = p_lead;
   -- Only for someone who may offer times: anyone else gets the refusal of the command itself.
   if authz.has_permission('viewing.schedule') and app.may_see_lead('viewing.schedule', l) then
+    perform app.hold_access(l.property_id);
     select app.access_problem(app.live_access(l.property_id), t) into v_problem
       from unnest(p_times) t
       where app.access_problem(app.live_access(l.property_id), t) is not null limit 1;
@@ -146,6 +156,7 @@ declare
 begin
   select * into w from app.viewings where id = p_viewing;
   select * into l from app.leads where id = w.lead_id;
+  perform app.hold_access(l.property_id);
   if w.state = 'scheduled' and w.starts_at <> p_starts_at
       and authz.has_permission('viewing.schedule') and app.may_see_lead('viewing.schedule', l) then
     v_problem := app.access_problem(app.live_access(l.property_id), p_starts_at);
@@ -249,18 +260,43 @@ begin
     from app.owned_properties() o(id)), '[]'));
 end $$;
 
--- Tells whoever looks after an upcoming viewing that the permission no longer covers it. Nothing is
--- cancelled here: that stays a decision of the team.
+-- Tells whoever looks after an upcoming viewing, or times still offered, that the permission no
+-- longer covers them. Nothing is cancelled here: that stays a decision of the team.
 create function app.tell_of_access(p_property uuid) returns void
 language plpgsql set search_path = '' as $$
-declare l app.leads;
+declare
+  l app.leads;
+  s app.site_access := app.live_access(p_property);
 begin
-  for l in select x.* from app.leads x join app.viewings w on w.lead_id = x.id
-    where x.property_id = p_property and w.state = 'scheduled' and w.starts_at > now()
-      and app.access_problem(app.live_access(p_property), w.starts_at) is not null
+  for l in select x.* from app.leads x where x.property_id = p_property
+    and (exists (select 1 from app.viewings w where w.lead_id = x.id and w.state = 'scheduled'
+        and w.starts_at > now() and app.access_problem(s, w.starts_at) is not null)
+      or (x.stage = 'qualified' and exists (select 1 from app.viewing_proposals p,
+          unnest(p.times) t where p.lead_id = x.id and p.state = 'open' and t > now()
+          and app.access_problem(s, t) is not null)))
   loop
     perform app.notify(app.lead_watchers(l), 'site_access.changed', 'lead', l.id::text);
   end loop;
+end $$;
+
+-- The client is offered only the times that still work. With none left, they may ask again.
+create or replace function app.client_request(l app.leads) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+  v jsonb := app.client_request_base(l) || jsonb_build_object('identityRevealedAt',
+    (select max(r.at) from app.identity_reveals r join app.claims c on c.id = r.claim_id
+      where c.lead_id = l.id));
+  s app.site_access;
+  v_times jsonb;
+begin
+  if jsonb_typeof(v -> 'proposal') is distinct from 'object' then return v; end if;
+  s := app.live_access(l.property_id);
+  select jsonb_agg(t.value order by t.value) into v_times
+    from jsonb_array_elements(v -> 'proposal' -> 'times') t
+    where app.access_problem(s, (t.value #>> '{}')::timestamptz) is null;
+  if v_times is not null then return jsonb_set(v, '{proposal,times}', v_times); end if;
+  return v || jsonb_build_object('proposal', null,
+    'canAskTime', l.listing_id is not null and not app.asked_for_time(l.id));
 end $$;
 
 create function api.owner_set_site_access(p_property uuid, p_name text, p_phone text,
@@ -347,7 +383,35 @@ begin
         where w.lead_id = l.id and w.state = 'scheduled' limit 1)) end);
 end $$;
 
+-- Staff read what was written to let a visit in.
+alter function app.viewing_row(app.viewings, app.leads) rename to viewing_row_base;
+create function app.viewing_row(w app.viewings, l app.leads) returns jsonb
+language sql stable set search_path = '' as $$
+  select app.viewing_row_base(w, l) || jsonb_build_object('exceptionNote',
+    (select g.exception_note from app.site_access_logs g where g.viewing_id = w.id))
+$$;
+
 -- ---------------------------------------------------------------- privacy
+
+-- What stays is listed to whoever decides an erasure (D-113).
+alter function app.erasure_preview(uuid) rename to erasure_preview_base;
+create function app.erasure_preview(p_contact uuid) returns jsonb
+language sql stable set search_path = '' as $$
+  with p as (select phone_e164 as phone from app.contacts where id = p_contact),
+  l as (select id from app.leads where contact_id = p_contact),
+  a as (select id from app.accounts where contact_id = p_contact),
+  b as (select app.erasure_preview_base(p_contact) as v)
+  select jsonb_set(b.v, '{kept}', b.v -> 'kept' || jsonb_build_object(
+    'completionReports', (select count(*) from app.completion_reports
+      where account_id in (select id from a)),
+    'identityReveals', (select count(*) from app.identity_reveals r
+      join app.claims c on c.id = r.claim_id
+      where c.lead_id in (select id from l) or r.owner_phone = (select phone from p)),
+    'accessNotes', (select count(*) from app.site_access_logs g
+      join app.viewings w on w.id = g.viewing_id
+      where g.exception_note is not null and (w.lead_id in (select id from l)
+        or g.account_id in (select id from a))))) from b
+$$;
 
 -- Clears the responsible person's details, and the free text of a decided dispute, which module 4.4
 -- left behind. What only takes new rows stays, like other evidence (D-113, D-148).
