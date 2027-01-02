@@ -227,15 +227,17 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /client/viewings/{id}/cancel` | self | R2, built in 4.1 | Before its time |
 | `POST /client/requests/{id}/ask-time` | self | R2, built in 4.1 | Once after each offer or viewing |
 | `POST /leads/{id}/viewing-times` | `viewing.schedule` | R2, built in 4.1 | Offer 1 to 5 times |
-| `GET /broker/properties` | broker | R2 | |
-| `POST /broker/properties` | broker | R2 **I** | Referrer gets 403 |
-| `GET /broker/deals` | broker | R2 | |
+| `GET /broker/portal` | verified broker | R2, built in 4.6 | Their units, the interest in them without identity, and their deals. Replaces `GET /broker/properties` and `GET /broker/deals` |
+| `POST /broker/properties` | verified broker | R2 **I**, built in 4.6 | Anyone else gets 403. The owner is asked at once (BR-35) |
+| `GET /me/referrals` | self | R2, built in 4.6 | Own referrals and whether the person is a registered broker. Replaces `GET /referrer/referrals` |
+| `GET /owner/representations` | self | R2, built in 4.6 | Brokers waiting for this number's word |
+| `POST /owner/representations/{id}/code` | self | R2, built in 4.6 | The code a yes needs |
+| `POST /owner/representations/{id}/answer` | self | R2, built in 4.6 | Yes with the code, or no |
 | `GET /broker/fees` | broker | R3 | |
 | `GET /broker/opportunities` | broker | R3 | |
-| `GET /referrer/referrals` | referrer | R2 | |
 | `POST /leads/{id}/offers` | seeker or owner | R3 | No broker access |
 | `POST /offers/{id}/accept` | seeker or owner | R3 | |
 
-Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, confirming or refusing a broker, feedback after a viewing; the client's matching properties (D-125); a referrer becoming a broker on the same account. Every portal route answers 404 while the portals are switched off.
+Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, feedback after a viewing; the client's matching properties (D-125). Every portal route answers 404 while the portals are switched off.
 
 There are **no** endpoints to delete or edit audit rows, ACKs, documents, lines or receipts, to pay a broker or referrer, or to change a settled rule. A contract test asserts their absence.

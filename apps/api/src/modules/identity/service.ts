@@ -24,7 +24,7 @@ function requirePurpose(caller: Caller, purpose: string) {
 }
 
 /** Binds the code to its challenge, purpose and phone, so it is worthless anywhere else. */
-const codeHmac = (key: string, id: string, purpose: string, phone: string, code: string) =>
+export const codeHmac = (key: string, id: string, purpose: string, phone: string, code: string) =>
   hmacHex(key, `otp:${id}:${purpose}:${phone}:${code}`);
 
 export async function sendCode(
@@ -34,6 +34,21 @@ export async function sendCode(
   afterResponse: (work: Promise<unknown>) => void,
 ) {
   requirePurpose(caller, input.purpose);
+  return issueCode(caller, { ...input, bound: input.purpose }, deviceId, afterResponse);
+}
+
+/** `bound` is what the code is good for. It is part of the HMAC, so a code answers nothing else. */
+export async function issueCode(
+  caller: Caller,
+  input: {
+    purpose: 'customer_login' | 'staff_login' | 'representation';
+    bound: string;
+    phone: string;
+    privacyVersionId?: string | undefined;
+  },
+  deviceId: string,
+  afterResponse: (work: Promise<unknown>) => void,
+) {
   const { env, channels, log } = caller.services;
   // WhatsApp only (D-43). An email would not prove who holds this phone.
   const challengeId = crypto.randomUUID();
@@ -44,7 +59,7 @@ export async function sendCode(
       p_challenge_id: challengeId,
       p_purpose: input.purpose,
       p_phone: input.phone,
-      p_code_hmac: await codeHmac(env.OTP_HMAC_KEY, challengeId, input.purpose, input.phone, code),
+      p_code_hmac: await codeHmac(env.OTP_HMAC_KEY, challengeId, input.bound, input.phone, code),
       p_key_id: env.OTP_HMAC_KEY_ID,
       p_device_hash: await hmacHex(env.OTP_HMAC_KEY, `device:${deviceId}`),
       p_ip_hash: await hmacHex(env.OTP_HMAC_KEY, `ip:${caller.clientIp ?? 'unknown'}`),

@@ -30,6 +30,7 @@ import { type FormEvent, useState } from 'react';
 import { api, ApiFailure } from '../lib/api';
 import { LoginFlow } from './login-flow';
 import { Submission, useSubmissions } from './public-owner-add';
+import { BrokerRequests, useBrokerRequests } from './public-representations';
 import { showNumber } from './public-listing-text';
 import { cairoDayOf } from './viewing-text';
 
@@ -121,7 +122,14 @@ export function OwnerPortal({ page }: { page: OwnerPage }) {
       </Loading>
     );
   }
-  if (page === 'home') return <Home portal={data} />;
+  if (page === 'home') {
+    return (
+      <div className="flex flex-col gap-4">
+        <BrokerRequests />
+        <Home portal={data} />
+      </div>
+    );
+  }
   if (page === 'protections') return <Protections portal={data} />;
   const items = {
     properties: data.properties.map((p) => (
@@ -335,13 +343,28 @@ function Home({ portal }: { portal: Portal }) {
   const published = portal.properties
     .flatMap((p) => p.offers)
     .filter((o) => o.state === 'published').length;
+  const brokers = useBrokerRequests().data?.requests ?? [];
   const waiting = [
+    // The request itself is above, on this same page.
+    ...brokers.map((r) => ({
+      id: r.id,
+      text: `رد على طلب الوسيط ${r.brokerName}`,
+      href: `#broker-${r.id}`,
+    })),
     ...portal.requests
       .filter((r) => r.canSendTimes)
-      .map((r) => ({ id: r.id, text: `ابعت مواعيد معاينة لطلب ${r.refNo}` })),
+      .map((r) => ({
+        id: r.id,
+        text: `ابعت مواعيد معاينة لطلب ${r.refNo}`,
+        href: '/owner/requests',
+      })),
     ...portal.requests
       .filter((r) => r.viewing?.state === 'attended' && !r.viewing.answer)
-      .map((r) => ({ id: r.id, text: `قول لنا إيه اللي حصل في معاينة ${r.refNo}` })),
+      .map((r) => ({
+        id: r.id,
+        text: `قول لنا إيه اللي حصل في معاينة ${r.refNo}`,
+        href: '/owner/requests',
+      })),
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -352,7 +375,7 @@ function Home({ portal }: { portal: Portal }) {
           <ul className="divide-y divide-line">
             {waiting.map((w) => (
               <li key={w.id}>
-                <a href="/owner/requests" className="block py-2 text-accent-text underline">
+                <a href={w.href} className="block py-2 text-accent-text underline">
                   {w.text}
                 </a>
               </li>

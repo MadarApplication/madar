@@ -2286,9 +2286,21 @@ describe('requests, the acknowledgment and protection', () => {
           `insert into app.representations (property_id, broker_contact_id, broker_name, registration_no,
              phone, state, body, message_id, staff_id)
            select $1, app.contact_for('+201000000990', 'DEMO Broker'), 'DEMO Broker', 'DEMO-1',
-             '+201000000990', 'confirmed', 'DEMO', (select id from app.messages limit 1), $2
+             app.owner_phone($1), 'confirmed', 'DEMO', (select id from app.messages limit 1), $2
            returning id`,
           [made.id, await staffId(noha)],
+        );
+        const [account] = await db.admin<{ sub: string }>(
+          `with c as (select id from app.contacts where phone_e164 = '+201000000990'),
+           a as (insert into app.accounts (contact_id, kind, auth_user_id)
+             select id, 'external', gen_random_uuid() from c returning id, auth_user_id),
+           g as (insert into app.account_roles (account_id, role) select id, 'broker' from a),
+           r as (insert into app.verification_requests (account_id, subject, claimed_name,
+               registration_no) select id, 'broker', 'DEMO Broker', 'DEMO-1' from a returning id),
+           d as (insert into app.verification_decisions (request_id, verdict, expires_on,
+               decided_by) select r.id, 'approved', '2030-01-01', $1 from r)
+           select auth_user_id as sub from a`,
+          [await staffId(noha)],
         );
         const found = await client(made.slugs.sale!, { months: null });
         await acknowledge(found.lead);
@@ -2296,6 +2308,30 @@ describe('requests, the acknowledgment and protection', () => {
         await move(opened.id);
         await sign(opened.id);
         expect(await lines(opened.id)).toContain('broker:-:no_terms');
+        expect(
+          await call(hoda, 'release_to_owner', found.lead, 'company', 'DEMO packaging'),
+        ).toMatchObject({ ok: true });
+        // BR-36: the interest and the deal, and nothing of the client, the owner or the money.
+        const theirs = await call<{ ok: boolean; requests: object[]; deals: object[] } & Result>(
+          { role: 'authenticated', sub: account!.sub, aal: 'aal1' },
+          'broker_portal',
+        );
+        expect(theirs.requests).toMatchObject([
+          { clientType: 'company', activity: 'DEMO packaging' },
+        ]);
+        expect(theirs.deals).toMatchObject([{ operation: 'sale', stage: 'documentation' }]);
+        const [owner_] = await db.admin<{ phone: string }>(`select app.owner_phone($1) as phone`, [
+          made.id,
+        ]);
+        for (const hidden of [
+          found.phone,
+          'DEMO Client',
+          '5000000000',
+          owner_!.phone,
+          'DEMO Owner',
+        ]) {
+          expect(JSON.stringify(theirs)).not.toContain(hidden);
+        }
         await db.admin(
           `insert into app.broker_terms (representation_id, rate, accepted_by, accepted_at, evidence, staff_id)
            values ($1, 0.0025, 'DEMO Broker', now(), 'DEMO message', $2)`,
@@ -3283,6 +3319,18 @@ describe('owner consent, agreements, representation and broker terms', () => {
     const ask = (broker: string) =>
       call(noha, 'send_representation', id, 'DEMO Broker', broker, 'DEMO-REG-1');
     expect((await ask(phone)).code).toBe('BROKER_IS_OWNER');
+    // D-108: the broker's registration was verified first.
+    expect((await ask('+201248888888')).code).toBe('BROKER_NOT_VERIFIED');
+    await db.admin(
+      `with c as (insert into app.contacts (phone_e164, name)
+         values ('+201248888888', 'DEMO Broker') returning id),
+       a as (insert into app.accounts (contact_id, kind) select id, 'external' from c returning id),
+       g as (insert into app.account_roles (account_id, role) select id, 'broker' from a),
+       r as (insert into app.verification_requests (account_id, subject, claimed_name,
+           registration_no) select id, 'broker', 'DEMO Broker', 'DEMO-REG-1' from a returning id)
+       insert into app.verification_decisions (request_id, verdict, expires_on, decided_by)
+       select r.id, 'approved', '2030-01-01', s.id from r, app.staff s limit 1`,
+    );
     const made = await ask('+201248888888');
     expect(made).toMatchObject({ ok: true });
     const accept = () =>
@@ -3475,6 +3523,8 @@ describe('anonymising people who did real business', () => {
       'property_private.owner_name',
       'representations.body',
       'representations.broker_name',
+      // A broker's request for the role is part of how they were verified.
+      'verification_requests.claimed_name',
     ]);
     const [other] = await db.admin<{ n: number }>(
       `select (select count(*) from app.messages m where m.params::text like any ($1::text[])

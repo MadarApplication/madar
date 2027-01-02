@@ -847,6 +847,7 @@ test('a property goes from the field to verified through three people', async ({
 
   await aRoleIsVerified(browser, dina, maged);
   await anOwnerAddsAProperty(browser, dina);
+  await aBrokerRepresentsAnOwner(browser, dina);
 });
 
 /** R2, module 4.3: an owner adds a property and its papers, divides it, and staff see it. */
@@ -957,6 +958,114 @@ async function anOwnerAddsAProperty(browser: Browser, dina: Page) {
   await expect(dina.getByRole('heading', { level: 1, name: 'مخزن المالك تجربة' })).toBeVisible();
   await expect(dina.getByText('عنبر تجربة').first()).toBeVisible();
   await shot(dina, 'staff-owner-property');
+}
+
+/** R2, module 4.6: a registered broker adds an owner's property, and the owner agrees with a code. */
+async function aBrokerRepresentsAnOwner(browser: Browser, dina: Page) {
+  const signIn = async (path: string, phone: string) => {
+    const page = await (await browser.newContext()).newPage();
+    const problems = watchConsole(page);
+    await page.goto(path);
+    await page.getByLabel('رقم الموبايل').fill(phone.replace('+20', '0'));
+    await page.getByRole('checkbox').check();
+    const code = await askForCode(page, phone);
+    await page.getByLabel('الكود', { exact: true }).fill(code);
+    await page.getByRole('button', { name: 'دخول' }).click();
+    return { page, problems };
+  };
+  const { page: broker, problems } = await signIn('/broker', '+201155556666');
+
+  // BR-32: not yet a registered broker, so only their referrals.
+  await expect(broker.getByText('متاح للسمسار المقيّد')).toBeVisible();
+  await expect(broker.getByText('لسه مارشّحتش عقار.')).toBeVisible();
+  await broker.goto('/broker/add');
+  await expect(broker.getByText('متاح للسمسار المقيّد')).toBeVisible();
+  await expect(broker.getByLabel('موبايل المالك')).toHaveCount(0);
+
+  await broker.goto('/account');
+  await broker.getByLabel('اسمك زي ما هو في الورق').fill('سمير تجربة');
+  await broker.getByLabel('رقم القيد في سجل السماسرة').fill('DEMO-441');
+  await broker.getByRole('button', { name: 'ابعت طلب الصفة' }).click();
+  await expect(broker.getByText('مستني المراجعة')).toBeVisible();
+
+  await dina.goto(`${STAFF}/verifications`);
+  await dina.getByRole('link', { name: /سمير تجربة/ }).click();
+  await dina
+    .getByLabel('ارفع القيد في سجل السماسرة')
+    .setInputFiles({ name: 'reg.pdf', mimeType: 'application/pdf', buffer: pdf('DEMO register') });
+  await expect(dina.getByRole('button', { name: 'نزّل الملف' })).toBeVisible();
+  await dina.getByLabel('القيد ساري لحد').fill('2030-01-01');
+  await dina.getByRole('button', { name: 'اعتمد' }).click();
+  await expect(dina.getByText('مين قرّر')).toBeVisible();
+
+  await broker.setViewportSize({ width: 390, height: 844 });
+  await broker.goto('/broker/add');
+  await broker.getByRole('button', { name: 'العقار كله' }).click();
+  await broker.getByLabel('اسم المالك اللي بتمثّله').fill('مالك ممثَّل تجربة');
+  await broker.getByLabel('موبايل المالك').fill('01155557777');
+  await broker.getByLabel('المالك عارف إن مدار هتبعتله رسالة').check();
+  await broker.getByLabel('اسم العقار').fill('مخزن الوسيط تجربة');
+  await broker.getByLabel('النوع').selectOption({ label: 'مخزن' });
+  await broker.getByLabel('المنطقة').selectOption({ label: 'العاشر من رمضان' });
+  await broker.getByLabel('المساحة (م²)', { exact: true }).fill('650');
+  await broker.getByLabel('للإيجار').check();
+  await broker.getByLabel('الإيجار في الشهر (جنيه)').fill('45,000');
+  await expectAccessible(broker);
+  await expectNoSidewaysScroll(broker);
+  await broker
+    .getByLabel('اسم المالك اللي بتمثّله')
+    .evaluate((field) => field.scrollIntoView({ block: 'start' }));
+  await broker.evaluate(() => window.scrollBy(0, -80));
+  await shot(broker, 'broker-add-form-phone');
+  await broker.getByRole('button', { name: 'ابعت لفريق مدار' }).click();
+  await expect(broker.getByText('اتبعت طلب الموافقة للمالك')).toBeVisible();
+  await expect(broker.getByText('بانتظار كود المالك')).toBeVisible();
+  await broker
+    .getByLabel('ارفع صورة للعقار')
+    .setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: png() });
+  await expect(broker.getByText('الصور: 1 · المستندات: 0')).toBeVisible();
+  await expectAccessible(broker);
+  await shot(broker, 'broker-add-sent-phone');
+
+  // The owner, from their own number.
+  const { page: owner, problems: theirs } = await signIn('/owner', '+201155557777');
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await expect(owner.getByText('طلب تمثيل من وسيط')).toBeVisible();
+  await expect(owner.locator('main')).not.toContainText('مخزن الوسيط تجربة');
+  const before = codesSentTo('+201155557777').length;
+  await owner.getByRole('button', { name: 'موافق، ابعتلي كود' }).click();
+  await expect.poll(() => codesSentTo('+201155557777').length).toBeGreaterThan(before);
+  await owner.getByLabel('الكود اللي وصلك على واتساب').fill(codesSentTo('+201155557777').at(-1)!);
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-broker-request-phone');
+  await owner.getByRole('button', { name: 'أكّد الموافقة' }).click();
+  await expect(owner.getByText('سجّلنا موافقتك')).toBeVisible();
+  await expect(owner.getByText('طلب تمثيل من وسيط')).toHaveCount(0);
+
+  await broker.goto('/broker/properties');
+  await expect(broker.getByText('المالك أكّد')).toBeVisible();
+  await expect(broker.locator('main')).not.toContainText('مالك ممثَّل تجربة');
+  await expectAccessible(broker);
+  await expectNoSidewaysScroll(broker);
+  await shot(broker, 'broker-properties-phone');
+  await broker.setViewportSize({ width: 1280, height: 860 });
+  await broker.goto('/broker');
+  await expect(broker.getByText('صفقاتي').first()).toBeVisible();
+  await expectAccessible(broker);
+  await shot(broker, 'broker-home');
+  await broker.goto('/broker/deals');
+  await expect(broker.getByText('لسه مفيش صفقات على عقاراتك.')).toBeVisible();
+  await expectAccessible(broker);
+
+  // Staff see that a broker sent it, and not the owner.
+  await dina.goto(`${STAFF}/properties?state=draft`);
+  await dina.getByRole('link', { name: /مخزن الوسيط تجربة/ }).click();
+  await expect(dina.getByText('وسيط ضافه.')).toBeVisible();
+
+  expect([...problems, ...theirs].filter((p) => !/40[134]/.test(p))).toEqual([]);
+  await broker.context().close();
+  await owner.context().close();
 }
 
 /** BR-01, BR-04: a customer asks, a reviewer reads the paper and decides, the customer sees it. */

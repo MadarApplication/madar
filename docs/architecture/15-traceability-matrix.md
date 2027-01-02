@@ -107,6 +107,7 @@ RLS applies to every table listed; the authorization column shows the additional
 | Rule | Tests |
 |---|---|
 | BR-35, BR-10, BR-69, BR-70, BR-71, D-57, T-07 | `supabase/tests/properties.test.ts` (owner consent) |
+| BR-32, BR-35, BR-36, D-108, D-149 to D-153 | `supabase/tests/broker.test.ts`, `apps/api/test/broker.test.ts`, `apps/api/test-supabase/requests.test.ts` |
 | BR-69 through a signed webhook on real Supabase | `apps/api/test-supabase/requests.test.ts` |
 | The screens | `apps/web/e2e/site.spec.ts` (a listing goes public) |
 

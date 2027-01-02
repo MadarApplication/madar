@@ -305,7 +305,11 @@ function Next({ property: p, go }: { property: Property; go: Go }) {
     case 'returned':
       return (
         <NextStep ready={false} icon={<Clock aria-hidden />}>
-          {p.addedBy === null ? words.draftFromOwner : words.draftWith(p.addedBy)}
+          {p.addedBy !== null
+            ? words.draftWith(p.addedBy)
+            : p.source.kind === 'broker'
+              ? words.draftFromBroker
+              : words.draftFromOwner}
         </NextStep>
       );
     default:
@@ -573,7 +577,10 @@ function Facts({ property: p, go }: { property: Property; go: Go }) {
             label: words.specs[key as keyof typeof p.specs],
             value: typeof value === 'boolean' ? (value ? words.yes : words.no) : value,
           })),
-          { label: words.addedBy, value: p.addedBy ?? words.theOwner },
+          {
+            label: words.addedBy,
+            value: p.addedBy ?? (p.source.kind === 'broker' ? words.theBroker : words.theOwner),
+          },
           ...(p.buildings ? [{ label: words.buildings, value: String(p.buildings) }] : []),
           { label: words.addedAt, value: <DateText value={p.addedAt} /> },
         ]}

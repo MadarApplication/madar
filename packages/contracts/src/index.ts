@@ -25,3 +25,4 @@ export * from './privacy';
 export * from './verification';
 export * from './claims';
 export * from './site-access';
+export * from './broker';

@@ -1,6 +1,6 @@
 # Module 4.5: site access for viewings and its log (BR-31)
 
-Built on 2 January 2027 on the branch `feat/site-access`, on the development machine. The fifth module of R2. **Launch still waits for R1** (C-49). Waiting for the owner's approval.
+Built on 2 January 2027 on the branch `feat/site-access`, on the development machine. The fifth module of R2. **Launch still waits for R1** (C-49). Approved on 2 January 2027 with D-143 to D-148.
 
 ## 1. Completed work
 
@@ -37,7 +37,7 @@ Run on the development machine: database, API and web tests, the type check, the
 
 ## 6. Open, and what is not done
 
-- D-143 to D-148 are proposed.
+- D-143 to D-148 are approved.
 - One person and one window for each property; no separate hours for different days or for parts.
 - The person who opens the property receives no message.
 - A visit by someone other than a client with a viewing is not recorded: the system has no such event.

@@ -109,6 +109,7 @@ RLS tests per role, an endpoint × role matrix, a response leak scanner, concurr
 | Threat | Control | Left open |
 |---|---|---|
 | Claiming to be a broker or a company | No role counts before a person with `role.verify` has seen a clean paper | The paper is judged by eye; no register is queried |
+| A broker claiming an owner who never agreed, or using the form to message strangers | Nothing is published without the owner's answer from their own number (a fresh code or a reply) and two reviews; daily limits per broker and per owner number (D-152) | A broker can still learn that a number cannot be taken here, not why (D-151) |
 | Learning who else uses a company | The answer and the person's own page never depend on other requests | The reviewer is told how many others asked |
 | Staff reading identity cards out of curiosity | Only `role.verify` sees that the paper exists; every view and download is audited | National ID scans are now stored: this makes L-01 and anonymising more pressing |
 | Flooding the queue | Five requests a day for a person | Turnstile stands at sign-in, not at the role request itself |
