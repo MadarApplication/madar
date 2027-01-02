@@ -24,7 +24,7 @@ const read = (c: Context<AppContext>, id: string) =>
   runAsUser<View>(c, 'get_document', { p_document: id });
 
 /** Refuses before it stores, and stores before it registers, so a document always has its file. */
-async function receive(c: Context<AppContext>, id: string, body: Bytes, kind: DocumentKind) {
+export async function receive(c: Context<AppContext>, id: string, body: Bytes, kind: DocumentKind) {
   const { files } = c.var.services;
   const { type, file } = await detectType(body);
   if (!type || (kind === 'photo' && type === 'application/pdf')) {

@@ -57,7 +57,8 @@ export const documentView = z.object({
   sha256: z.string(),
   state: z.enum(DOCUMENT_STATES),
   uploadedAt: z.iso.datetime({ offset: true }),
-  uploadedBy: z.string(),
+  /** Null when the owner sent it. */
+  uploadedBy: z.string().nullable(),
   replacesId: z.uuid().nullable(),
   replacedById: z.uuid().nullable(),
 });

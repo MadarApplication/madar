@@ -1,6 +1,6 @@
 # 39 — Module 4.2: the owner portal
 
-Built on 2 January 2027 on the branch `feat/owner-portal`, on the development machine. The second module of R2. **Launch still waits for R1** (C-49). Waiting for the owner's approval.
+Built on 2 January 2027 on the branch `feat/owner-portal`, on the development machine. The second module of R2. **Launch still waits for R1** (C-49). Approved on 2 January 2027 with D-128 to D-132.
 
 ## 1. Completed work
 

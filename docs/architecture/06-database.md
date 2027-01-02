@@ -181,6 +181,8 @@ Built in 4.1 (`20270103000100_client_portal.sql`): `viewing_proposals` (request,
 
 Built in 4.2 (`20270103000200_owner_portal.sql`): `owner_releases` (what an owner is told about one request, written by staff, deleted when the client is anonymised), `owner_times` and `owner_feedback` (both insert only), and four activity kinds. An owner is the account whose contact is on a verified property (D-128).
 
+Built in 4.3 (`20270103000300_owner_property.sql`): no new table. A property, a paper and an upload now have exactly one adder, a staff member (`added_by`, `uploaded_by`) or an external account (`added_by_account`, `uploaded_by_account`), and a property may record how many buildings it has. The places where a missing adder would have changed an answer were redefined, because a comparison with no adder answers neither yes nor no (D-133).
+
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|

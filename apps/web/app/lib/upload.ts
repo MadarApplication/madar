@@ -3,6 +3,8 @@ import {
   DOCUMENT_TYPES,
   documentView,
   type DocumentView,
+  type OWNER_UPLOAD_KINDS,
+  ownerUpload,
   type UploadQuery,
 } from '@madar/contracts';
 import { ApiFailure, readAnswer, renewSession } from './api';
@@ -49,4 +51,19 @@ export async function uploadDocument(
   let response = await send(path, file, onProgress, signal);
   if (await renewSession(response)) response = await send(path, file, onProgress, signal);
   return readAnswer(response, documentView);
+}
+
+/** A file that an owner sends to their own property. It answers with how the file stands. */
+export async function uploadOwnerFile(
+  propertyId: string,
+  kind: (typeof OWNER_UPLOAD_KINDS)[number],
+  file: File,
+) {
+  refuseEarly(file);
+  const path = `/owner/properties/${propertyId}/uploads?kind=${kind}`;
+  const signal = new AbortController().signal;
+  const once = () => send(path, file, () => undefined, signal);
+  let response = await once();
+  if (await renewSession(response)) response = await once();
+  return readAnswer(response, ownerUpload);
 }

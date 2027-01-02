@@ -201,7 +201,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | Endpoint | Access | Rel. | Notes |
 |---|---|---|---|
 | `GET /owner/properties` | owner | R2 | |
-| `POST /owner/properties` | owner | R2 **I** | |
+| `POST /owner/properties` | self | R2 **I**, built in 4.3 | The number is the session's. Makes a draft; five unverified at most (D-137) |
 | `GET /owner/leads` | owner | R2 | Client type, activity, source only |
 | `POST /owner/leads/{id}/slots` | owner | R2 | |
 | `GET /owner/protections` | owner | R2 | No identity |
@@ -212,6 +212,9 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /owner/portal` | self | R2, built in 4.2 | Own verified properties, released requests without identity, protections, agreements. Replaces the four reads planned above |
 | `POST /owner/leads/{id}/times` | self | R2, built in 4.2 | One to five times, no text. Replaces `slots` |
 | `POST /owner/viewings/{id}/feedback` | self | R2, built in 4.2 | Once, after attendance |
+| `GET /owner/submissions` | self | R2, built in 4.3 | What this account sent and is not yet verified. No reviewers' notes |
+| `POST /owner/properties/{id}/parts` | self | R2, built in 4.3 | Once, while a draft and whole |
+| `POST /owner/properties/{id}/uploads` | self | R2, built in 4.3 | A photo, ownership paper or licence, scanned like any file |
 | `POST /leads/{id}/owner-release` | `lead.qualify` | R2, built in 4.2 | Client type and activity for the owner |
 | `GET /client/portal` | self | R2, built in 4.1 | Own requests, offered times and viewings, with the own attendance code |
 | `POST /client/proposals/{id}/choose` | self | R2, built in 4.1 | One of the offered times; makes the viewing |

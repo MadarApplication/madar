@@ -25,6 +25,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { api, ApiFailure } from '../lib/api';
 import { LoginFlow } from './login-flow';
+import { Submission, useSubmissions } from './public-owner-add';
 import { showNumber } from './public-listing-text';
 import { cairoDayOf } from './viewing-text';
 
@@ -126,12 +127,35 @@ export function OwnerPortal({ page }: { page: OwnerPage }) {
         </Notice>
       )}
       {items.length === 0 ? <p className="text-muted">{EMPTY[page]}</p> : items}
+      {page === 'properties' && <Sent />}
       {page === 'requests' && items.length > 0 && (
         <p className="text-caption text-muted">
           الطلب بيظهرلك بعد ما مدار تأهله، بنوع العميل ونشاطه ومصدره بس.
         </p>
       )}
     </div>
+  );
+}
+
+/** What was sent and is not verified yet, and the way to send another. */
+function Sent() {
+  const { data } = useSubmissions();
+  return (
+    <>
+      {data && data.submissions.length > 0 && (
+        <>
+          <h2 className="pt-2 font-semibold">عقارات بعتّها ولسه ما اتوثقتش</h2>
+          {data.submissions.map((s) => (
+            <Submission key={s.id} submission={s} />
+          ))}
+        </>
+      )}
+      <p>
+        <a href="/owner/add" className="font-semibold text-accent-text underline">
+          إضافة عقار
+        </a>
+      </p>
+    </>
   );
 }
 
