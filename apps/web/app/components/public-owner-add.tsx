@@ -777,8 +777,14 @@ function Parts({ division: d, onChange, errors }: Editor) {
   );
 }
 
-type Card = Omit<OwnerSubmissions['submissions'][number], 'state' | 'createdAt'> & {
+type Card = Omit<
+  OwnerSubmissions['submissions'][number],
+  'state' | 'createdAt' | 'photos' | 'papers'
+> & {
   state: OwnerSubmissions['submissions'][number]['state'] | 'verified';
+  /** Null where the person is no longer told. */
+  photos: number | null;
+  papers: number | null;
 };
 
 const PAPERS = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -823,9 +829,11 @@ export function Submission({
             <bdi dir="ltr">{s.refNo}</bdi> · {s.title}
           </span>
         </div>
-        <p className="text-caption text-muted">
-          الصور: {showNumber(s.photos)} · المستندات: {showNumber(s.papers)}
-        </p>
+        {s.photos !== null && s.papers !== null && (
+          <p className="text-caption text-muted">
+            الصور: {showNumber(s.photos)} · المستندات: {showNumber(s.papers)}
+          </p>
+        )}
         {s.canUpload && (
           <div className="flex flex-col items-start gap-3">
             {!upload.isPending &&

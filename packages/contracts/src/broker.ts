@@ -31,11 +31,12 @@ export const brokerPortal = z.object({
       /** As the broker typed it. Null for one the team entered. */
       name: z.string().nullable(),
       representation: z.enum(BROKER_REPRESENTATION_STATES),
-      state: z.enum(['received', 'checking', 'needs_more', 'verified']),
+      /** Null once the owner refused or the representation ended, with the counts. */
+      state: z.enum(['received', 'checking', 'needs_more', 'verified']).nullable(),
       published: z.boolean(),
       version: z.number().int(),
-      photos: z.number().int(),
-      papers: z.number().int(),
+      photos: z.number().int().nullable(),
+      papers: z.number().int().nullable(),
       canUpload: z.boolean(),
       canSplit: z.boolean(),
     }),

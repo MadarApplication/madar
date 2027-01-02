@@ -211,6 +211,36 @@ describe('a broker adds a property (BR-35)', () => {
     expect(count!.n).toBe(0);
   });
 
+  it('answers a faulty form alike for a clean number and one the team holds', async () => {
+    const who = await broker();
+    await db.admin(
+      `insert into app.prospects (ref_no, kind, state, referrer_contact_id, type_id, area_id,
+           owner_name, owner_phone)
+         select 'REF-DEMO-2', 'referral', 'new', $1, t.id, $2, 'DEMO', '+201158888888'
+         from app.property_types t where t.code = 'warehouse'`,
+      [who.contact, area],
+    );
+    for (const number of [phone(), '+201158888888', '+201000000202']) {
+      for (const fault of [{ areaId: crypto.randomUUID() }, { offers: [] }, { ownerName: null }]) {
+        expect((await add(who.caller, number, fault)).code).toBe('INVALID_PROPERTY');
+      }
+    }
+    expect(await add(who.caller, '+201158888888')).toEqual({ ok: true, id: null });
+    const [left] = await db.admin<{ n: number }>(
+      `select count(*)::int as n from app.properties where added_by_account = $1`,
+      [who.account],
+    );
+    expect(left!.n).toBe(0);
+  });
+
+  it('counts held forms against the day', async () => {
+    const who = await broker();
+    for (let i = 0; i < 5; i++) {
+      expect(await add(who.caller, '+201000000202')).toEqual({ ok: true, id: null });
+    }
+    expect((await add(who.caller, phone())).code).toBe('RATE_LIMITED');
+  });
+
   it('writes to one owner twice a day at most, and counts what one broker sends', async () => {
     const owner = phone();
     for (const expected of [false, false, true]) {
@@ -315,6 +345,37 @@ describe('the owner answers (BR-35)', () => {
     );
     expect(await confirmed()).toBe(false);
     expect((await portal(who.caller)).code).toBe('FORBIDDEN');
+  });
+});
+
+describe('a later yes to another broker', () => {
+  it('ends the earlier broker’s standing and what they are told', async () => {
+    const { who, owner, property, request } = await waitingProperty();
+    await answer(owner.caller, request.id, true, await code(owner), HMAC);
+    const second = await broker();
+    const manager = await db.staff('+201000000204', 'sales_manager');
+    const asked = await call(
+      { role: 'authenticated', sub: manager, aal: 'aal2' },
+      'send_representation',
+      property,
+      'DEMO Second',
+      second.phone,
+      'DEMO-REG-3',
+    );
+    expect(asked).toMatchObject({ ok: true });
+    const next = (await waiting(owner.caller)).requests[0]!;
+    await answer(owner.caller, next.id, true, await code(owner), HMAC);
+    expect((await portal(who.caller)).properties[0]).toMatchObject({
+      representation: 'ended',
+      state: null,
+      photos: null,
+      name: null,
+      canUpload: false,
+    });
+    expect((await portal(second.caller)).properties[0]).toMatchObject({
+      representation: 'confirmed',
+      state: 'received',
+    });
   });
 });
 

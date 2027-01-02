@@ -46,7 +46,10 @@ const REPRESENTATION: Record<
   declined: { tone: 'danger', label: 'المالك رفض' },
   ended: { tone: 'neutral', label: 'التمثيل انتهى' },
 };
-const STATES: Record<Portal['properties'][number]['state'], { tone: Tone; label: string }> = {
+const STATES: Record<
+  NonNullable<Portal['properties'][number]['state']>,
+  { tone: Tone; label: string }
+> = {
   received: { tone: 'info', label: 'وصلنا، وفريق مدار بيكمّله' },
   checking: { tone: 'warning', label: 'بانتظار التحقق' },
   needs_more: { tone: 'warning', label: 'محتاج استكمال' },
@@ -196,13 +199,13 @@ function Property({ property: p }: { property: Portal['properties'][number] }) {
   return (
     <Submission
       list="broker-portal"
-      submission={{ ...p, name: p.name ?? p.title }}
+      submission={{ ...p, name: p.name ?? p.title, state: p.state ?? 'verified' }}
       tags={
         <>
           <StatusTag tone={REPRESENTATION[p.representation].tone}>
             {REPRESENTATION[p.representation].label}
           </StatusTag>
-          <StatusTag tone={STATES[p.state].tone}>{STATES[p.state].label}</StatusTag>
+          {p.state && <StatusTag tone={STATES[p.state].tone}>{STATES[p.state].label}</StatusTag>}
           {p.published && <StatusTag tone="success">منشور</StatusTag>}
         </>
       }

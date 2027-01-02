@@ -15,12 +15,16 @@ import { message } from './public-owner-add';
 /** The public site is in Arabic only (D-31). */
 type Request = OwnerRepresentations['requests'][number];
 
-/** Brokers waiting for the owner's word (BR-35). Nothing is shown when none waits. */
-export function BrokerRequests() {
-  const { data, error } = useQuery({
+export function useBrokerRequests() {
+  return useQuery({
     queryKey: ['owner-representations'],
     queryFn: () => api('GET', '/owner/representations', ownerRepresentations),
   });
+}
+
+/** Brokers waiting for the owner's word (BR-35). Nothing is shown when none waits. */
+export function BrokerRequests() {
+  const { data, error } = useBrokerRequests();
   const [answered, setAnswered] = useState<boolean | null>(null);
   return (
     <>
@@ -65,7 +69,7 @@ function BrokerRequest({
   const error = answer.error ?? send.error;
   return (
     <Panel title="طلب تمثيل من وسيط">
-      <div className="flex flex-col gap-3">
+      <div id={`broker-${r.id}`} className="flex flex-col gap-3">
         <p>
           <span className="font-semibold">{r.brokerName}</span> بيعرض {r.property} على مدار. موافق؟
         </p>

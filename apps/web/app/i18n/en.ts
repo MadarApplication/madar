@@ -898,6 +898,8 @@ export const en: Words = {
     state: 'Verification',
     addedBy: 'Added by',
     theOwner: 'The owner',
+    theBroker: 'The broker',
+    thePortal: 'From a portal',
     buildings: 'Buildings (as the owner said)',
     addedAt: 'Added on',
     noOffer: 'Not on offer yet',
@@ -1011,6 +1013,8 @@ export const en: Words = {
     draftWith: (name) => `Still a draft with ${name}.`,
     draftFromOwner:
       'Added by the owner. Waiting for the team to complete it and send it for review.',
+    draftFromBroker:
+      'Added by a broker. Waiting for the team to complete it and send it for review.',
     waitsFirst: 'Waiting for the first review by a system reviewer.',
     waitsSecond: 'Waiting for the second review by another sales manager.',
     yourReview:

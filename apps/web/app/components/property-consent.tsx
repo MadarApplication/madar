@@ -266,6 +266,11 @@ export function ConsentPanel({ property: p }: { property: Property }) {
           {rep ? (
             <p className="text-caption">
               <Ltr>{rep.refNo}</Ltr> {rep.brokerName} · {rep.registrationNo} ·{' '}
+              {rep.brokerPhone && (
+                <>
+                  <Ltr>{rep.brokerPhone}</Ltr> ·{' '}
+                </>
+              )}
               {words.representations[rep.state]}
             </p>
           ) : (

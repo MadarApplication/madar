@@ -14,12 +14,14 @@ language sql stable set search_path = '' as $$
     and a.status = 'active' and app.role_verified(a.id, 'broker'))
 $$;
 
--- D-108 and D-106: a broker's word counts only while their registration is verified.
+-- The owner's latest yes is the one that counts: a later one replaces the broker before. D-108 and
+-- D-106: and only while that broker's registration is verified.
 create or replace function app.representation_confirmed(p_property uuid) returns boolean
 language sql stable set search_path = '' as $$
-  select exists (select 1 from app.representations r
-    where r.property_id = p_property and r.state = 'confirmed'
-      and r.phone = app.owner_phone(p_property) and app.broker_verified(r.broker_contact_id))
+  select coalesce((select r.phone = app.owner_phone(p_property)
+      and app.broker_verified(r.broker_contact_id)
+    from app.representations r where r.property_id = p_property and r.state = 'confirmed'
+    order by r.answered_at desc nulls last, r.created_at desc limit 1), false)
 $$;
 
 -- An answer to a request that no member of staff sent reaches the team of the area.
@@ -95,11 +97,11 @@ end $$;
 -- A form that cannot be taken: what is missing from it, or null.
 create function app.submission_problem(p_data jsonb) returns text
 language sql stable set search_path = '' as $$
-  select coalesce(app.property_problem(null, p_data), case
+  select coalesce(case
     when p_data ->> 'ownerName' is null
       or jsonb_array_length(p_data -> 'offers') + coalesce(jsonb_array_length(p_data -> 'parts'), 0) = 0
       or exists (select 1 from jsonb_array_elements(p_data -> 'offers') o where o ->> 'price' is null)
-      then 'INVALID_PROPERTY' end)
+      then 'INVALID_PROPERTY' end, app.property_problem(null, p_data))
 $$;
 
 create or replace function api.owner_add_property(p_key uuid, p_data jsonb) returns jsonb
@@ -157,8 +159,12 @@ end $$;
 create function app.my_representation(p_property uuid) returns text
 language sql stable set search_path = '' as $$
   select case
-      -- A new number or a newer request ends what was said before.
-      when r.phone is distinct from app.owner_phone(p_property) or r.state = 'superseded' then 'ended'
+      -- A new number, a newer request, or a later yes to another broker ends what was said before.
+      when r.phone is distinct from app.owner_phone(p_property) or r.state = 'superseded'
+        or exists (select 1 from app.representations o where o.property_id = p_property
+          and o.state = 'confirmed' and o.broker_contact_id <> r.broker_contact_id
+          and coalesce(o.answered_at, o.created_at) > coalesce(r.answered_at, r.created_at))
+        then 'ended'
       when r.state = 'sent' then 'waiting'
       else r.state end
   from app.representations r join app.accounts a on a.contact_id = r.broker_contact_id
@@ -210,12 +216,26 @@ begin
         and l.action in ('broker.property.add', 'broker.property.held') and l.result = 'ok') >= 5 then
     return app.refuse('RATE_LIMITED', 'broker.property.add', 'property', null);
   end if;
-  v_waiting := app.number_waiting_on(v_owner);
+  -- Every fault of the form is answered before the number is looked at. The one exception, a
+  -- member of staff's number, is held like the others.
   v_code := app.submission_problem(p_data);
-  -- One owner is not written to again and again, by one broker or by several.
-  if v_waiting is not null or v_code = 'OWNER_IS_STAFF' or (v_code is null and (
-      select count(*) from app.representations r where r.phone = v_owner and r.created_at > v_day) >= 2)
-  then
+  if v_code is distinct from null and v_code <> 'OWNER_IS_STAFF' then
+    return app.refuse(v_code, 'broker.property.add', 'property', null);
+  end if;
+  -- Written first and taken back if held: then a form that cannot be written fails alike for
+  -- every number.
+  begin
+    v_id := app.new_submission(v_me, 'broker', p_data);
+    v_waiting := app.number_waiting_on(v_owner);
+    -- One owner is not written to again and again, by one broker or by several.
+    if v_waiting is not null or v_code is not null or (select count(*) from app.representations r
+        where r.phone = v_owner and r.created_at > v_day) >= 2 then
+      raise sqlstate 'MB001';
+    end if;
+  exception when sqlstate 'MB001' then
+    v_id := null;
+  end;
+  if v_id is null then
     perform app.notify(app.takes_owner_properties(v_area), 'owner.number_waiting', w.kind,
       w.id::text) from app.prospects w where w.ref_no = v_waiting;
     perform app.write_audit('broker.property.held', 'account', v_me::text);
@@ -223,12 +243,8 @@ begin
     insert into app.idempotency_keys values (v_me, p_key, v_hash, v_result);
     return v_result;
   end if;
-  if v_code is not null then
-    return app.refuse(v_code, 'broker.property.add', 'property', null);
-  end if;
   select * into v_request from app.verification_requests
     where id = app.latest_request(v_me, 'broker');
-  v_id := app.new_submission(v_me, 'broker', p_data);
   -- The name and the registration are the ones the papers were checked for, not the form's.
   v_message := app.queue_message('owner_representation', 'whatsapp', v_owner, 'operations',
     jsonb_build_object('broker', v_request.claimed_name, 'property', app.property_label(v_id)),
@@ -307,22 +323,27 @@ begin
     'properties', coalesce((select jsonb_agg(jsonb_build_object(
         'id', p.id, 'refNo', p.ref_no, 'title', app.property_title(p.id),
         -- The name they typed themselves. The team's name for a property may say more.
-        'name', case when p.added_by_account = v_me then p.name end,
+        'name', case when p.added_by_account = v_me and m.stands then p.name end,
         'representation', app.my_representation(p.id),
-        'state', case p.state when 'draft' then 'received' when 'returned' then 'needs_more'
-          when 'verified' then 'verified' else 'checking' end,
+        -- Refused or replaced: nothing of where the property stands now.
+        'state', case when m.stands then case p.state when 'draft' then 'received'
+          when 'returned' then 'needs_more' when 'verified' then 'verified' else 'checking' end end,
         'published', app.my_representation(p.id) = 'confirmed' and exists (select 1 from app.scopes s
           join app.listings l on l.scope_id = s.id
           where s.property_id = p.id and l.state = 'published'),
         'version', p.version,
-        'photos', (select count(*) from app.current_papers(p.id) d where d.kind = 'photo'),
-        'papers', (select count(*) from app.current_papers(p.id) d where d.kind <> 'photo'),
+        'photos', case when m.stands then
+          (select count(*) from app.current_papers(p.id) d where d.kind = 'photo') end,
+        'papers', case when m.stands then
+          (select count(*) from app.current_papers(p.id) d where d.kind <> 'photo') end,
         'canUpload', coalesce(app.my_submission(p), false) and p.state in ('draft', 'returned'),
         'canSplit', coalesce(app.my_submission(p), false) and p.state = 'draft'
           and not app.was_verified(p.id) and not exists (select 1 from app.components c
             where c.property_id = p.id and c.active and c.kind <> 'whole'))
         order by p.created_at desc, p.ref_no desc)
-      from app.properties p where p.id = any (v_mine)), '[]'),
+      from app.properties p
+        cross join lateral (select app.my_representation(p.id) in ('waiting', 'confirmed') as stands) m
+      where p.id = any (v_mine)), '[]'),
     'requests', coalesce((select jsonb_agg(jsonb_build_object(
         'refNo', l.ref_no, 'property', app.property_title(l.property_id),
         'clientType', r.client_type, 'activity', r.activity, 'stage', l.stage)
@@ -426,13 +447,33 @@ begin
   return jsonb_build_object('ok', true, 'id', r.id);
 end $$;
 
+-- ---------------------------------------------------------------- what staff see
+
+alter function api.property_consent(uuid) rename to property_consent_unphoned;
+alter function api.property_consent_unphoned(uuid) set schema app;
+revoke all on function app.property_consent_unphoned(uuid)
+  from public, anon, authenticated, service_role;
+
+create function api.property_consent(p_property uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v_result jsonb := app.property_consent_unphoned(p_property);
+begin
+  if not (v_result ->> 'ok')::boolean or jsonb_typeof(v_result -> 'representation') <> 'object' then
+    return v_result;
+  end if;
+  return jsonb_set(v_result, '{representation,brokerPhone}', coalesce((
+    select to_jsonb(c.phone_e164) from app.representations r
+      join app.contacts c on c.id = r.broker_contact_id
+    where r.id = (v_result -> 'representation' ->> 'id')::uuid), 'null'));
+end $$;
+
 revoke all on function
   api.send_representation(uuid, text, text, text), api.broker_add_property(uuid, jsonb),
   api.broker_portal(), api.my_referrals(), api.owner_representations(),
-  api.owner_answer_representation(uuid, boolean, uuid, text)
+  api.owner_answer_representation(uuid, boolean, uuid, text), api.property_consent(uuid)
 from public;
 grant execute on function
   api.send_representation(uuid, text, text, text), api.broker_add_property(uuid, jsonb),
   api.broker_portal(), api.my_referrals(), api.owner_representations(),
-  api.owner_answer_representation(uuid, boolean, uuid, text)
+  api.owner_answer_representation(uuid, boolean, uuid, text), api.property_consent(uuid)
 to authenticated;

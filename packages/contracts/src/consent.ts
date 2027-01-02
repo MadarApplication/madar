@@ -93,6 +93,7 @@ export const propertyConsent = z.object({
       id: z.uuid(),
       refNo: z.string(),
       brokerName: z.string(),
+      brokerPhone: z.string().nullable(),
       registrationNo: z.string(),
       state: z.enum(REPRESENTATION_STATES),
       at,

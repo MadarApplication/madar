@@ -9,6 +9,7 @@ Built on 2 January 2027 on the branch `feat/broker-portal`, on the development m
 - The broker sees each property's standing with the owner and with Madar, adds photos and papers, divides it, and sees the interest in it without the client.
 - "My deals" shows the deal, the property, the operation and the stage. No value.
 - Anyone who is not a registered broker sees their own referrals and what the other pages need.
+- A later yes to another broker ends the earlier one, who is told nothing more about the property.
 - A broker's word counts only while their registration is verified, and staff can ask an owner only about a verified broker (D-108).
 
 ## 2. Screens, with demo data
@@ -39,7 +40,10 @@ Run on the development machine: database, API and web tests, the type check, the
 
 ## 6. Open, and what is not done
 
-- D-149 to D-154 are proposed.
+- D-149 to D-156 are proposed.
+- An owner cannot take back a yes in the portal (D-156).
+- A broker entry the owner never confirmed still counts as the first record of that number (D-155).
+- If the owner stopped our messages, the request is not delivered and the broker is not told (D-156).
 - Listings already live are not taken down or flagged when a broker's registration ends (D-153).
 - A broker cannot send the owner request again; staff can.
 - The owner confirmation message still needs Meta's approval of its template, like the other messages.

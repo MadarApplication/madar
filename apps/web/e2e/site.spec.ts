@@ -1058,6 +1058,11 @@ async function aBrokerRepresentsAnOwner(browser: Browser, dina: Page) {
   await expect(broker.getByText('لسه مفيش صفقات على عقاراتك.')).toBeVisible();
   await expectAccessible(broker);
 
+  // Staff see that a broker sent it, and not the owner.
+  await dina.goto(`${STAFF}/properties?state=draft`);
+  await dina.getByRole('link', { name: /مخزن الوسيط تجربة/ }).click();
+  await expect(dina.getByText('وسيط ضافه.')).toBeVisible();
+
   expect([...problems, ...theirs].filter((p) => !/40[134]/.test(p))).toEqual([]);
   await broker.context().close();
   await owner.context().close();
