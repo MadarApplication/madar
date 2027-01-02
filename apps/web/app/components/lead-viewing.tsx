@@ -193,6 +193,7 @@ function Propose({
   const { viewings: words, join } = useWords();
   const lang = useLang();
   const command = useCommand(l.id);
+  const [open, setOpen] = useState(false);
   const { data } = useQuery({
     queryKey: ['reference'],
     queryFn: () => api('GET', '/reference', referenceResponse),
@@ -207,39 +208,49 @@ function Propose({
           <p>{words.proposedHint}</p>
         </Notice>
       )}
-      <p className="font-medium">{words.proposeTitle}</p>
-      <CommandForm
-        action={words.propose}
-        command={command}
-        path={`/leads/${l.id}/viewing-times`}
-        body={(d) => ({
-          times: [1, 2, 3]
-            .map((n) => ({ date: d[`date${n}`], time: d[`time${n}`] }))
-            .filter((t) => t.date && t.time),
-          meetingPoint: d.meetingPoint,
-        })}
-      >
-        {[1, 2, 3].map((n) => (
-          <div key={n} className="grid gap-3 sm:grid-cols-2">
+      {!open ? (
+        <div>
+          <Button size="sm" onClick={() => setOpen(true)}>
+            {words.proposeOpen}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <p className="font-medium">{words.proposeTitle}</p>
+          <CommandForm
+            action={words.propose}
+            command={command}
+            path={`/leads/${l.id}/viewing-times`}
+            body={(d) => ({
+              times: [1, 2, 3]
+                .map((n) => ({ date: d[`date${n}`], time: d[`time${n}`] }))
+                .filter((t) => t.date && t.time),
+              meetingPoint: d.meetingPoint,
+            })}
+          >
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="grid gap-3 sm:grid-cols-2">
+                <TextField
+                  label={n === 1 ? words.date : words.otherTime}
+                  type="date"
+                  name={`date${n}`}
+                  min={cairoDayOf(new Date())}
+                  required={n === 1}
+                />
+                <TextField label={words.time} type="time" name={`time${n}`} required={n === 1} />
+              </div>
+            ))}
             <TextField
-              label={n === 1 ? words.date : words.otherTime}
-              type="date"
-              name={`date${n}`}
-              min={cairoDayOf(new Date())}
-              required={n === 1}
+              label={words.meetingPoint}
+              hint={words.meetingPointHint}
+              name="meetingPoint"
+              defaultValue={proposal?.meetingPoint ?? ''}
+              minLength={3}
+              required
             />
-            <TextField label={words.time} type="time" name={`time${n}`} required={n === 1} />
-          </div>
-        ))}
-        <TextField
-          label={words.meetingPoint}
-          hint={words.meetingPointHint}
-          name="meetingPoint"
-          defaultValue={proposal?.meetingPoint ?? ''}
-          minLength={3}
-          required
-        />
-      </CommandForm>
+          </CommandForm>
+        </>
+      )}
     </div>
   );
 }

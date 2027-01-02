@@ -1250,6 +1250,7 @@ export const en: Words = {
     codeLocked: 'The code is locked after wrong tries. Change the time to send a new one.',
     unlisted: 'This listing is not public now. Check before the viewing.',
     saved: 'Recorded',
+    proposeOpen: 'Offer the client times',
     proposeTitle: 'Or offer times for the client to pick in their account',
     propose: 'Offer the times',
     proposed: 'Waiting for the client to choose',

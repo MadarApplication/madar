@@ -76,6 +76,7 @@ The specification wins on every row.
 | C-47 | Medium | "One party per capacity" does not fit co-owned property. | One party with a representative; co-owners in the document set. | L-06 |
 | C-53 | High | BR-66 asks for a daily message cost cap with an alert. It does not say whether sending **stops** at the cap. If it stops, staff login stops too, because staff also need a mobile code: an attack on public forms could lock the whole team out. | Public sending stops at the cap, with separate reserves: public traffic can never use the staff share. See [10-messaging-whatsapp.md](10-messaging-whatsapp.md) §6. | D-10 |
 | C-54 | Low | The conversion rate is "deals ÷ requests" without saying which period each side belongs to. Deals close months after the request, so a monthly figure can mislead. | The spec's formula, both counted in the selected period. **Proposed addition:** a second figure that follows the requests created in one month. Same for days to close: the spec's average, with the median as an addition. | D-10 |
+| C-55 | Medium | Prototype `cl-home` says owners see activity, area and size range. BR-21 and spec 2.1 say client type, activity and source. | Follow the specification. | D-127 |
 
 ## E. Owner's master prompt vs specification
 

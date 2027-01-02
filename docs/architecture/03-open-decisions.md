@@ -172,6 +172,20 @@ The spec lets one person hold several roles, but the person-level rules still ap
 
 The approver must be finance or top management. With **no finance role**, the executive must stay out of running and confirming deals. Otherwise that deal cannot be approved.
 
+### R2, the portals
+
+Building started on 2 January 2027, before R1 launches, by the owner's choice. **Launch still waits for R1** (C-49): the portals sit behind a switch that is off unless set.
+
+| ID | Question | Recommendation | Status |
+|---|---|---|---|
+| **D-121** | Where do proposed viewing times live? The specification lists them on the viewing. **Built: a proposal beside it; the viewing is made when a time is chosen**, so attendance, codes and D-40 are unchanged. | Keep. | Open |
+| **D-122** | May times be offered for a general request? **Built: no**, only where the request names a listing; staff tie a general one themselves (D-41). | Keep. | Open |
+| **D-123** | Who proposes times, and how is the client told? BR names the owner proposing (R2). **Built: staff propose (1 to 5); no message is sent**, because the specification has no template for it. | Add the owner in 4.2; decide a WhatsApp template then. | Open |
+| **D-124** | May a client cancel, and until when? **Built: until the viewing's time**; one request for a new time a day. No message goes to anyone; staff get a notice. | Keep, or set a cut-off in hours. | Open |
+| **D-125** | What does "matching properties" (spec 2.2) match on? No rule is given. **Not built.** | Owner to define (type, area, size, budget). | Open |
+| **D-126** | Should the client see the attendance code in the portal? The specification lists it. **Built: yes, theirs only, while the viewing stands.** Staff never see it. | Keep. | Open |
+| **D-127** | What does a client read as "what owners see"? The prototype shows activity, area and size; the specification (BR-21, 2.1) says client type, activity and source. **Built: source and activity**; "client type" has no field yet. Activity is free text and may hold a name or a number: **must be settled before owners see it (4.2).** | Follow the specification; have staff review activity before an owner sees it. | Open |
+
 ## 2. Accountant
 
 | ID | Question | Default |

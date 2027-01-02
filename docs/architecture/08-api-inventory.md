@@ -209,9 +209,11 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /owner/completion-reports` | owner | R2 | |
 | `GET /owner/agreement` | owner | R2 | |
 | `PUT /owner/properties/{id}/site-access` | owner | R2 | |
-| `GET /client/requests` | seeker | R2 | |
-| `GET /client/viewings` | seeker | R2 | |
-| `POST /client/viewings/{id}/choose-slot` | seeker | R2 | |
+| `GET /client/portal` | self | R2, built in 4.1 | Own requests, offered times and viewings, with the own attendance code |
+| `POST /client/proposals/{id}/choose` | self | R2, built in 4.1 | One of the offered times; makes the viewing |
+| `POST /client/viewings/{id}/cancel` | self | R2, built in 4.1 | Before its time |
+| `POST /client/requests/{id}/ask-time` | self | R2, built in 4.1 | Once a day |
+| `POST /leads/{id}/viewing-times` | `viewing.schedule` | R2, built in 4.1 | Offer 1 to 5 times |
 | `GET /broker/properties` | broker | R2 | |
 | `POST /broker/properties` | broker | R2 **I** | Referrer gets 403 |
 | `GET /broker/deals` | broker | R2 | |
@@ -220,5 +222,7 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `GET /referrer/referrals` | referrer | R2 | |
 | `POST /leads/{id}/offers` | seeker or owner | R3 | No broker access |
 | `POST /offers/{id}/accept` | seeker or owner | R3 | |
+
+Asked for by specification 2.1 to 2.3 and not in this table yet, to be added with their modules: the owner's home, confirming or refusing a broker, feedback after a viewing and the site-access log; the client's matching properties (D-125); a referrer becoming a broker on the same account; and the staff side that receives objections and completion reports. Every portal route answers 404 while the portals are switched off.
 
 There are **no** endpoints to delete or edit audit rows, ACKs, documents, lines or receipts, to pay a broker or referrer, or to change a settled rule. A contract test asserts their absence.

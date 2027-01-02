@@ -177,6 +177,8 @@ Built in 2.7 (`20261229000600_requests.sql`). Names differ from the plan above i
 
 Built in 2.8 (`20261229000700_viewings.sql`): viewings, their codes and attendance. The code is kept as written because it is sent after the viewing is saved; a hash of six digits would protect little. No staff function, audit row or stored message holds it. Clients choosing between times is R2.
 
+Built in 4.1 (`20270103000100_client_portal.sql`): `viewing_proposals` (request, one to five times, place, state; one open per request), and the activity kinds `asked_time`, `chose_time` and `client_cancelled`. A viewing made from a proposal carries the staff member who offered it.
+
 ### Deal and money
 | Table | Prefix | Class | Key columns and constraints |
 |---|---|---|---|
