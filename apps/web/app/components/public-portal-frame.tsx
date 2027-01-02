@@ -41,7 +41,7 @@ export function PortalFrame({
             aria-current={l.href === path ? 'page' : undefined}
             className={cn(
               'min-h-11 content-center',
-              l.href === path ? 'font-semibold' : 'text-muted hover:text-ink hover:underline',
+              l.href === path ? 'font-semibold' : 'text-muted hover:text-ink',
             )}
           >
             {l.label}
