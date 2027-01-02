@@ -235,6 +235,10 @@ const ACCESS: Record<string, 'public' | 'self' | Permission | Permission[]> = {
   'POST /leads/{id}/viewings': 'viewing.schedule',
   'POST /leads/{id}/viewing-times': 'viewing.schedule',
   'GET /client/portal': 'self',
+  'GET /owner/portal': 'self',
+  'POST /owner/leads/{id}/times': 'self',
+  'POST /owner/viewings/{id}/feedback': 'self',
+  'POST /leads/{id}/owner-release': 'lead.qualify',
   'POST /client/proposals/{id}/choose': 'self',
   'POST /client/viewings/{id}/cancel': 'self',
   'POST /client/requests/{id}/ask-time': 'self',
@@ -372,6 +376,7 @@ const BODIES: Record<string, unknown> = {
     meetingPoint: 'DEMO square',
     listingRef: null,
   },
+  'POST /leads/{id}/owner-release': { clientType: 'company', activity: 'DEMO trade' },
   'POST /leads/{id}/viewing-times': {
     times: [{ date: '2030-01-01', time: '10:00' }],
     meetingPoint: 'DEMO square',

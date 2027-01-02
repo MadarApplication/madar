@@ -1133,6 +1133,7 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
     await expect(staff.getByRole('button', { name: 'الغي المعاينة' })).toBeVisible();
   };
   await clientChoosesATime(staff);
+  const owner = await ownerSendsTimes(staff);
   await set();
   // No reason is chosen for them, and nothing is cancelled without one.
   await expect(staff.getByLabel('سبب الإلغاء')).toHaveValue('');
@@ -1164,6 +1165,7 @@ async function viewings(staff: Page, inbox: Locator, href: string) {
   await staff.getByRole('button', { name: 'سجّل الحضور' }).click();
   await expect(staff.getByText('العميل حضر', { exact: true })).toBeVisible();
   await expect(staff.getByText('اتعاين', { exact: true })).toBeVisible();
+  await ownerSeesTheResult(owner);
 
   // D-41 and BR-17: a general request is tied to a listing, and waits for the acknowledgment.
   const listing = /[A-Z]+-\d{4}-\d+/.exec(await (await staff.request.get(href)).text())![0];
@@ -1245,6 +1247,100 @@ async function clientChoosesATime(staff: Page) {
   expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
   await client.context().close();
   await staff.reload();
+}
+
+/** R2, module 4.2: the owner sees the request without the client, and sends the times they can do. */
+async function ownerSendsTimes(staff: Page) {
+  const after = (days: number) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(
+      new Date(Date.now() + days * 86_400_000),
+    );
+  // The owner sees a request only after staff write what may be told about it.
+  await staff.getByRole('button', { name: 'اكتب للمالك' }).click();
+  await staff.getByLabel('نوع العميل').selectOption('company');
+  await staff.getByLabel('نشاطه').fill('تعبئة وتغليف تجربة');
+  await staff.setViewportSize({ width: 1280, height: 1600 });
+  await shot(staff, 'staff-owner-release', 'المعاينة');
+  await staff.setViewportSize({ width: 1280, height: 860 });
+  await staff.getByRole('button', { name: 'احفظ للمالك' }).click();
+  await expect(staff.getByText('شركة، تعبئة وتغليف تجربة')).toBeVisible();
+
+  const owner = await (await staff.context().browser()!.newContext()).newPage();
+  const theirs = watchConsole(owner);
+  await owner.goto('/owner/requests');
+  // The number on the property that is published here.
+  await owner.getByLabel('رقم الموبايل').fill('01155550000');
+  await owner.getByRole('checkbox').check();
+  const code = await askForCode(owner, '+201155550000');
+  await owner.getByLabel('الكود', { exact: true }).fill(code);
+  await owner.getByRole('button', { name: 'دخول' }).click();
+
+  await expect(owner.getByRole('heading', { name: 'شركة · تعبئة وتغليف تجربة' })).toBeVisible();
+  // BR-21: nothing that says who the client is.
+  await expect(owner.locator('main')).not.toContainText('عميل تجربة');
+  await expect(owner.locator('main')).not.toContainText('1012345678');
+  await owner.getByLabel('اليوم', { exact: true }).fill(after(4));
+  await owner.getByLabel('الساعة (بتوقيت القاهرة)').fill('12:00');
+  await expectAccessible(owner);
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-requests');
+  await owner.getByRole('button', { name: 'ابعت المواعيد لمدار' }).click();
+  await expect(owner.getByText('مواعيدك وصلت لمدار')).toBeVisible();
+
+  await staff.reload();
+  await expect(staff.getByText('المالك متاح في المواعيد دي')).toBeVisible();
+  const offer = staff
+    .locator('form')
+    .filter({ has: staff.getByRole('button', { name: 'اعرض المواعيد' }) });
+  await expect(offer.getByLabel('اليوم', { exact: true })).toHaveValue(after(4));
+  await offer.getByLabel('نقطة اللقاء').fill('ميدان تجربة');
+  await staff.setViewportSize({ width: 1280, height: 1600 });
+  await shot(staff, 'staff-owner-times', 'المعاينة');
+  await staff.setViewportSize({ width: 1280, height: 860 });
+  await offer.getByRole('button', { name: 'اعرض المواعيد' }).click();
+  await expect(staff.getByText('مستني العميل يختار')).toBeVisible();
+  // Logging in starts with an answer that there is no session yet.
+  expect(theirs.filter((p) => !/401/.test(p))).toEqual([]);
+  return owner;
+}
+
+/** After the viewing: the owner's answer, and the other four screens. */
+async function ownerSeesTheResult(owner: Page) {
+  await fetch('http://127.0.0.1:54321/__test/agreement');
+  await owner.goto('/owner');
+  await expect(owner.getByRole('link', { name: /قول لنا إيه اللي حصل/ })).toBeVisible();
+  await expectAccessible(owner);
+  await shot(owner, 'owner-home');
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await expectNoSidewaysScroll(owner);
+  await shot(owner, 'owner-home-phone');
+  for (const [path, name] of [
+    ['/owner/properties', 'properties'],
+    ['/owner/protections', 'protections'],
+    ['/owner/agreement', 'agreement'],
+    ['/owner/requests', 'answer'],
+  ] as const) {
+    await owner.goto(path);
+    await expect(owner.getByRole('heading', { level: 2 }).first()).toBeVisible();
+    await expectAccessible(owner);
+    await expectNoSidewaysScroll(owner);
+    await shot(owner, `owner-${name}-phone`);
+  }
+  await owner.getByRole('button', { name: 'التفاوض مستمر' }).click();
+  await expect(owner.getByText('إفادتك: التفاوض مستمر')).toBeVisible();
+  await owner.setViewportSize({ width: 1280, height: 860 });
+  for (const [path, name] of [
+    ['/owner/properties', 'properties'],
+    ['/owner/protections', 'protections'],
+    ['/owner/requests', 'answered'],
+    ['/owner/agreement', 'agreement'],
+  ] as const) {
+    await owner.goto(path);
+    await expect(owner.getByRole('heading', { level: 2 }).first()).toBeVisible();
+    await shot(owner, `owner-${name}`);
+  }
+  await fetch('http://127.0.0.1:54321/__test/agreement/remove');
+  await owner.context().close();
 }
 
 /** An owner is named, or found in an advert, and becomes a property only after agreeing. */

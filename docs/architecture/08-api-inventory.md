@@ -209,6 +209,10 @@ Base path `/api/v1`. Contracts are written as Zod schemas in `packages/contracts
 | `POST /owner/completion-reports` | owner | R2 | |
 | `GET /owner/agreement` | owner | R2 | |
 | `PUT /owner/properties/{id}/site-access` | owner | R2 | |
+| `GET /owner/portal` | self | R2, built in 4.2 | Own verified properties, released requests without identity, protections, agreements. Replaces the four reads planned above |
+| `POST /owner/leads/{id}/times` | self | R2, built in 4.2 | One to five times, no text. Replaces `slots` |
+| `POST /owner/viewings/{id}/feedback` | self | R2, built in 4.2 | Once, after attendance |
+| `POST /leads/{id}/owner-release` | `lead.qualify` | R2, built in 4.2 | Client type and activity for the owner |
 | `GET /client/portal` | self | R2, built in 4.1 | Own requests, offered times and viewings, with the own attendance code |
 | `POST /client/proposals/{id}/choose` | self | R2, built in 4.1 | One of the offered times; makes the viewing |
 | `POST /client/viewings/{id}/cancel` | self | R2, built in 4.1 | Before its time |

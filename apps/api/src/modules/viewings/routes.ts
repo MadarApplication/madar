@@ -15,14 +15,12 @@ import type { AppContext } from '../../context';
 import { portals } from '../../middleware/portals';
 import { createRouter, jsonBody, reply, responses } from '../../lib/openapi';
 import { runAsUser } from '../../lib/outcome';
+import { cairo, cairoTimes } from './times';
 
 const params = z.object({ id: z.uuid() });
 const changed = responses(viewingChanged, 'Done');
 const run = async (c: Context<AppContext>, fn: string, args: Record<string, unknown>) =>
   reply(c, viewingChanged, await runAsUser<{ id: string }>(c, fn, args));
-
-/** The database reads this as a time on a clock in Cairo, summer time included. */
-const cairo = (date: string, time: string) => `${date} ${time} Africa/Cairo`;
 
 export const viewingRoutes = createRouter()
   .openapi(
@@ -94,7 +92,7 @@ export const viewingRoutes = createRouter()
       const { times, meetingPoint } = c.req.valid('json');
       return run(c, 'propose_viewing_times', {
         p_lead: c.req.valid('param').id,
-        p_times: `{${times.map((t) => `"${cairo(t.date, t.time)}"`).join(',')}}`,
+        p_times: cairoTimes(times),
         p_meeting_point: meetingPoint,
       });
     },

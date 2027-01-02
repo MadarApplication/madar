@@ -36,13 +36,22 @@ export function LeadViewing({ lead: l }: { lead: Lead }) {
   if (!data) return error && <Failure error={error} />;
   const open = data.viewings.find((v) => v.state === 'scheduled');
   const past = data.viewings.filter((v) => v.state !== 'scheduled');
-  if (!open && past.length === 0 && !data.can.schedule) return null;
+  if (!open && past.length === 0 && !data.can.schedule && !data.can.release) return null;
   return (
     <Panel title={words.viewing}>
       <div className="flex flex-col gap-4">
         {open && <Open viewing={open} lead={l} can={data.can} />}
         {!open && data.can.schedule && <Schedule lead={l} needsListing={data.can.needsListing} />}
-        {!open && data.can.propose && <Propose lead={l} proposal={data.proposal} />}
+        {!open && data.can.propose && (
+          // Read again when the owner sends times, so that the form starts from them.
+          <Propose
+            key={data.ownerTimes?.join() ?? ''}
+            lead={l}
+            proposal={data.proposal}
+            ownerTimes={data.ownerTimes}
+          />
+        )}
+        {data.can.release && <Release lead={l} release={data.release} />}
         {past.length > 0 && (
           <ul className="divide-y divide-line">
             {past.map((v) => (
@@ -186,14 +195,16 @@ function Schedule({ lead: l, needsListing }: { lead: Lead; needsListing: boolean
 function Propose({
   lead: l,
   proposal,
+  ownerTimes,
 }: {
   lead: Lead;
   proposal: { times: string[]; meetingPoint: string } | null;
+  ownerTimes: string[] | null;
 }) {
   const { viewings: words, join } = useWords();
   const lang = useLang();
   const command = useCommand(l.id);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(ownerTimes !== null);
   const { data } = useQuery({
     queryKey: ['reference'],
     queryFn: () => api('GET', '/reference', referenceResponse),
@@ -206,6 +217,11 @@ function Propose({
           <p>{proposal.times.map((t) => formatDate(t, lang, 'time')).join(join)}</p>
           <p>{proposal.meetingPoint}</p>
           <p>{words.proposedHint}</p>
+        </Notice>
+      )}
+      {ownerTimes && (
+        <Notice tone="info" title={words.ownerTimes}>
+          <p>{ownerTimes.map((t) => formatDate(t, lang, 'time')).join(join)}</p>
         </Notice>
       )}
       {!open ? (
@@ -236,9 +252,16 @@ function Propose({
                   type="date"
                   name={`date${n}`}
                   min={cairoDayOf(new Date())}
+                  defaultValue={ownerTimes?.[n - 1] ? cairoDayOf(ownerTimes[n - 1]!) : ''}
                   required={n === 1}
                 />
-                <TextField label={words.time} type="time" name={`time${n}`} required={n === 1} />
+                <TextField
+                  label={words.time}
+                  type="time"
+                  name={`time${n}`}
+                  defaultValue={ownerTimes?.[n - 1] ? cairoTimeOf(ownerTimes[n - 1]!) : ''}
+                  required={n === 1}
+                />
               </div>
             ))}
             <TextField
@@ -251,6 +274,65 @@ function Propose({
             />
           </CommandForm>
         </>
+      )}
+    </div>
+  );
+}
+
+/** What the owner is told (D-127). Until this is saved, the owner sees no such request. */
+function Release({
+  lead: l,
+  release,
+}: {
+  lead: Lead;
+  release: { clientType: 'company' | 'individual'; activity: string } | null;
+}) {
+  const { viewings: words, join } = useWords();
+  const command = useCommand(l.id);
+  const [open, setOpen] = useState(false);
+  const { data } = useQuery({
+    queryKey: ['reference'],
+    queryFn: () => api('GET', '/reference', referenceResponse),
+  });
+  if (!data?.portals) return null;
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <p className="font-medium">{words.releaseTitle}</p>
+      {release && <p>{[words[release.clientType], release.activity].join(join)}</p>}
+      {!open ? (
+        <div>
+          <Button size="sm" onClick={() => setOpen(true)}>
+            {words.releaseOpen}
+          </Button>
+        </div>
+      ) : (
+        <CommandForm
+          action={words.releaseSave}
+          command={command}
+          path={`/leads/${l.id}/owner-release`}
+          body={(d) => ({ clientType: d.clientType, activity: d.activity })}
+        >
+          <SelectField
+            label={words.clientType}
+            name="clientType"
+            required
+            defaultValue={release?.clientType ?? ''}
+            options={[
+              { value: '', label: words.chooseType },
+              { value: 'company', label: words.company },
+              { value: 'individual', label: words.individual },
+            ]}
+          />
+          <TextField
+            label={words.activity}
+            hint={words.releaseHint}
+            name="activity"
+            defaultValue={release?.activity ?? ''}
+            minLength={2}
+            maxLength={200}
+            required
+          />
+        </CommandForm>
       )}
     </div>
   );

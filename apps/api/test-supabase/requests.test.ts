@@ -1,5 +1,11 @@
 import { createHmac } from 'node:crypto';
-import type { ClientPortal, Disclosure, Lead, PropertyListings } from '@madar/contracts';
+import type {
+  ClientPortal,
+  Disclosure,
+  Lead,
+  OwnerPortal,
+  PropertyListings,
+} from '@madar/contracts';
 import { beforeAll, expect, it } from 'vitest';
 import { pdf } from '../test/files';
 import { type Browser, PUBLIC, STAFF } from '../test/support';
@@ -272,7 +278,7 @@ it('gives one number to one referrer when two name it at once (BR-33)', async ()
   expect(states).toContain('state=duplicate,state=new');
 });
 
-it('offers times that the client reads and chooses through the Data API', async () => {
+it('offers times that the client chooses and the owner follows, through the Data API', async () => {
   const phone = newPhone();
   const visitor = browser(PUBLIC);
   const shown = await visitor.call<{ disclosure: Disclosure }>(
@@ -295,6 +301,30 @@ it('offers times that the client reads and chooses through the Data API', async 
   await hoda.call('POST', `/leads/${id}/qualify`, { version, note: null });
 
   const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString();
+  // The owner sees the request once staff write what may be told, and sends times as an array.
+  const released = await hoda.call('POST', `/leads/${id}/owner-release`, {
+    clientType: 'company',
+    activity: 'DEMO packaging',
+  });
+  expect(released.status, logs.join('\n')).toBe(200);
+  const owner = browser(PUBLIC);
+  await owner.login(api, '+201100000001', 'customer_login', privacyVersionId);
+  const owned = async () => (await owner.call<OwnerPortal>('GET', '/owner/portal')).data;
+  const before = await owned();
+  expect(before.properties.length, logs.join('\n')).toBeGreaterThan(0);
+  expect(before.agreements.length).toBeGreaterThan(0);
+  expect(before.protections.map((p) => p.state)).toContain('provisional');
+  expect(before.requests.find((r) => r.id === id)).toMatchObject({ canSendTimes: true });
+  expect(JSON.stringify(before)).not.toContain(phone);
+  const sentTimes = await owner.call('POST', `/owner/leads/${id}/times`, {
+    times: [
+      { date: day(5).slice(0, 10), time: '10:00' },
+      { date: day(6).slice(0, 10), time: '12:30' },
+    ],
+  });
+  expect(sentTimes.status, logs.join('\n')).toBe(200);
+  expect((await owned()).requests.find((r) => r.id === id)!.sentTimes).toHaveLength(2);
+
   const offered = await hoda.call('POST', `/leads/${id}/viewing-times`, {
     times: [
       { date: day(3).slice(0, 10), time: '11:00' },

@@ -74,6 +74,14 @@ export const viewingsWeek = z.object({
   waiting: z.array(viewing),
   viewings: z.array(viewing),
 });
+/** Times the owner can do, with no words: staff add the place (D-129). */
+export const ownerTimesRequest = z.object({
+  times: z
+    .array(z.object({ date: when.date, time: when.time }))
+    .min(1)
+    .max(5),
+});
+
 /** Times for the client to pick from in the portal. */
 export const proposeViewingRequest = z.object({
   times: z
@@ -89,7 +97,14 @@ export const leadViewings = z.object({
   proposal: z
     .object({ times: z.array(z.iso.datetime({ offset: true })), meetingPoint: z.string() })
     .nullable(),
+  /** Times the owner sent that were not offered yet. */
+  ownerTimes: z.array(z.iso.datetime({ offset: true })).nullable(),
+  /** What the owner is told about this request, once staff wrote it. */
+  release: z
+    .object({ clientType: z.enum(['company', 'individual']), activity: z.string() })
+    .nullable(),
   can: z.object({
+    release: z.boolean(),
     schedule: z.boolean(),
     propose: z.boolean(),
     change: z.boolean(),

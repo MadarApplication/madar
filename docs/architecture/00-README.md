@@ -47,7 +47,8 @@
 | — | Phase 5A, local part, approved on 31 December 2026 | [35](35-phase-5a-report.md) |
 | — | Companies and role verification (BR-01, BR-04), approved | [36](36-role-verification-report.md) |
 | — | A person’s own data and its anonymising, waiting for approval | [37](37-privacy-report.md) |
-| — | Module 4.1, client portal (R2), waiting for approval | [38](38-module-4.1-report.md) |
+| — | Module 4.1, client portal (R2), approved on 2 January 2027 with D-121 to D-127 | [38](38-module-4.1-report.md) |
+| — | Module 4.2, owner portal (R2), waiting for approval | [39](39-module-4.2-report.md) |
 
 ## Sources read
 
