@@ -49,4 +49,4 @@ One migration, `20270103000100_client_portal.sql`: the table `viewing_proposals`
 - Matching properties (D-125) is not built.
 - No message tells a customer that times were offered (D-123); staff tell them.
 - The public header still says "تسجيل الدخول" to someone signed in, as before this module.
-- Not tried on the preview yet. It needs a made-up customer and the login code from the live log.
+- On the preview, checked without signing in: both portal pages load, `GET /client/portal` answers 401 and the reference says the portals are on. A customer journey was not tried there: it needs a made-up customer and the login code from the live log.
