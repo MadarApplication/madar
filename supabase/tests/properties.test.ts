@@ -3283,6 +3283,18 @@ describe('owner consent, agreements, representation and broker terms', () => {
     const ask = (broker: string) =>
       call(noha, 'send_representation', id, 'DEMO Broker', broker, 'DEMO-REG-1');
     expect((await ask(phone)).code).toBe('BROKER_IS_OWNER');
+    // D-108: the broker's registration was verified first.
+    expect((await ask('+201248888888')).code).toBe('BROKER_NOT_VERIFIED');
+    await db.admin(
+      `with c as (insert into app.contacts (phone_e164, name)
+         values ('+201248888888', 'DEMO Broker') returning id),
+       a as (insert into app.accounts (contact_id, kind) select id, 'external' from c returning id),
+       g as (insert into app.account_roles (account_id, role) select id, 'broker' from a),
+       r as (insert into app.verification_requests (account_id, subject, claimed_name,
+           registration_no) select id, 'broker', 'DEMO Register Name', 'DEMO-REG-1' from a returning id)
+       insert into app.verification_decisions (request_id, verdict, expires_on, decided_by)
+       select r.id, 'approved', '2030-01-01', s.id from r, app.staff s limit 1`,
+    );
     const made = await ask('+201248888888');
     expect(made).toMatchObject({ ok: true });
     const accept = () =>

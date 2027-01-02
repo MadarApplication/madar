@@ -125,6 +125,7 @@ export const ERRORS = {
   AGREEMENT_ENDED: { status: 409, message: 'الاتفاق ده خلص أو اتلغى بالفعل' },
   NOT_BROKER_PROPERTY: { status: 409, message: 'مصدر العقار ده مش وسيط' },
   BROKER_IS_OWNER: { status: 422, message: 'رقم الوسيط هو رقم المالك' },
+  BROKER_NOT_VERIFIED: { status: 409, message: 'قيد الوسيط ده لسه متوثقش' },
   OWN_PROPERTY: { status: 403, message: 'إنت اللي ضفت العقار ده، فلازم حد تاني يتأكد من المالك' },
   TOO_MANY_PHOTOS: { status: 409, message: 'أقصى عدد للصور 12' },
   DOCUMENT_BLOCKED: { status: 409, message: 'الملف ده مقفول لأنه ماعداش الفحص' },

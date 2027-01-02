@@ -1,5 +1,7 @@
 'use client';
 import {
+  brokerAddPropertyRequest,
+  brokerPropertyAdded,
   ERRORS,
   type Measure,
   ownerAddPropertyRequest,
@@ -28,7 +30,7 @@ import {
   type Tone,
 } from '@madar/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { api, ApiFailure } from '../lib/api';
 import { uploadOwnerFile } from '../lib/upload';
 import { LoginFlow } from './login-flow';
@@ -65,7 +67,7 @@ const STATES: Record<
   needs_more: { tone: 'warning', label: 'محتاج استكمال' },
 };
 
-const message = (error: Error) => {
+export const message = (error: Error) => {
   if (!(error instanceof ApiFailure) || error.code === 'OFFLINE') {
     return 'مفيش اتصال بالإنترنت. راجع الشبكة وجرّب تاني';
   }
@@ -226,24 +228,30 @@ function useGate(error: Error | null, path: string, retry: () => void) {
   );
 }
 
-function AddForm({
+/** With `broker`, the form also asks for the owner the broker represents (BR-35). */
+export function AddForm({
   mode,
   reference,
   knownName,
   onBack,
   onSent,
+  broker = false,
 }: {
   mode: 'whole' | 'parts';
   reference: ReturnType<typeof referenceResponse.parse>;
   knownName: string | null;
   onBack: () => void;
-  onSent: (id: string) => void;
+  /** Null: received, and the team looks at it before anything else. */
+  onSent: (id: string | null) => void;
+  broker?: boolean;
 }) {
   const client = useQueryClient();
   // One key for this form, however often it is sent: a lost answer never adds it twice.
   const key = useRef<string>(undefined);
   const [form, setForm] = useState({
     ownerName: knownName ?? '',
+    ownerPhone: '',
+    ownerInformed: false,
     name: '',
     type: '',
     areaId: '',
@@ -282,12 +290,16 @@ function AddForm({
   const asked = (m: Measure) => type?.measures.includes(m) ?? false;
 
   const send = useMutation({
-    mutationFn: (body: unknown) =>
-      api('POST', '/owner/properties', propertyChanged, body, {
-        'idempotency-key': (key.current ??= crypto.randomUUID()),
-      }),
+    mutationFn: (body: unknown): Promise<{ id: string | null }> => {
+      const headers = { 'idempotency-key': (key.current ??= crypto.randomUUID()) };
+      return broker
+        ? api('POST', '/broker/properties', brokerPropertyAdded, body, headers)
+        : api('POST', '/owner/properties', propertyChanged, body, headers);
+    },
     onSuccess: async ({ id }) => {
-      await client.invalidateQueries({ queryKey: ['owner-submissions'] });
+      await client.invalidateQueries({
+        queryKey: [broker ? 'broker-portal' : 'owner-submissions'],
+      });
       onSent(id);
     },
   });
@@ -300,6 +312,7 @@ function AddForm({
       areaId: form.areaId,
       name: form.name,
       ownerName: form.ownerName,
+      ...(broker && { ownerPhone: form.ownerPhone, ownerInformed: form.ownerInformed }),
       landM2: number(form.landM2),
       specs: Object.fromEntries(
         (type?.specs ?? []).flatMap((s) => {
@@ -324,7 +337,9 @@ function AddForm({
   };
   const submit = () => {
     const request = body();
-    const checked = ownerAddPropertyRequest.safeParse(request);
+    const checked = (broker ? brokerAddPropertyRequest : ownerAddPropertyRequest).safeParse(
+      request,
+    );
     if (checked.success) {
       setErrors({});
       send.mutate(request);
@@ -341,7 +356,29 @@ function AddForm({
   const basics = (
     <Panel title="البيانات">
       <div className="flex flex-col gap-4">
-        <TextField label="اسمك" autoComplete="name" {...field('ownerName')} />
+        {broker ? (
+          <>
+            <TextField label="اسم المالك اللي بتمثّله" autoComplete="off" {...field('ownerName')} />
+            <TextField
+              label="موبايل المالك"
+              hint="هيوصله طلب موافقة على واتساب. العقار مابينزلش من غير موافقته."
+              inputMode="tel"
+              dir="ltr"
+              autoComplete="off"
+              {...field('ownerPhone')}
+            />
+            <Checkbox
+              label="المالك عارف إن مدار هتبعتله رسالة"
+              checked={form.ownerInformed}
+              onChange={(e) => set('ownerInformed', e.target.checked)}
+            />
+            {errors.ownerInformed && (
+              <Notice tone="danger" title="لازم المالك يبقى عارف قبل ما نبعتله" />
+            )}
+          </>
+        ) : (
+          <TextField label="اسمك" autoComplete="name" {...field('ownerName')} />
+        )}
         <TextField label="اسم العقار" autoComplete="off" {...field('name')} />
         <SelectField
           label="النوع"
@@ -740,6 +777,10 @@ function Parts({ division: d, onChange, errors }: Editor) {
   );
 }
 
+type Card = Omit<OwnerSubmissions['submissions'][number], 'state' | 'createdAt'> & {
+  state: OwnerSubmissions['submissions'][number]['state'] | 'verified';
+};
+
 const PAPERS = ['application/pdf', 'image/jpeg', 'image/png'];
 const UPLOADS = [
   { kind: 'photo', label: 'ارفع صورة للعقار', accept: ['image/jpeg', 'image/png'] },
@@ -750,8 +791,15 @@ const UPLOADS = [
 /** One property that was sent and is not yet verified: where it stands, and what can be added. */
 export function Submission({
   submission: s,
+  title = s.name,
+  tags,
+  list = 'owner-submissions',
 }: {
-  submission: OwnerSubmissions['submissions'][number];
+  submission: Card;
+  title?: string;
+  /** Where it stands, when that is more than the owner's four words. */
+  tags?: ReactNode;
+  list?: 'owner-submissions' | 'broker-portal';
 }) {
   const client = useQueryClient();
   const [dividing, setDividing] = useState(false);
@@ -761,13 +809,16 @@ export function Submission({
       if (state === 'infected' || state === 'locked') throw new ApiFailure('DOCUMENT_BLOCKED');
       return state;
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['owner-submissions'] }),
+    onSettled: () => client.invalidateQueries({ queryKey: [list] }),
   });
   return (
-    <Panel title={s.name}>
+    <Panel title={title}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusTag tone={STATES[s.state].tone}>{STATES[s.state].label}</StatusTag>
+          {tags ??
+            (s.state !== 'verified' && (
+              <StatusTag tone={STATES[s.state].tone}>{STATES[s.state].label}</StatusTag>
+            ))}
           <span className="text-caption text-muted">
             <bdi dir="ltr">{s.refNo}</bdi> · {s.title}
           </span>
@@ -800,14 +851,24 @@ export function Submission({
           </div>
         )}
         {s.canSplit && dividing && (
-          <Split id={s.id} version={s.version} onDone={() => setDividing(false)} />
+          <Split id={s.id} version={s.version} list={list} onDone={() => setDividing(false)} />
         )}
       </div>
     </Panel>
   );
 }
 
-function Split({ id, version, onDone }: { id: string; version: number; onDone: () => void }) {
+function Split({
+  id,
+  version,
+  list,
+  onDone,
+}: {
+  id: string;
+  version: number;
+  list: string;
+  onDone: () => void;
+}) {
   const client = useQueryClient();
   const [division, setDivision] = useState(emptyDivision);
   const [errors, setErrors] = useState<Errors>({});
@@ -815,7 +876,7 @@ function Split({ id, version, onDone }: { id: string; version: number; onDone: (
     mutationFn: (body: unknown) =>
       api('POST', `/owner/properties/${id}/parts`, propertyChanged, body),
     onSuccess: onDone,
-    onSettled: () => client.invalidateQueries({ queryKey: ['owner-submissions'] }),
+    onSettled: () => client.invalidateQueries({ queryKey: [list] }),
   });
   const submit = () => {
     const request = { version, ...requestDivision(division) };

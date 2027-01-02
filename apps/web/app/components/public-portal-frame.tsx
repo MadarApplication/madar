@@ -2,6 +2,14 @@ import { cn } from '@madar/ui';
 import type { ReactNode } from 'react';
 
 const LINKS = {
+  broker: [
+    { href: '/broker', label: 'الرئيسية' },
+    { href: '/broker/properties', label: 'عقاراتي' },
+    { href: '/broker/add', label: 'إضافة عقار' },
+    { href: '/broker/deals', label: 'صفقاتي' },
+    { href: '/refer', label: 'رشّح عقار' },
+    { href: '/account', label: 'حسابي' },
+  ],
   client: [
     { href: '/client', label: 'طلباتي' },
     { href: '/client/viewings', label: 'معايناتي' },

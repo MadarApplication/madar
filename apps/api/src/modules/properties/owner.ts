@@ -41,6 +41,23 @@ const parts = (d: Division) => ({
   parts: d.parts,
 });
 
+/** The add form of an owner or a broker, as the database reads it. */
+export const submissionData = ({
+  division,
+  measures: m,
+  ...facts
+}: z.output<typeof ownerAddPropertyRequest>) => ({
+  ...facts,
+  measures: {
+    area_m2: m.areaM2,
+    height_m: m.heightM,
+    power_kva: m.powerKva,
+    loading_doors: m.loadingDoors,
+    frontage_m: m.frontageM,
+  },
+  ...(division && parts(division)),
+});
+
 /** An owner adds a property of their own (R2). Staff complete it and send it to the reviews. */
 export const ownerPropertyRoutes = createRouter()
   .openapi(
@@ -68,18 +85,7 @@ export const ownerPropertyRoutes = createRouter()
       responses: changed,
     }),
     async (c) => {
-      const { division, measures: m, ...facts } = c.req.valid('json');
-      const data = {
-        ...facts,
-        measures: {
-          area_m2: m.areaM2,
-          height_m: m.heightM,
-          power_kva: m.powerKva,
-          loading_doors: m.loadingDoors,
-          frontage_m: m.frontageM,
-        },
-        ...(division && parts(division)),
-      };
+      const data = submissionData(c.req.valid('json'));
       return reply(
         c,
         propertyChanged,

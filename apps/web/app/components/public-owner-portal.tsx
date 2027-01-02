@@ -30,6 +30,7 @@ import { type FormEvent, useState } from 'react';
 import { api, ApiFailure } from '../lib/api';
 import { LoginFlow } from './login-flow';
 import { Submission, useSubmissions } from './public-owner-add';
+import { BrokerRequests } from './public-representations';
 import { showNumber } from './public-listing-text';
 import { cairoDayOf } from './viewing-text';
 
@@ -121,7 +122,14 @@ export function OwnerPortal({ page }: { page: OwnerPage }) {
       </Loading>
     );
   }
-  if (page === 'home') return <Home portal={data} />;
+  if (page === 'home') {
+    return (
+      <div className="flex flex-col gap-4">
+        <BrokerRequests />
+        <Home portal={data} />
+      </div>
+    );
+  }
   if (page === 'protections') return <Protections portal={data} />;
   const items = {
     properties: data.properties.map((p) => (

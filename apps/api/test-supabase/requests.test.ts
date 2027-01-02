@@ -5,6 +5,8 @@ import type {
   Disputes,
   Lead,
   OwnerDisputes,
+  BrokerPortal,
+  OwnerRepresentations,
   OwnerPortal,
   OwnerSiteAccess,
   OwnerSubmissions,
@@ -466,4 +468,55 @@ it('takes a property and its files from the owner, through the Data API and Stor
   });
   expect(divided.status, logs.join('\n')).toBe(200);
   expect((await mine())[0]).toMatchObject({ canSplit: false });
+});
+
+it('takes a property from a broker, and the owner’s yes with a code of their own', async () => {
+  const [brokerPhone, ownerPhone] = [newPhone(), newPhone()];
+  const [broker, owner] = [browser(PUBLIC), browser(PUBLIC)];
+  await broker.login(api, brokerPhone, 'customer_login', privacyVersionId);
+  await owner.login(api, ownerPhone, 'customer_login', privacyVersionId);
+  // A reviewer approved the register paper.
+  sql(`
+    with a as (select a.id from app.accounts a join app.contacts c on c.id = a.contact_id
+        where c.phone_e164 = '${brokerPhone}'),
+      g as (insert into app.account_roles (account_id, role) select id, 'broker' from a),
+      r as (insert into app.verification_requests (account_id, subject, claimed_name,
+          registration_no) select id, 'broker', 'DEMO Broker', 'DEMO-1' from a returning id)
+    insert into app.verification_decisions (request_id, verdict, expires_on, decided_by)
+    select r.id, 'approved', '2030-01-01', s.id from r, app.staff s limit 1;`);
+  const reference = await broker.call<z.infer<typeof referenceResponse>>('GET', '/reference');
+  const added = await broker.call<{ id: string }>(
+    'POST',
+    '/broker/properties',
+    {
+      type: 'warehouse',
+      areaId: reference.data.areas.find((a) => a.code === '10th-of-ramadan')!.id,
+      name: 'DEMO broker store',
+      ownerName: 'DEMO Owner',
+      ownerPhone,
+      ownerInformed: true,
+      landM2: null,
+      specs: {},
+      buildings: null,
+      measures: { areaM2: 900, heightM: null, powerKva: null, loadingDoors: null, frontageM: null },
+      offers: [{ operation: 'rent', price: '5000000' }],
+      division: null,
+    },
+    { 'idempotency-key': crypto.randomUUID() },
+  );
+  expect(added.status, logs.join('\n')).toBe(200);
+
+  const [request] = (await owner.call<OwnerRepresentations>('GET', '/owner/representations')).data
+    .requests;
+  const path = `/owner/representations/${request!.id}`;
+  const issued = await owner.call<{ challengeId: string }>('POST', `${path}/code`);
+  expect(issued.status, logs.join('\n')).toBe(200);
+  const answered = await owner.call('POST', `${path}/answer`, {
+    agree: true,
+    challengeId: issued.data.challengeId,
+    code: api.lastCode(ownerPhone),
+  });
+  expect(answered.status, logs.join('\n')).toBe(200);
+  const theirs = (await broker.call<BrokerPortal>('GET', '/broker/portal')).data;
+  expect(theirs.properties).toMatchObject([{ id: added.data.id, representation: 'confirmed' }]);
 });
